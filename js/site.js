@@ -72,6 +72,17 @@
     hv.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(loop); });
   }
 
+  /* ---------- Menu ponsel ---------- */
+  const menuBtn = $('#menuBtn'), topnav = $('.topnav');
+  if (menuBtn && topnav) {
+    const setOpen = on => { topnav.classList.toggle('open', on); menuBtn.setAttribute('aria-expanded', String(on)); menuBtn.setAttribute('aria-label', on ? 'Tutup menu' : 'Buka menu'); };
+    menuBtn.addEventListener('click', () => setOpen(!topnav.classList.contains('open')));
+    $$('#siteNav a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('click', e => { if (!topnav.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+    window.matchMedia('(min-width: 981px)').addEventListener('change', e => { if (e.matches) setOpen(false); });
+  }
+
   /* ---------- Login / daftar (demo, tanpa server) ---------- */
   const stepEmail = $('#stepEmail');
   if (!stepEmail) return;

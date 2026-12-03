@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=1">
+  <link rel="stylesheet" href="css/site.css?v=2">
 </head>
 <body>
   <a href="#fitur" class="skip-link">Lewati ke konten</a>
@@ -20,16 +20,21 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span>
         <span class="t">Wilayah<em>Insight</em></span>
       </a>
-      <nav aria-label="Navigasi situs">
+      <nav id="siteNav" aria-label="Navigasi situs">
         <a href="#fitur">Fitur</a>
         <a href="#live">Data Live</a>
         <a href="#angka">Cakupan</a>
         <a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">Bantuan</a>
+        <a class="nav-masuk" href="login.html">Masuk ke akun</a>
       </nav>
       <div class="nav-cta">
         <a class="btn btn-ghost-orange" href="login.html">Masuk</a>
         <a class="btn btn-primary" href="login.html?mode=daftar">Buat Akun</a>
       </div>
+      <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="siteNav" aria-label="Buka menu">
+        <svg class="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </header>
 
     <section class="hero" aria-labelledby="heroTitle">
@@ -55,7 +60,7 @@
         <div class="float f-badge f6" data-depth="26" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg></div>
         <div class="float f-chart f4" data-depth="14">
           <b>Rata-rata gangguan 6 bulan</b>
-          <div class="mini-bars" aria-hidden="true"><i style="--i:0;height:40%"></i><i style="--i:1;height:86%"></i><i style="--i:2;height:30%"></i><i style="--i:3;height:100%"></i><i style="--i:4;height:58%"></i><i style="--i:5;height:52%"></i></div>
+          <div class="mini-bars" aria-hidden="true"><span><i style="--i:0;--h:40%"></i></span><span><i style="--i:1;--h:86%"></i></span><span><i style="--i:2;--h:30%"></i></span><span><i style="--i:3;--h:100%"></i></span><span><i style="--i:4;--h:58%"></i></span><span><i style="--i:5;--h:52%"></i></span></div>
           <div class="lbl"><span>Jul</span><span>Agu</span><span>Sep</span><span>Okt</span><span>Nov</span><span>Des</span></div>
         </div>
         <div class="float f-badge f7" data-depth="20" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
@@ -153,6 +158,6 @@
     </footer>
   </div>
 
-  <script src="js/site.js?v=2"></script>
+  <script src="js/site.js?v=3"></script>
 </body>
 </html>
