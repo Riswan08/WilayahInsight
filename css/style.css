@@ -92,6 +92,31 @@ canvas { display: block; }
 .nav a .nav-count { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--red-soft); color: var(--red); }
 .nav a.active .nav-count { background: rgba(255,255,255,.25); color: #fff; }
 
+/* menu bertingkat (dropdown submenu) */
+.nav-group { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.nav-group > .nav-parent { padding-right: 46px; }
+.nav-group.on:not(:has(> .nav-parent.active)) > .nav-parent { color: var(--orange-600); font-weight: 600; }
+.nav-toggle {
+  position: absolute; top: 0; right: 4px; width: 40px; height: 44px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--muted); border-radius: 10px; cursor: pointer;
+  transition: transform .2s var(--ease), color .18s var(--ease), background .18s var(--ease);
+}
+.nav-toggle svg { width: 18px; height: 18px; }
+.nav-toggle:hover { color: var(--orange-600); background: var(--orange-soft); }
+.nav-group > .nav-parent.active ~ .nav-toggle { color: #fff; }
+.nav-group > .nav-parent.active ~ .nav-toggle:hover { background: rgba(255,255,255,.18); }
+.nav-group.open > .nav-toggle { transform: rotate(180deg); }
+.nav-sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s var(--ease); }
+.nav-sub > div { overflow: hidden; display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.nav-sub a { visibility: hidden; }
+.nav-group.open > .nav-sub { grid-template-rows: 1fr; }
+.nav-group.open > .nav-sub a { visibility: visible; }
+.nav-sub a { min-height: 40px; padding: 8px 12px 8px 24px; margin-left: 24px; font-size: 13.5px; border-radius: 10px; position: relative; overflow: hidden; }
+.nav-sub a::before { content: ''; position: absolute; left: 10px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--border-2, #d9d9d9); transform: translateY(-50%); transition: background .18s var(--ease); }
+.nav-sub a:hover::before { background: var(--orange); }
+.nav-sub a.active { background: var(--orange-soft); color: var(--orange-600); box-shadow: none; }
+.nav-sub a.active::before { background: var(--orange); }
+
 .sidebar-card {
   margin-top: auto; background: var(--orange-soft); border-radius: var(--radius);
   padding: 18px 16px 16px; text-align: center;

@@ -46,6 +46,7 @@ const ICON_PATHS = {
   arrowUp: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
   minus: '<path d="M5 12h14"/>',
   bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>',
   zap: '<path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/>',
@@ -312,17 +313,34 @@ function openSettings() {
 
 /* ---------- Router & shell ---------- */
 let current = null; // { teardown, export }
+const navOpen = {}; // status buka/tutup grup menu bertingkat (undefined = ikuti halaman aktif)
+function routeKey() { return (location.hash.replace('#/', '') || 'dashboard').split('?')[0]; }
+function routeQuery() { return new URLSearchParams((location.hash.split('?')[1] || '')); }
 function renderNav() {
+  const cur = routeKey();
   $('#nav').innerHTML = Object.entries(ROUTES).map(([k, r]) => {
     const n = r.count ? r.count() : 0;
-    const active = location.hash === '#/' + k || (!location.hash && k === 'dashboard');
-    return `<a href="#/${k}" class="${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
+    const onPage = cur === k;
+    if (!r.children) {
+      return `<a href="#/${k}" class="${onPage ? 'active' : ''}"${onPage ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
+    }
+    const curChild = onPage && r.current ? r.current() : null;
+    const childActive = r.children.some(c => c.v === curChild);
+    const open = navOpen[k] !== undefined ? navOpen[k] : onPage;
+    const parentActive = onPage && !childActive;
+    return `<div class="nav-group ${open ? 'open' : ''} ${onPage ? 'on' : ''}">
+      <a href="#/${k}${r.parentQuery ? '?' + r.parentQuery : ''}" class="nav-parent ${parentActive ? 'active' : ''}"${parentActive ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>
+      <button type="button" class="nav-toggle" data-action="nav-toggle" data-k="${k}" aria-expanded="${open}" aria-label="${open ? 'Tutup' : 'Buka'} submenu ${r.title}">${icon('chevronDown')}</button>
+      <div class="nav-sub" role="group" aria-label="Submenu ${r.title}"><div>${r.children.map(c => `<a href="#/${k}?${c.q}" class="${curChild === c.v ? 'active' : ''}"${curChild === c.v ? ' aria-current="page"' : ''}><span>${c.title}</span></a>`).join('')}</div></div>
+    </div>`;
   }).join('');
 }
 function navigate(opts) {
   const soft = !!(opts && opts.soft === true); // re-render data tanpa lompat ke atas (polling live)
-  const key = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
+  const key = routeKey();
   const route = ROUTES[key] || ROUTES.dashboard;
+  Object.keys(navOpen).forEach(k => { if (k !== key) delete navOpen[k]; }); // grup lain kembali ikut halaman aktif (tertutup)
+  if (route.applyQuery) route.applyQuery(routeQuery()); // mis. #/anggaran?view=ai
   if (current && current.teardown) current.teardown();
   destroyCharts();
   const root = $('#content');
@@ -341,6 +359,7 @@ document.addEventListener('click', e => {
     const act = a.dataset.action;
     if (act === 'lapor-padam') openLaporPadam();
     if (act === 'settings') openSettings();
+    if (act === 'nav-toggle') { const g = a.closest('.nav-group'); navOpen[a.dataset.k] = !g.classList.contains('open'); g.classList.toggle('open', navOpen[a.dataset.k]); a.setAttribute('aria-expanded', String(navOpen[a.dataset.k])); a.setAttribute('aria-label', (navOpen[a.dataset.k] ? 'Tutup' : 'Buka') + ' submenu ' + ROUTES[a.dataset.k].title); }
     if (act === 'export') { if (current && current.export) { const x = current.export(); exportCSV(x.name, x.headers, x.rows); } else toast('Tidak ada tabel untuk diunduh.', true); }
     if (act === 'tx-material') openTransaksiMaterial(a.dataset.kode);
     if (act === 'outage-status') setOutageStatus(a.dataset.id, a.dataset.status);

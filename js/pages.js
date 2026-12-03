@@ -283,7 +283,7 @@ function pageAnggaranAI(root) {
   $('[data-table-search]').addEventListener('input', e => { aiQ = e.target.value.trim().toLowerCase(); drawK(); });
   $('#aiFungsi').addEventListener('change', e => { aiFungsi = e.target.value; drawK(); });
   $('#aiProg').addEventListener('change', e => { aiProg = e.target.value; drawK(); });
-  $('#angView').addEventListener('change', e => { angView = e.target.value; navigate(); });
+  $('#angView').addEventListener('change', e => { angView = e.target.value; location.hash = '#/anggaran?view=' + angView; });
 
   /* ---- grafik ---- */
   const sorted = P.slice().sort((a, b) => b.nilaiAI - a.nilaiAI);
@@ -366,7 +366,7 @@ function pageAnggaran(root) {
   $('[data-table-search]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
   $('#angStatus').addEventListener('change', e => { st = e.target.value; draw(); });
   $('#angUnit').addEventListener('change', e => { angUnit = e.target.value; navigate(); });
-  $('#angView').addEventListener('change', e => { angView = e.target.value; navigate(); });
+  $('#angView').addEventListener('change', e => { angView = e.target.value; location.hash = '#/anggaran?view=' + angView; });
 
   const cum = arr => arr.reduce((acc, v) => { acc.push((acc[acc.length - 1] || 0) + v); return acc; }, []);
   const bul = mkChart($('#chAngBulanan'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs('Rencana', A.bulanan.rencana.map(v => +(v * share).toFixed(1)), C.orangeLight), barDs('Realisasi', A.bulanan.realisasi.map(v => +(v * share).toFixed(1)), C.orange)] },
@@ -931,7 +931,12 @@ function pageMaterial(root) {
 /* ======================= ROUTES & BOOT ======================= */
 const ROUTES = {
   dashboard: { title: 'Dashboard', icon: 'grid', render: pageDashboard },
-  anggaran: { title: 'Anggaran', icon: 'wallet', render: pageAnggaran },
+  anggaran: {
+    title: 'Anggaran', icon: 'wallet', render: pageAnggaran, parentQuery: 'view=ringkasan',
+    children: [{ v: 'ai', q: 'view=ai', title: 'Anggaran Investasi' }, { v: 'ao', q: 'view=ao', title: 'Anggaran Operasi' }],
+    current: () => angView,
+    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'ai', 'ao'].includes(v)) angView = v; },
+  },
   lisdes: { title: 'Lisdes', icon: 'home', render: pageLisdes },
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
   kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },
