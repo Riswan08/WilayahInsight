@@ -11,6 +11,13 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 | Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
 | Material MDU | `#/material` | Stok vs minimum per gudang, pergerakan 12 bulan, status stok, transaksi masuk/keluar |
 
+## Deploy (GitHub Pages)
+
+Situs publik: **https://riswan08.github.io/WilayahInsight/** (repo `Riswan08/WilayahInsight`, branch `main`, root).
+Setiap `git push` ke `main` otomatis membangun ulang halaman dalam 1–2 menit. File `.nojekyll`
+memastikan semua aset disajikan apa adanya. Di Pages, Pantau Padam memanggil API sumber secara
+langsung (CORS diizinkan); proxy `server.py` hanya diperlukan saat berjalan lokal.
+
 ## Menjalankan
 
 ```powershell
