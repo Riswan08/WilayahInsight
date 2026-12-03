@@ -320,8 +320,27 @@ function openSettings() {
     const nm = (s.name || s.email.split('@')[0]).replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     const el = $('.user-name'); if (el) el.textContent = nm;
     const role = $('.user-role'); if (role) role.textContent = s.email;
-    const av = $('.user .avatar'); if (av) av.textContent = nm.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    const ini = nm.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    const av = $('.user .avatar'); if (av) av.textContent = ini;
+    const un = $('.um-name'); if (un) un.textContent = nm;
+    const um = $('.um-mail'); if (um) um.textContent = s.email;
+    const ua = $('.um-av'); if (ua) ua.textContent = ini;
   } catch (_) { /* abaikan */ }
+})();
+
+/* ---------- Menu profil: Pengaturan · Ganti akun · Keluar ---------- */
+(function userMenu() {
+  const btn = $('#userBtn'), menu = $('#userMenu'); if (!btn || !menu) return;
+  const setOpen = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) { const f = menu.querySelector('.um-item'); if (f) f.focus(); } };
+  btn.addEventListener('click', e => { e.stopPropagation(); setOpen(menu.hidden); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+  menu.addEventListener('click', e => {
+    const a = e.target.closest('[data-action]'); if (!a) return;
+    const act = a.dataset.action;
+    if (act === 'settings') { e.preventDefault(); setOpen(false); return; } // ditangani handler data-action global
+    if (act === 'logout' || act === 'switch-account') localStorage.removeItem('wilayah-session-v1'); // tautan lanjut ke halaman tujuan
+  });
 })();
 
 /* ---------- Router & shell ---------- */
