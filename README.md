@@ -11,9 +11,21 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 | Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
 | Material MDU | `#/material` | Stok vs minimum per gudang, pergerakan 12 bulan, status stok, transaksi masuk/keluar |
 
+## Halaman publik: landing & login
+
+| Halaman | File | Isi |
+|---|---|---|
+| Landing | `landing.html` | Navbar pil gelap, hero dengan judul beranimasi per kata, mockup dashboard (sparkline menggambar sendiri, batang tumbuh, angka berjalan) dan kartu melayang yang mengikuti kursor, bagian fitur, cakupan, data live, ajakan, footer |
+| Masuk / Daftar | `login.html` (`?mode=daftar` untuk daftar) | Tata letak dua kolom: ilustrasi laptop + elemen melayang, formulir dua langkah (e-mail → kata sandi) dengan validasi, tombol Google/Microsoft (placeholder), mode daftar dengan persetujuan |
+
+Login masih **demo tanpa server**: e-mail valid + sandi ≥ 6 karakter dianggap berhasil, sesi disimpan di
+`localStorage` (`wilayah-session-v1`) lalu diarahkan ke `index.html`; nama dan e-mail tampil di menu akun,
+tombol **Keluar** ada di Pengaturan. Gaya dan animasi ada di `css/site.css` dan `js/site.js`
+(menghormati `prefers-reduced-motion`).
+
 ## Deploy (GitHub Pages)
 
-Situs publik: **https://riswan08.github.io/WilayahInsight/** (repo `Riswan08/WilayahInsight`, branch `main`, root).
+Situs publik: **https://riswan08.github.io/WilayahInsight/** (dashboard) · landing: `/landing.html` · login: `/login.html` (repo `Riswan08/WilayahInsight`, branch `main`, root).
 Setiap `git push` ke `main` otomatis membangun ulang halaman dalam 1–2 menit. File `.nojekyll`
 memastikan semua aset disajikan apa adanya. Di Pages, Pantau Padam memanggil API sumber secara
 langsung (CORS diizinkan); proxy `server.py` hanya diperlukan saat berjalan lokal.

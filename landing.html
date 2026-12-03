@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wilayah Insight — Satu dashboard untuk operasional kelistrikan wilayah</title>
+  <meta name="description" content="Wilayah Insight menyatukan Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Material MDU dalam satu dashboard yang hidup.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css?v=1">
+</head>
+<body>
+  <a href="#fitur" class="skip-link">Lewati ke konten</a>
+  <div class="frame">
+    <div class="grid-bg" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a class="brand on-dark" href="landing.html" aria-label="Wilayah Insight">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span>
+        <span class="t">Wilayah<em>Insight</em></span>
+      </a>
+      <nav aria-label="Navigasi situs">
+        <a href="#fitur">Fitur</a>
+        <a href="#live">Data Live</a>
+        <a href="#angka">Cakupan</a>
+        <a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">Bantuan</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-ghost-orange" href="login.html">Masuk</a>
+        <a class="btn btn-primary" href="login.html?mode=daftar">Buat Akun</a>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <span class="hero-eyebrow"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span> UP3 Masohi · Live 2026</span>
+      <h1 id="heroTitle" data-split>Pantau wilayah lebih cerdas, putuskan lebih cepat. <span class="accent">Hari ini.</span></h1>
+      <p class="lead">Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Material MDU menyatu dalam satu dashboard yang terhubung ke data sumber.</p>
+      <div class="hero-cta">
+        <a class="btn btn-dark btn-lg" href="index.html">Buka Dashboard <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <a class="btn btn-outline btn-lg" href="#fitur">Pelajari fitur</a>
+      </div>
+
+      <div class="hero-visual" id="heroVisual">
+        <!-- Kartu melayang kiri -->
+        <div class="float f-pill f1" data-depth="18"><span class="row"><span class="ic" style="background:var(--green-soft);color:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span>+Rp 347,2 jt</span></div>
+        <div class="float f-padam f2" data-depth="12">
+          <div class="row"><span class="ic pulse" style="background:var(--red-soft);color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span><span><b>Pantau Padam</b><small>7 gangguan aktif · 4 ditangani</small></span></div>
+        </div>
+        <div class="float f-card f3" data-depth="22">
+          <div class="row"><span class="av">UM</span><span><b>ULP Masohi</b><small>NKO s.d. September 2026</small></span></div>
+          <div class="foot"><span class="tag">106,74 · Tercapai</span><span class="act"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></i>Kinerja</span></div>
+        </div>
+        <!-- Kanan -->
+        <div class="float f-badge f6" data-depth="26" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg></div>
+        <div class="float f-chart f4" data-depth="14">
+          <b>Rata-rata gangguan 6 bulan</b>
+          <div class="mini-bars" aria-hidden="true"><i style="--i:0;height:40%"></i><i style="--i:1;height:86%"></i><i style="--i:2;height:30%"></i><i style="--i:3;height:100%"></i><i style="--i:4;height:58%"></i><i style="--i:5;height:52%"></i></div>
+          <div class="lbl"><span>Jul</span><span>Agu</span><span>Sep</span><span>Okt</span><span>Nov</span><span>Des</span></div>
+        </div>
+        <div class="float f-badge f7" data-depth="20" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></div>
+        <div class="float f-share f5" data-depth="16">
+          <div class="avatars" aria-hidden="true"><span style="background:#F26522">RS</span><span style="background:#7C5CE6">AD</span><span style="background:#1F9D62">MW</span></div>
+          <div class="row"><b>Bagikan laporan</b><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></span></div>
+        </div>
+
+        <!-- Tablet / layar dashboard -->
+        <div class="device" id="device" aria-label="Pratinjau dashboard Wilayah Insight">
+          <div class="device-screen">
+            <aside class="mini-side" aria-hidden="true">
+              <span class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span>Wilayah<em>Insight</em></span>
+              <a class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M16 12h4"/></svg>Anggaran</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Lisdes</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>Pantau Padam</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Kinerja</a>
+              <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/></svg>Material MDU</a>
+            </aside>
+            <div class="mini-main">
+              <div class="mini-head">
+                <h3>Selamat datang, Riswan 👋</h3>
+                <span class="mini-user"><span class="av">MW</span><span><b>Manajer Wilayah</b><span>Admin</span></span></span>
+              </div>
+              <div class="mini-kpis">
+                <div class="mk"><span class="t">Realisasi anggaran</span><div class="v"><span data-count="509" data-prefix="Rp " data-suffix=" M">Rp 0 M</span><small>+2,2%</small></div>
+                  <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1F9D62" stop-opacity=".35"/><stop offset="1" stop-color="#1F9D62" stop-opacity="0"/></linearGradient></defs><path class="spark-fill" fill="url(#g1)" d="M0 26 L14 22 L28 24 L42 16 L56 19 L70 11 L84 13 L100 5 V34 H0 Z"/><path class="spark" stroke="#1F9D62" d="M0 26 L14 22 L28 24 L42 16 L56 19 L70 11 L84 13 L100 5"/></svg></div>
+                <div class="mk"><span class="t">Gangguan bulan ini</span><div class="v"><span data-count="148">0</span><small class="down">-8,4%</small></div>
+                  <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#DF3F3F" stop-opacity=".3"/><stop offset="1" stop-color="#DF3F3F" stop-opacity="0"/></linearGradient></defs><path class="spark-fill" fill="url(#g2)" d="M0 8 L14 14 L28 10 L42 18 L56 15 L70 24 L84 20 L100 27 V34 H0 Z"/><path class="spark" stroke="#DF3F3F" d="M0 8 L14 14 L28 10 L42 18 L56 15 L70 24 L84 20 L100 27"/></svg></div>
+                <div class="mk"><span class="t">Rasio desa berlistrik</span><div class="v"><span data-count="98.42" data-suffix="%" data-dec="2">0%</span><small class="warn">+0,1 pp</small></div>
+                  <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F26522" stop-opacity=".3"/><stop offset="1" stop-color="#F26522" stop-opacity="0"/></linearGradient></defs><path class="spark-fill" fill="url(#g3)" d="M0 24 L14 22 L28 20 L42 20 L56 16 L70 14 L84 10 L100 8 V34 H0 Z"/><path class="spark" stroke="#F26522" d="M0 24 L14 22 L28 20 L42 20 L56 16 L70 14 L84 10 L100 8"/></svg></div>
+              </div>
+              <div class="mini-chart">
+                <div class="t">Gangguan per hari <span><i class="on">7H</i><i>30H</i><i>90H</i></span></div>
+                <div class="bars" aria-hidden="true">
+                  <b style="--i:0;height:34%"></b><b style="--i:1;height:52%"></b><b style="--i:2;height:40%"></b><b class="hi" style="--i:3;height:92%" data-v="Jum, 12 Jun · 31"></b><b style="--i:4;height:58%"></b><b style="--i:5;height:46%"></b><b style="--i:6;height:64%"></b><b style="--i:7;height:38%"></b><b class="hi" style="--i:8;height:84%" data-v="Jum, 19 Jun · 27"></b><b style="--i:9;height:50%"></b><b style="--i:10;height:30%"></b><b style="--i:11;height:44%"></b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="fitur" aria-labelledby="fiturTitle">
+      <div class="section-head reveal">
+        <span class="kicker">Lima modul, satu layar</span>
+        <h2 id="fiturTitle">Semua yang dibutuhkan untuk mengelola wilayah</h2>
+        <p>Setiap modul punya data, grafik, dan filter sendiri, tetapi terhubung dalam satu navigasi.</p>
+      </div>
+      <div class="features">
+        <article class="feat reveal" style="--rd:.05s"><span class="num" aria-hidden="true">01</span><span class="ic bg-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M16 12h4"/></svg></span><h3>Anggaran</h3><p>LKAI Anggaran Investasi per PRK, rincian kontrak yang bisa diedit, dan Anggaran Operasi.</p></article>
+        <article class="feat reveal" style="--rd:.1s"><span class="num" aria-hidden="true">02</span><span class="ic bg-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><h3>Lisdes</h3><p>Rasio desa berlistrik, target vs realisasi per kabupaten, status desa program.</p></article>
+        <article class="feat reveal" style="--rd:.15s"><span class="num" aria-hidden="true">03</span><span class="ic bg-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span><h3>Pantau Padam</h3><p>Gangguan aktif real-time, rentang tanggal, penyebab, dan pelaporan langsung.</p></article>
+        <article class="feat reveal" style="--rd:.2s"><span class="num" aria-hidden="true">04</span><span class="ic bg-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><h3>Kinerja</h3><p>NKO UP3 dan 5 ULP, gauge 32 sub-indikator, realisasi vs target setiap bulan.</p></article>
+        <article class="feat reveal" style="--rd:.25s"><span class="num" aria-hidden="true">05</span><span class="ic bg-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/></svg></span><h3>Material MDU</h3><p>Stok vs minimum per gudang, pergerakan 12 bulan, transaksi masuk dan keluar.</p></article>
+      </div>
+    </section>
+
+    <section class="section" id="angka" aria-label="Cakupan data">
+      <div class="stats reveal">
+        <div class="stat"><b><span data-count="39.7" data-dec="1">0</span><em>M</em></b><span>Rupiah nilai Anggaran Investasi 2026 yang dipantau</span></div>
+        <div class="stat"><b><span data-count="138">0</span></b><span>Rincian pekerjaan kontrak dari LKAI</span></div>
+        <div class="stat"><b><span data-count="6">0</span> <em>unit</em></b><span>UP3 Masohi dan lima ULP dengan 32 sub-indikator</span></div>
+        <div class="stat"><b><span data-count="98.42" data-dec="2">0</span><em>%</em></b><span>Rasio desa berlistrik di wilayah</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="live" aria-labelledby="liveTitle">
+      <div class="section-head reveal">
+        <span class="kicker">Terhubung ke sumber</span>
+        <h2 id="liveTitle">Bukan sekadar angka statis</h2>
+        <p>Tiga modul menarik data langsung dari sistem sumber, selebihnya siap diganti dengan laporan Anda.</p>
+      </div>
+      <div class="live-grid">
+        <div class="live reveal" style="--rd:.05s"><span class="ic bg-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span><div><h4>Pantau Padam · UP3 Masohi</h4><p>REST API gangguan per tanggal atau rentang, sinkron otomatis.</p><span class="pill">Live</span></div></div>
+        <div class="live reveal" style="--rd:.1s"><span class="ic bg-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><div><h4>Lisdes · UPPK Maluku</h4><p>Firestore desa program, dibaca dengan kunci yang Anda masukkan sendiri.</p><span class="pill">Live</span></div></div>
+        <div class="live reveal" style="--rd:.15s"><span class="ic bg-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><div><h4>Kinerja · Dashboard NKO 2026</h4><p>Sinkron dari situs kinerja UP3 Masohi tanpa menyalin angka manual.</p><span class="pill">Live</span></div></div>
+      </div>
+    </section>
+
+    <section class="cta-band reveal" aria-label="Ajakan">
+      <h2>Siap melihat wilayah Anda dalam satu layar?</h2>
+      <p>Masuk dengan akun Anda atau langsung buka dashboard dengan data demo.</p>
+      <div class="hero-cta" style="margin-top:0;animation:none">
+        <a class="btn btn-primary btn-lg" href="login.html">Masuk sekarang</a>
+        <a class="btn btn-outline btn-lg" href="index.html">Lihat demo</a>
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <span>© 2026 Wilayah Insight · UP3 Masohi</span>
+      <nav aria-label="Tautan kaki"><a href="#fitur">Fitur</a><a href="#live">Data Live</a><a href="login.html">Masuk</a><a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">GitHub</a></nav>
+    </footer>
+  </div>
+
+  <script src="js/site.js?v=1"></script>
+</body>
+</html>

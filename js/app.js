@@ -305,11 +305,24 @@ function openSettings() {
     <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && LIS.enabled ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Simulasi (demo)'}</b></div>
     <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · riswan08.github.io' : '—'}</b></div>
     <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
-    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Data Demo</button></div>`, root => {
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="landing.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Data Demo</button></div>`, root => {
+    root.querySelector('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wilayah-session-v1'); });
     root.querySelector('#btnReset').addEventListener('click', () => { localStorage.removeItem(STORE_KEY); localStorage.removeItem('wilayah-ai-edit-v1'); if (typeof AI_EDIT !== 'undefined') AI_EDIT = { edits: {}, deleted: [] }; state = buildInitialState(); closeModal(); renderNav(); navigate(); toast('Data demo direset.'); });
     const lo = root.querySelector('#btnLiveLogout'); if (lo) lo.addEventListener('click', () => { liveLogout(); closeModal(); renderNav(); navigate(); toast('Sesi live ditutup.'); });
   });
 }
+
+/* ---------- Sesi pengguna (dari login.html, demo tanpa server) ---------- */
+(function applySession() {
+  try {
+    const s = JSON.parse(localStorage.getItem('wilayah-session-v1') || 'null');
+    if (!s || !s.email) return;
+    const nm = (s.name || s.email.split('@')[0]).replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const el = $('.user-name'); if (el) el.textContent = nm;
+    const role = $('.user-role'); if (role) role.textContent = s.email;
+    const av = $('.user .avatar'); if (av) av.textContent = nm.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  } catch (_) { /* abaikan */ }
+})();
 
 /* ---------- Router & shell ---------- */
 let current = null; // { teardown, export }
