@@ -1,0 +1,78 @@
+# Wilayah Insight — Dashboard Operasional Kelistrikan
+
+Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima modul:
+
+| Modul | Rute | Isi |
+|---|---|---|
+| Dashboard | `#/dashboard` | Ringkasan semua modul, tren anggaran vs gangguan, status material, padam aktif, progres Lisdes |
+| Anggaran | `#/anggaran` | Pilihan Ringkasan / **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan disimpan di browser `wilayah-ai-edit-v1`) / Anggaran Operasi (simulasi) |
+| Lisdes | `#/lisdes` | Rasio desa berlistrik, target vs realisasi per kabupaten, status desa, daftar desa program |
+| Pantau Padam | `#/padam` | Padam aktif real-time, gangguan per jam, penyebab, daftar gangguan + form lapor & ubah status |
+| Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
+| Material MDU | `#/material` | Stok vs minimum per gudang, pergerakan 12 bulan, status stok, transaksi masuk/keluar |
+
+## Menjalankan
+
+```powershell
+python server.py
+```
+
+lalu buka `http://localhost:5173`. `server.py` menyajikan file statis sekaligus meneruskan
+`/pp-api/*` ke API Pantau Padam UP3 Masohi (dipakai otomatis bila akses langsung lintas-origin ditolak).
+Server statis lain (mis. `python -m http.server`) juga bisa, selama browser mengizinkan fetch langsung ke sumber.
+
+## Mode Live Pantau Padam (UP3 Masohi)
+
+Submenu **Pantau Padam** punya saklar **Demo | Live · UP3 Masohi**. Pada mode Live:
+
+- Masuk dengan akun sistem Pantau Padam (`https://116-212-73-111.sslip.io`). Kredensial dikirim langsung ke server sumber; token sesi disimpan di `localStorage` browser.
+- Data gangguan periode dipilih plus `GET /api/gangguan/rentang` 7 hari terakhir (untuk sparkline/penyebab mode satu hari) dipetakan ke tampilan Wilayah Insight: KPI, grafik per jam, penyebab, dan tabel.
+- Pembaruan otomatis tiap 20 detik di halaman Pantau Padam (60 detik di halaman lain), plus tombol **Sinkron**. Dashboard dan badge sidebar ikut membaca data live.
+- Rentang tanggal **Dari–Sampai** di kepala halaman (plus preset Hari ini / 7 hari / 30 hari / Bulan ini / Tahun ini, maksimal 1 tahun). Satu hari memakai `GET /api/gangguan?tanggal=…`, rentang memakai `GET /api/gangguan/rentang?dari=&sampai=`; seluruh halaman (KPI, grafik per hari, penyebab, tabel, CSV) mengikuti rentang itu dan rentang terakhir diingat per browser.
+- Mode Live bersifat baca-saja: pelaporan/penutupan gangguan tetap dilakukan di aplikasi sumber (tombol **Buka Aplikasi Sumber**).
+- Pemetaan field ada di `js/live.js` (`mapLiveRecord`).
+
+## Mode Live Lisdes (UPPK Maluku)
+
+Submenu **Lisdes** punya saklar **Demo | Live · UPPK Maluku**. Sumbernya adalah aplikasi
+*Dashboard Monitoring Progres & MDU Lisdes 2026* (`https://gen-lang-client-0062614285.web.app`),
+yang mempublikasikan data ke Cloud Firestore (dokumen `sharedData/current` untuk progres 56 lokasi
+dan `sharedMaterialData/current` untuk MDU) dengan akses baca publik.
+
+- Sekali saja: isi **Firebase Project ID** (sudah terisi dari alamat aplikasi) dan **Web API Key**
+  proyek Firebase aplikasi sumber (Firebase Console → Project settings → Web API Key, atau minta ke admin).
+  Keduanya disimpan hanya di `localStorage` browser; tidak ada kunci di kode sumber.
+- Jalur utama memakai Firebase Web SDK (`onSnapshot`), jadi perubahan yang dipublikasikan admin langsung
+  terdorong ke Wilayah Insight tanpa refresh. Bila SDK gagal dimuat, adapter beralih ke REST Firestore
+  dengan polling 30 detik. Snapshot terakhir di-cache agar halaman tampil instan.
+- Yang ditampilkan: progres rata-rata vs rencana, status lokasi, progres per UP3, realisasi fisik akumulasi
+  (tiang TM/TR, konduktor JTM/JTR, gardu), ringkasan MDU (material diambil vendor, status KR, per jenis
+  material), tabel 56 lokasi dengan filter, dan ekspor CSV. Dashboard ikut membaca ringkasannya.
+- Baca-saja: pemutakhiran data tetap dilakukan admin di aplikasi sumber. Pemetaan ada di `js/lisdes-live.js`.
+
+## Struktur
+
+- `index.html` — kerangka aplikasi (sidebar, topbar, konten)
+- `css/style.css` — token desain & komponen (tema krem hangat, aksen oranye)
+- `js/data.js` — data contoh (simulasi); ganti dengan API/DB saat integrasi
+- `js/app.js` — router, state (localStorage), komponen, helper chart, form
+- `js/pages.js` — render tiap halaman modul
+
+Data gangguan dan transaksi material yang ditambahkan tersimpan di `localStorage` browser; gunakan **Pengaturan → Reset Data Demo** untuk kembali ke data awal.
+
+## Data Kinerja (NKO UP3 & ULP Masohi 2026)
+
+Submenu **Kinerja** membaca *Dashboard Kinerja UP3 & ULP Masohi 2026*
+(`https://riswan08.github.io/KInerjaUP3Masohi-026/`). Situs itu statis dan datanya tertanam
+sebagai literal JavaScript (`kpiData`, `mainKPIs`, `nkoValues`, `ulpData`, `months`), jadi tidak
+perlu kredensial.
+
+- `js/kinerja-data.js` adalah snapshot bawaan (`KIN_SNAPSHOT`); perbarui dengan
+  `python tools/sync_kinerja.py` (opsi `--print` hanya mencetak ringkasan).
+- `js/kinerja-live.js` menarik ulang halaman sumber saat aplikasi dibuka, tiap 10 menit, dan lewat tombol
+  **Sinkron**; literalnya dipotong dan diurai menjadi JSON tanpa mengeksekusi kode sumber. Hasil disimpan di
+  `localStorage` (`wilayah-kinerja-cache-v1`) dan dipakai bila lebih baru dari snapshot. Bila sinkron gagal,
+  snapshot/cache tetap ditampilkan dan label sumber menunjukkan statusnya.
+- Pilihan unit (UP3 Masohi, ULP Masohi, Kairatu, Piru, Kobisonta, Bula) dan bulan (Januari–September) diingat per browser.
+- Status pencapaian: ≥100% Tercapai (hijau), 95–100% Perlu Perhatian (kuning), <95% Di Bawah Target (merah). Gauge memakai skala 0–110 sesuai sumber.
+- Dashboard memakai NKO UP3 bulan terakhir, SAIDI/SAIFI/susut, dan ULP dengan NKO tertinggi dari data yang sama.

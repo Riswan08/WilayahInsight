@@ -1,0 +1,372 @@
+/* ============================================================
+   Wilayah Insight — App core (router, state, components, charts)
+   ============================================================ */
+'use strict';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+const C = {
+  orange: '#F26522', green: '#1F9D62', amber: '#E8960C', red: '#DF3F3F', blue: '#2F6FED', purple: '#7C5CE6',
+  muted: '#8A7F75', text: '#1E1A16', grid: '#F0E7DE', track: '#F2ECE5',
+  orangeLight: '#FFC7A3', greenLight: '#A9E2C5', amberLight: '#FFE0A6',
+};
+const COLOR_CLASS = { orange: 'bg-orange', green: 'bg-green', amber: 'bg-amber', red: 'bg-red', blue: 'bg-blue', purple: 'bg-purple' };
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const fmt = {
+  num: n => Math.round(n).toLocaleString('id-ID'),
+  dec: (n, d = 1) => Number(n).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }),
+  pct: (n, d = 1) => fmt.dec(n, d) + '%',
+  rp: n => {
+    const a = Math.abs(n);
+    if (a >= 1e12) return 'Rp ' + fmt.dec(n / 1e12, 2) + ' T';
+    if (a >= 1e9) return 'Rp ' + fmt.dec(n / 1e9, a / 1e9 >= 100 ? 0 : 1) + ' M';
+    if (a >= 1e6) return 'Rp ' + fmt.dec(n / 1e6, 1) + ' Jt';
+    return 'Rp ' + fmt.num(n);
+  },
+  dur: mins => { mins = Math.max(0, Math.round(mins)); const h = Math.floor(mins / 60), m = mins % 60; return h ? `${h} j ${m} mnt` : `${m} mnt`; },
+  time: d => new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+  date: d => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+  dateLong: d => new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+};
+
+/* ---------- Icons (Lucide-style, inline SVG) ---------- */
+const ICON_PATHS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  wallet: '<path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><circle cx="17" cy="14" r="1.5"/>',
+  home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M12.5 11 10 15h3l-1.5 4"/>',
+  zapOff: '<path d="M12.41 6.75 13 2l-2.43 2.92"/><path d="M18.57 12.91 21 10h-5.34"/><path d="M8 8l-5 6h9l-1 8 5-6"/><path d="m2 2 20 20"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  arrowUp: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  minus: '<path d="M5 12h14"/>',
+  bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>',
+  zap: '<path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><path d="M12 9v4M12 17h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  trendUp: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  trendDown: '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
+  box: '<path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3"/><path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 12h4"/>',
+  truck: '<path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  crown: '<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/>',
+  flag: '<path d="M4 22V4a1 1 0 0 1 1-1h11l-2 4 2 4H5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  percent: '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/>',
+  undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  cable: '<path d="M4 18V8a4 4 0 0 1 8 0v8a4 4 0 0 0 8 0V6"/><path d="M2 18h4M18 6h4"/>',
+};
+const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+
+/* ---------- Persisted state (demo) ---------- */
+const STORE_KEY = 'wilayah-insight-v1';
+function buildInitialState() {
+  const now = Date.now();
+  return {
+    padam: DATA.padam.list.map(o => ({ ...o, mulai: now - o.mulaiMenit * 60000, selesai: o.selesaiMenit ? now - o.selesaiMenit * 60000 : null })),
+    material: DATA.material.items.map(i => ({ ...i })),
+    riwayat: DATA.material.riwayat.map(r => ({ ...r })),
+    seq: 38,
+  };
+}
+function loadState() {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.padam && s.material) return s; } catch (e) { /* ignore */ }
+  return buildInitialState();
+}
+function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+let state = loadState();
+
+const isLive = () => typeof LIVE !== 'undefined' && LIVE.enabled;
+const activeOutages = () => isLive() ? (typeof liveActive === 'function' ? liveActive() : []) : state.padam.filter(o => o.status !== 'Pulih');
+const outageDuration = o => ((o.selesai || Date.now()) - o.mulai) / 60000;
+function materialStatus(item) {
+  const r = item.stok / item.min;
+  return r < 0.65 ? 'Kritis' : r < 1 ? 'Menipis' : 'Aman';
+}
+function materialSummary() {
+  const s = { Aman: 0, Menipis: 0, Kritis: 0, nilai: 0 };
+  state.material.forEach(i => { s[materialStatus(i)]++; s.nilai += i.stok * i.harga; });
+  return s;
+}
+
+/* ---------- Chart helpers ---------- */
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = C.muted;
+Chart.defaults.plugins.legend.display = false;
+Object.assign(Chart.defaults.plugins.tooltip, {
+  backgroundColor: C.text, titleColor: '#fff', bodyColor: '#fff', padding: 10, cornerRadius: 10,
+  titleFont: { weight: '700', size: 12 }, bodyFont: { size: 12 }, displayColors: true, boxPadding: 4, usePointStyle: true,
+});
+let charts = [];
+function mkChart(canvas, cfg) { const c = new Chart(canvas, cfg); charts.push(c); return c; }
+function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+const scaleX = (extra = {}) => ({ grid: { display: false }, border: { display: false }, ticks: { color: C.muted, maxRotation: 0 }, ...extra });
+const scaleY = (cb, extra = {}) => ({ grid: { color: C.grid, drawTicks: false }, border: { display: false, dash: [4, 4] }, ticks: { color: C.muted, padding: 8, callback: cb, maxTicksLimit: 6 }, beginAtZero: true, ...extra });
+const gradient = (color, from = 0.32) => ctx => {
+  const { ctx: c, chartArea } = ctx.chart; if (!chartArea) return hexA(color, 0);
+  const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom); g.addColorStop(0, hexA(color, from)); g.addColorStop(1, hexA(color, 0)); return g;
+};
+const lineDs = (label, data, color, extra = {}) => ({ label, data, borderColor: color, backgroundColor: gradient(color), fill: true, tension: 0.42, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#fff', pointHoverBorderColor: color, pointHoverBorderWidth: 2.5, ...extra });
+const barDs = (label, data, color, extra = {}) => ({ label, data, backgroundColor: color, borderRadius: 6, borderSkipped: false, maxBarThickness: 28, ...extra });
+
+const SPARK = {};
+let uid = 0;
+function sparkline(canvas, data, color) {
+  mkChart(canvas, {
+    type: 'line', data: { labels: data.map((_, i) => i), datasets: [{ data, borderColor: color, backgroundColor: gradient(color, 0.4), fill: true, tension: 0.45, pointRadius: 0, borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } }, animation: { duration: 700 } },
+  });
+}
+function initSparks() {
+  Object.entries(SPARK).forEach(([id, s]) => { const el = document.getElementById(id); if (el) sparkline(el, s.data, s.color); delete SPARK[id]; });
+}
+function donut(canvas, labels, values, colors, opts = {}) {
+  const total = values.reduce((a, b) => a + b, 0) || 1;
+  return mkChart(canvas, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }] },
+    options: { cutout: opts.cutout || '72%', responsive: true, maintainAspectRatio: false, rotation: opts.rotation ?? 0, circumference: opts.circumference ?? 360,
+      plugins: { legend: { display: false }, tooltip: { enabled: opts.tooltip !== false, callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)} (${fmt.pct(c.parsed / total * 100, 0)})` } } } },
+  });
+}
+function gauge(canvas, segments, colors) {
+  return mkChart(canvas, {
+    type: 'doughnut', data: { labels: segments.map(s => s.label), datasets: [{ data: segments.map(s => s.value), backgroundColor: colors, borderWidth: 3, borderColor: '#fff', borderRadius: 4 }] },
+    options: { cutout: '76%', rotation: -90, circumference: 180, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)}` } } } },
+  });
+}
+
+/* ---------- UI components ---------- */
+function datePill() { return `<span class="pill-date">${icon('calendar')} ${fmt.date(TODAY)}</span>`; }
+function pageHead(title, sub, actions = '') {
+  return `<div class="page-head"><div><h2>${title}</h2><p>${sub}</p></div>
+    <div class="page-actions">${datePill()}${actions}<button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
+}
+function deltaHtml(d) {
+  if (!d) return '';
+  const up = d.val.trim().startsWith('+'), down = d.val.trim().startsWith('-');
+  const cls = d.good === undefined ? (up ? 'up' : down ? 'down' : 'flat') : (d.good ? 'up' : 'down');
+  const ic = up ? 'arrowUp' : down ? 'arrowDown' : 'minus';
+  return `<span class="delta ${cls}">${icon(ic)} ${esc(d.val)}</span><span>${esc(d.label || '')}</span>`;
+}
+function kpiCard(o) {
+  const id = 'sp' + (++uid);
+  if (o.spark) SPARK[id] = { data: o.spark, color: C[o.color] };
+  return `<section class="card kpi" aria-label="${esc(o.label)}">
+    <div class="kpi-top"><span class="kpi-icon ${COLOR_CLASS[o.color]}">${icon(o.icon)}</span><span class="kpi-label">${esc(o.label)}</span></div>
+    <div class="kpi-row"><div class="kpi-value">${o.value}${o.unit ? `<small>${esc(o.unit)}</small>` : ''}</div>${o.spark ? `<div class="kpi-spark"><canvas id="${id}"></canvas></div>` : ''}</div>
+    <div class="kpi-foot">${deltaHtml(o.delta)}${o.foot ? `<span>${o.foot}</span>` : ''}</div></section>`;
+}
+function cardHead(title, sub = '', actions = '', ic = '') {
+  return `<div class="card-head"><div><h3>${ic ? icon(ic) : ''}${title}</h3>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${actions ? `<div class="card-actions">${actions}</div>` : ''}</div>`;
+}
+const BADGE = {
+  'Berjalan': 'bg-blue', 'Hampir Selesai': 'bg-green', 'Selesai': 'bg-green', 'Terlambat': 'bg-red',
+  'Energize': 'bg-green', 'Konstruksi': 'bg-orange', 'Survey': 'bg-amber',
+  'Investigasi': 'bg-amber', 'Penanganan': 'bg-orange', 'Pulih': 'bg-green',
+  'Aman': 'bg-green', 'Menipis': 'bg-amber', 'Kritis': 'bg-red',
+  'Tercapai': 'bg-green', 'Perlu Perhatian': 'bg-amber', 'Di Bawah Target': 'bg-red',
+  'AI': 'bg-purple', 'AO': 'bg-blue', 'Masuk': 'bg-green', 'Keluar': 'bg-orange',
+};
+const badge = s => `<span class="badge ${BADGE[s] || 'bg-blue'}">${esc(s)}</span>`;
+const progress = (p, color = C.orange, thin = false) => `<div class="progress${thin ? ' thin' : ''}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, Math.max(0, p))}%;background:${color}"></i></div>`;
+const progressRow = (p, color) => `<div class="progress-row">${progress(p, color)}<span>${fmt.pct(p, 0)}</span></div>`;
+const legendItem = (color, title, sub, val) => `<div class="legend-item"><span class="legend-dot" style="background:${color}"></span><div class="legend-text"><b>${esc(title)}</b><span>${esc(sub)}</span></div><span class="legend-val">${val}</span></div>`;
+const chips = (name, items, active) => `<div class="chips" data-chips="${name}">${items.map(i => `<button class="chip${i.v === active ? ' active' : ''}" type="button" data-v="${esc(i.v)}">${esc(i.label)}</button>`).join('')}</div>`;
+const selectHtml = (id, options, value, cls = 'select sm') => `<select class="${cls}" id="${id}" aria-label="${id}">${options.map(o => `<option value="${esc(o.v)}"${o.v === value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+
+function openModal(html, onOpen) {
+  const root = $('#modalRoot');
+  root.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  root.classList.add('open'); root.setAttribute('aria-hidden', 'false');
+  const first = root.querySelector('input,select,button'); if (first) first.focus();
+  if (onOpen) onOpen(root);
+}
+function closeModal() { const root = $('#modalRoot'); root.classList.remove('open'); root.setAttribute('aria-hidden', 'true'); root.innerHTML = ''; }
+function toast(msg, err = false) {
+  const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.innerHTML = `<i></i>${esc(msg)}`;
+  $('#toastRoot').appendChild(el); setTimeout(() => el.remove(), 3200);
+}
+function exportCSV(name, headers, rows) {
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}-${fmt.date(TODAY).replace(/ /g, '')}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Laporan ${name} diunduh (CSV).`);
+}
+function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat Pagi' : h < 15 ? 'Selamat Siang' : h < 18 ? 'Selamat Sore' : 'Selamat Malam'; }
+const kpiStatus = k => { const ach = k.lowerBetter ? k.target / k.realisasi * 100 : k.realisasi / k.target * 100; return { ach, label: ach >= 100 ? 'Tercapai' : ach >= 95 ? 'Perlu Perhatian' : 'Di Bawah Target', color: ach >= 100 ? C.green : ach >= 95 ? C.amber : C.red }; };
+
+/* ---------- Lapor padam & transaksi material (forms) ---------- */
+function openLaporPadam() {
+  if (isLive()) {
+    openModal(`<div class="modal-head"><h3>Lapor Gangguan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+      <p class="small" style="color:var(--text-2)">Mode <b>Live</b> aktif: data Pantau Padam dibaca langsung dari sistem <b>UP3 Masohi</b>. Pelaporan dan penutupan gangguan dilakukan di aplikasi sumber agar data tetap satu pintu.</p>
+      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button><a class="btn btn-primary" href="${LIVE_APP_URL}" target="_blank" rel="noopener">${icon('zap')} Buka Pantau Padam UP3 Masohi</a></div>`);
+    return;
+  }
+  const opt = (arr) => arr.map(u => `<option>${esc(u)}</option>`).join('');
+  openModal(`
+    <div class="modal-head"><h3>Lapor Gangguan / Padam</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <form class="form" id="formPadam" novalidate>
+      <div class="form-row">
+        <div class="field"><label for="fPenyulang">Penyulang</label><input id="fPenyulang" name="penyulang" placeholder="cth. PY. Mangga 04" required><div class="error">Nama penyulang wajib diisi.</div></div>
+        <div class="field"><label for="fUnit">Unit (UP3)</label><select id="fUnit" name="unit">${opt(UNITS)}</select></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="fPenyebab">Penyebab (dugaan)</label><select id="fPenyebab" name="penyebab">${opt(DATA.padam.penyebab.map(p => p.nama))}</select></div>
+        <div class="field"><label for="fPlg">Pelanggan terdampak</label><input id="fPlg" name="pelanggan" type="number" min="1" placeholder="cth. 1200" required><div class="error">Isi perkiraan jumlah pelanggan (≥ 1).</div></div>
+      </div>
+      <div class="field"><label for="fLokasi">Lokasi / titik gangguan</label><input id="fLokasi" name="lokasi" placeholder="cth. Gardu MG-17, Jl. Raya Timur" required><div class="error">Lokasi wajib diisi.</div></div>
+      <div class="field"><label for="fPetugas">Regu yang ditugaskan</label><input id="fPetugas" name="petugas" placeholder="cth. Regu Yantek A-2" value="Regu Yantek A-1"><div class="hint">Status awal: Investigasi. Waktu mulai dicatat saat laporan disimpan.</div></div>
+      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('zap')} Simpan Laporan</button></div>
+    </form>`, root => {
+    root.querySelector('#formPadam').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target; let ok = true;
+      ['penyulang', 'lokasi'].forEach(n => { const w = f[n].closest('.field'); const bad = !f[n].value.trim(); w.classList.toggle('invalid', bad); ok = ok && !bad; });
+      const plg = Number(f.pelanggan.value); const wp = f.pelanggan.closest('.field'); wp.classList.toggle('invalid', !(plg >= 1)); ok = ok && plg >= 1;
+      if (!ok) return;
+      state.seq++;
+      state.padam.unshift({ id: `GG-2612-0${state.seq}`, penyulang: f.penyulang.value.trim(), unit: f.unit.value, penyebab: f.penyebab.value, mulai: Date.now(), selesai: null, pelanggan: plg, status: 'Investigasi', petugas: f.petugas.value.trim() || '-', lokasi: f.lokasi.value.trim() });
+      saveState(); closeModal(); toast('Laporan gangguan tersimpan. Regu segera ditugaskan.');
+      renderNav(); if (location.hash === '#/padam') navigate(); else location.hash = '#/padam';
+    });
+  });
+}
+function setOutageStatus(id, status) {
+  const o = state.padam.find(x => x.id === id); if (!o) return;
+  o.status = status; if (status === 'Pulih') o.selesai = Date.now();
+  saveState(); renderNav(); navigate();
+  toast(status === 'Pulih' ? `${o.penyulang} dinyatakan pulih.` : `${o.penyulang}: regu dalam penanganan.`);
+}
+function openTransaksiMaterial(kode) {
+  const items = state.material;
+  openModal(`
+    <div class="modal-head"><h3>Transaksi Material</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <form class="form" id="formTx" novalidate>
+      <div class="field"><label for="tItem">Material</label><select id="tItem" name="kode">${items.map(i => `<option value="${esc(i.kode)}"${i.kode === kode ? ' selected' : ''}>${esc(i.kode)} — ${esc(i.nama)} (${esc(i.gudang)})</option>`).join('')}</select></div>
+      <div class="form-row">
+        <div class="field"><label>Jenis transaksi</label><div class="seg" id="tJenis"><button type="button" class="active" data-v="Masuk">Masuk</button><button type="button" data-v="Keluar">Keluar</button></div></div>
+        <div class="field"><label for="tQty">Jumlah</label><input id="tQty" name="qty" type="number" min="1" placeholder="0" required><div class="error" id="tQtyErr">Jumlah harus ≥ 1.</div></div>
+      </div>
+      <div class="field"><label for="tRef">Referensi (PO / WO / Program)</label><input id="tRef" name="ref" placeholder="cth. WO-26-4480 PY. Durian 07" required><div class="error">Referensi wajib diisi.</div></div>
+      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('check')} Simpan</button></div>
+    </form>`, root => {
+    let jenis = 'Masuk';
+    root.querySelector('#tJenis').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; jenis = b.dataset.v; $$('#tJenis button', root).forEach(x => x.classList.toggle('active', x === b)); });
+    root.querySelector('#formTx').addEventListener('submit', e => {
+      e.preventDefault(); const f = e.target; const item = items.find(i => i.kode === f.kode.value); const qty = Number(f.qty.value);
+      const wq = f.qty.closest('.field'), wr = f.ref.closest('.field'); let ok = true;
+      if (!(qty >= 1)) { wq.classList.add('invalid'); $('#tQtyErr', root).textContent = 'Jumlah harus ≥ 1.'; ok = false; }
+      else if (jenis === 'Keluar' && qty > item.stok) { wq.classList.add('invalid'); $('#tQtyErr', root).textContent = `Stok hanya ${fmt.num(item.stok)} ${item.satuan}.`; ok = false; } else wq.classList.remove('invalid');
+      wr.classList.toggle('invalid', !f.ref.value.trim()); ok = ok && !!f.ref.value.trim();
+      if (!ok) return;
+      item.stok += jenis === 'Masuk' ? qty : -qty;
+      state.riwayat.unshift({ tgl: fmt.date(TODAY), kode: item.kode, nama: item.nama, jenis, qty, gudang: item.gudang, ref: f.ref.value.trim() });
+      saveState(); closeModal(); toast(`Stok ${item.nama} diperbarui (${jenis} ${fmt.num(qty)} ${item.satuan}).`); navigate();
+    });
+  });
+}
+function openNotif() {
+  const items = [
+    { ic: 'alert', c: 'bg-red', t: 'Stok Lightning Arrester 20 kV kritis', s: 'Gudang Pesisir · 68 dari minimum 120 set', h: '#/material' },
+    { ic: 'zapOff', c: 'bg-orange', t: 'PY. Anggrek 09 padam > 3 jam', s: 'UP3 Kota Selatan · 700 pelanggan terdampak', h: '#/padam' },
+    { ic: 'wallet', c: 'bg-amber', t: 'SKKI-26-015 Digitalisasi Gardu terlambat', s: 'Realisasi 39% dari pagu, target 65%', h: '#/anggaran' },
+  ];
+  openModal(`<div class="modal-head"><h3>Notifikasi</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="ranked">${items.map(i => `<a class="ranked-item" href="${i.h}" data-close><span class="ranked-thumb ${i.c}">${icon(i.ic)}</span><span class="ranked-text"><b>${i.t}</b><span>${i.s}</span></span>${icon('arrowRight', 'chev')}</a>`).join('')}</div>`);
+}
+function openSettings() {
+  openModal(`<div class="modal-head"><h3>Pengaturan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
+    <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
+    <div class="kv"><span>Sumber Pantau Padam</span><b>${isLive() ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Simulasi (demo)'}</b></div>
+    <div class="kv"><span>Endpoint</span><b class="small">${isLive() ? esc(LIVE.base) : '—'}</b></div>
+    <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && LIS.enabled ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Simulasi (demo)'}</b></div>
+    <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · riswan08.github.io' : '—'}</b></div>
+    <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Data Demo</button></div>`, root => {
+    root.querySelector('#btnReset').addEventListener('click', () => { localStorage.removeItem(STORE_KEY); localStorage.removeItem('wilayah-ai-edit-v1'); if (typeof AI_EDIT !== 'undefined') AI_EDIT = { edits: {}, deleted: [] }; state = buildInitialState(); closeModal(); renderNav(); navigate(); toast('Data demo direset.'); });
+    const lo = root.querySelector('#btnLiveLogout'); if (lo) lo.addEventListener('click', () => { liveLogout(); closeModal(); renderNav(); navigate(); toast('Sesi live ditutup.'); });
+  });
+}
+
+/* ---------- Router & shell ---------- */
+let current = null; // { teardown, export }
+function renderNav() {
+  $('#nav').innerHTML = Object.entries(ROUTES).map(([k, r]) => {
+    const n = r.count ? r.count() : 0;
+    const active = location.hash === '#/' + k || (!location.hash && k === 'dashboard');
+    return `<a href="#/${k}" class="${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
+  }).join('');
+}
+function navigate(opts) {
+  const soft = !!(opts && opts.soft === true); // re-render data tanpa lompat ke atas (polling live)
+  const key = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
+  const route = ROUTES[key] || ROUTES.dashboard;
+  if (current && current.teardown) current.teardown();
+  destroyCharts();
+  const root = $('#content');
+  const y = window.scrollY;
+  root.innerHTML = ''; if (!soft) { root.classList.remove('page-enter'); void root.offsetWidth; root.classList.add('page-enter'); }
+  current = route.render(root) || {};
+  initSparks();
+  $('#pageTitle').textContent = route.title; document.title = `${route.title} — Wilayah Insight`;
+  renderNav(); closeSidebar(); window.scrollTo({ top: soft ? y : 0 });
+}
+function closeSidebar() { $('#sidebar').classList.remove('open'); $('#backdrop').classList.remove('show'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-action]');
+  if (a) {
+    const act = a.dataset.action;
+    if (act === 'lapor-padam') openLaporPadam();
+    if (act === 'settings') openSettings();
+    if (act === 'export') { if (current && current.export) { const x = current.export(); exportCSV(x.name, x.headers, x.rows); } else toast('Tidak ada tabel untuk diunduh.', true); }
+    if (act === 'tx-material') openTransaksiMaterial(a.dataset.kode);
+    if (act === 'outage-status') setOutageStatus(a.dataset.id, a.dataset.status);
+    if (act === 'live-source') { liveSetEnabled(a.dataset.v === 'live'); renderNav(); navigate(); if (liveReady()) liveSync(); }
+    if (act === 'live-sync') { liveSync().then(() => toast(LIVE.error ? LIVE.error : 'Data live diperbarui.', !!LIVE.error)); }
+    if (act === 'live-logout') { liveLogout(); renderNav(); navigate(); toast('Sesi live ditutup.'); }
+    if (act === 'lisdes-source') { lisSetEnabled(a.dataset.v === 'live'); navigate(); }
+    if (act === 'lisdes-sync') { lisRefresh().then(() => toast(LIS.error ? LIS.error : 'Data Lisdes diperbarui.', !!LIS.error)); }
+    if (act === 'kin-sync') { kinSync().then(() => toast(KIN.error ? 'Sinkron gagal: ' + KIN.error : 'Data kinerja diperbarui dari situs sumber.', !!KIN.error)); }
+    if (act === 'lisdes-reconfig') { lisDisconnect(); LIS.apiKey = ''; lisSave(); navigate(); }
+  }
+  if (e.target.closest('[data-close]')) closeModal();
+  if (e.target === $('#modalRoot')) closeModal();
+  const chip = e.target.closest('[data-chips] .chip');
+  if (chip) { const g = chip.closest('[data-chips]'); $$('.chip', g).forEach(c => c.classList.toggle('active', c === chip)); g.dispatchEvent(new CustomEvent('chipchange', { detail: chip.dataset.v })); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('#menuBtn').addEventListener('click', () => { const open = $('#sidebar').classList.toggle('open'); $('#backdrop').classList.toggle('show', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); });
+$('#backdrop').addEventListener('click', closeSidebar);
+$('#notifBtn').addEventListener('click', openNotif);
+$('#globalSearch').addEventListener('input', e => {
+  const t = $('[data-table-search]'); if (t) { t.value = e.target.value; t.dispatchEvent(new Event('input')); }
+});
+$('#globalSearch').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return; const q = e.target.value.trim().toLowerCase(); if (!q) return;
+  const hit = Object.entries(ROUTES).find(([k, r]) => r.title.toLowerCase().includes(q) || k.includes(q));
+  if (hit && !$('[data-table-search]')) location.hash = '#/' + hit[0];
+});
+window.addEventListener('hashchange', navigate);

@@ -1,0 +1,941 @@
+/* ============================================================
+   Wilayah Insight — Halaman modul
+   Dashboard · Anggaran · Lisdes · Pantau Padam · Kinerja · Material MDU
+   ============================================================ */
+'use strict';
+
+Object.assign(BADGE, { 'Berlangsung': 'bg-red', 'Temporer': 'bg-amber', 'Permanen': 'bg-blue' });
+const sourceSeg = () => `<div class="seg" role="group" aria-label="Sumber data Pantau Padam"><button type="button" class="${!isLive() ? 'active' : ''}" data-action="live-source" data-v="demo">Demo</button><button type="button" class="${isLive() ? 'active' : ''}" data-action="live-source" data-v="live">${icon('zap')} Live · UP3 Masohi</button></div>`;
+/* Dengarkan pembaruan live: render ulang halaman tanpa menggulir ke atas */
+function liveListener() {
+  const onUpd = e => { if (!e.detail || e.detail.changed || e.type === 'live:error') navigate({ soft: true }); else { const t = $('#liveSyncTime'); if (t) t.textContent = fmt.time(LIVE.lastSync); } };
+  document.addEventListener('live:update', onUpd); document.addEventListener('live:error', onUpd);
+  return () => { document.removeEventListener('live:update', onUpd); document.removeEventListener('live:error', onUpd); };
+}
+const liveHarian7 = () => { if (!isLive()) return null; const tgl = liveTanggal(); const days = Array.from({ length: 7 }, (_, i) => shiftDate(tgl, i - 6)); return days.map(d => LIVE.range.filter(o => isoDate(o.mulai) === d).length); };
+
+/* ======================= DASHBOARD ======================= */
+function pageDashboard(root) {
+  const A = DATA.anggaran, L = DATA.lisdes, P = DATA.padam;
+  const KU = kinUnit('up3'), KM = KU.nko.length - 1, KS = kinSummary(KU, KM), KR = kinRanking(KM).filter(r => !r.isUP3);
+  const kFind = no => KU.kpi.find(k => k.no === no);
+  const active = activeOutages();
+  const terdampak = active.reduce((s, o) => s + (o.pelanggan || 0), 0);
+  const live = isLive();
+  const mat = materialSummary();
+  const realPct = A.realisasi / A.pagu * 100;
+  const rasio = L.desaBerlistrik / L.desaTotal * 100;
+  const kritisItems = state.material.filter(i => materialStatus(i) === 'Kritis');
+  const lisLive = typeof LIS !== 'undefined' && LIS.enabled && lisHasData();
+  const LS = lisLive ? lisSummary() : null;
+  const lisdesPct = lisLive ? (LS.status['Selesai'] || 0) / (LS.n || 1) * 100 : L.selesai / L.target * 100;
+  const saidi = kFind('3a'), saifi = kFind('3b'), susut = kFind('2');
+
+  root.innerHTML = `
+    ${pageHead(`${greeting()}, Manajer Wilayah 👋`, 'Berikut ringkasan operasional kelistrikan wilayah hari ini.', `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Realisasi Anggaran', value: fmt.rp(A.realisasi), delta: { val: `+${fmt.pct(realPct)}`, good: true, label: 'dari pagu ' + fmt.rp(A.pagu) }, spark: A.bulanan.realisasi.slice(0, 11) })}
+      ${lisLive
+        ? kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026 · Live', value: fmt.pct(LS.realisasi), delta: { val: `${LS.realisasi - LS.rencana >= 0 ? '+' : ''}${fmt.dec(LS.realisasi - LS.rencana)} pp`, good: LS.realisasi >= LS.rencana, label: `vs rencana · ${LS.status['Selesai'] || 0}/${LS.n} selesai` }, spark: LS.perUp3.map(u => u.realisasi) })
+        : kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik', value: fmt.pct(rasio, 2), delta: { val: '+0,31 pp', good: true, label: 'vs Des 2025' }, spark: L.kumulatif })}
+      ${live
+        ? kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Berlangsung · Live', value: fmt.num(active.length), unit: 'gangguan', delta: { val: `${fmt.num(LIVE.list.length)} ${liveIsRange() ? 'dalam periode' : 'hari ini'}`, good: active.length === 0, label: LIVE.token ? (LIVE.lastSync ? `UP3 Masohi · ${fmt.time(LIVE.lastSync)}` : 'menyinkronkan…') : 'belum masuk' }, spark: liveHarian7() })
+        : kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Aktif', value: fmt.num(active.length), unit: 'gangguan', delta: { val: `${fmt.num(terdampak)} plg`, good: false, label: 'terdampak saat ini' }, spark: P.harian14 })}
+      ${kpiCard({ icon: 'activity', color: KS.nko >= 100 ? 'green' : 'amber', label: 'NKO UP3 Masohi', value: fmt.dec(KS.nko, 2), unit: '/ 110', delta: KS.prev != null ? { val: `${KS.nko - KS.prev >= 0 ? '+' : ''}${fmt.dec(KS.nko - KS.prev, 2)}`, good: KS.nko >= KS.prev, label: `vs ${kinMonthName(KM - 1)}` } : null, spark: KU.nko })}
+    </div>
+
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Tren Realisasi Anggaran & Gangguan', 'Realisasi anggaran (Rp Miliar) dibandingkan jumlah gangguan per bulan', chips('dashTrend', [{ v: '12', label: '12 Bulan' }, { v: '6', label: '6 Bulan' }, { v: '3', label: '3 Bulan' }], '12'))}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.orange}"></i>Realisasi (Rp M)</span><span><i style="background:${C.green}"></i>Jumlah gangguan</span></div>
+        <div class="chart-box h-260"><canvas id="chDashTrend" role="img" aria-label="Grafik tren realisasi anggaran dan gangguan per bulan"></canvas></div>
+        <div class="stat-strip">
+          <div><span class="ico">${icon('wallet')}</span><div><small>Realisasi Bulan Ini</small><b>${fmt.rp(A.bulanan.realisasi[11] * 1e9)}</b></div></div>
+          <div><span class="ico">${icon('zapOff')}</span><div><small>Gangguan Bulan Ini</small><b>${fmt.num(P.gangguanBulanan[11])} kejadian</b></div></div>
+          <div><span class="ico">${icon('trendUp')}</span><div><small>Puncak Realisasi</small><b>${fmt.rp(Math.max(...A.bulanan.realisasi) * 1e9)} | Nov</b></div></div>
+          <div><span class="ico">${icon('alert')}</span><div><small>Puncak Gangguan</small><b>${fmt.num(Math.max(...P.gangguanBulanan))} | Mar</b></div></div>
+        </div>
+      </section>
+      <section class="card">
+        ${cardHead('Status Material MDU', '', `<a class="btn btn-ghost btn-sm" href="#/material">Lihat Semua</a>`)}
+        <div class="donut-row">
+          <div class="donut-wrap"><canvas id="chDashMat" role="img" aria-label="Komposisi status stok material"></canvas><div class="donut-center"><b>${state.material.length}</b><span>Total SKU</span></div></div>
+          <div class="legend">
+            ${legendItem(C.green, 'Aman', `${mat.Aman} item`, fmt.pct(mat.Aman / state.material.length * 100, 0))}
+            ${legendItem(C.amber, 'Menipis', `${mat.Menipis} item`, fmt.pct(mat.Menipis / state.material.length * 100, 0))}
+            ${legendItem(C.red, 'Kritis', `${mat.Kritis} item`, fmt.pct(mat.Kritis / state.material.length * 100, 0))}
+          </div>
+        </div>
+        <div class="note mt-4"><span class="ico">${icon('alert')}</span><div><b>Perlu Pengadaan</b>${kritisItems.length ? `${esc(kritisItems.map(i => i.nama).join(', '))} berada di bawah 65% stok minimum.` : 'Tidak ada material pada level kritis.'}</div></div>
+      </section>
+    </div>
+
+    <div class="grid grid-4-4-4">
+      <section class="card">
+        ${cardHead(live ? 'Padam Berlangsung · Live' : 'Padam Aktif Terbaru', live ? 'Sumber: Pantau Padam UP3 Masohi' : '', `<a class="btn btn-ghost btn-sm" href="#/padam">Lihat Semua</a>`)}
+        ${active.length ? `<div class="ranked">${active.slice(0, 5).map((o, i) => `<div class="ranked-item"><span class="rank ${i < 3 ? 'rank-' + (i + 1) : 'rank-n'}">${i + 1}</span><span class="ranked-thumb ${o.status === 'Penanganan' ? 'bg-orange' : 'bg-amber'}">${icon('zapOff')}</span><div class="ranked-text"><b>${esc(o.penyulang)}</b><span>${esc(o.unit)} · ${o.pelanggan ? fmt.num(o.pelanggan) + ' plg' : esc(o.penyebab)}</span></div><span class="ranked-val" data-dur="${o.id}">${fmt.dur(outageDuration(o))}</span></div>`).join('')}</div>` : `<div class="empty">${live && !LIVE.token ? 'Masuk ke sumber live di menu Pantau Padam.' : live && !LIVE.lastSync ? 'Menyinkronkan data live…' : 'Tidak ada padam berlangsung. Semua penyulang normal.'}</div>`}
+      </section>
+      <section class="card">
+        ${cardHead(lisLive ? 'Progres Lisdes 2026 · Live' : 'Progres Lisdes 2026', lisLive ? 'Sumber: UPPK Maluku' : '', lisLive ? `<a class="btn btn-ghost btn-sm" href="#/lisdes">Lihat Semua</a>` : chips('dashLisdes', [{ v: 'y', label: 'Tahun Ini' }], 'y'))}
+        <div class="gauge-wrap"><canvas id="chDashGauge" role="img" aria-label="Progres desa program listrik desa"></canvas><div class="gauge-center"><b>${fmt.pct(lisdesPct, 0)}</b><span>${lisLive ? `${LS.status['Selesai'] || 0} dari ${LS.n} lokasi selesai` : `${L.selesai} dari ${L.target} desa`}</span></div></div>
+        ${lisLive ? `<div class="status-tiles">
+          <div class="status-tile"><span class="pct c-green">${fmt.pct((LS.status['Selesai'] || 0) / LS.n * 100, 0)}</span><b>${LS.status['Selesai'] || 0}</b><small>Selesai</small></div>
+          <div class="status-tile"><span class="pct c-orange">${fmt.pct((LS.status['On Progress'] || 0) / LS.n * 100, 0)}</span><b>${LS.status['On Progress'] || 0}</b><small>On Progress</small></div>
+          <div class="status-tile"><span class="pct c-amber">${fmt.pct((LS.status['Belum Mulai'] || 0) / LS.n * 100, 0)}</span><b>${LS.status['Belum Mulai'] || 0}</b><small>Belum Mulai</small></div>
+          <div class="status-tile"><span class="pct c-muted">${fmt.pct(LS.realisasi, 0)}</span><b>${fmt.pct(LS.rencana, 0)}</b><small>Real. / Rencana</small></div>
+        </div>` : `<div class="status-tiles">
+          <div class="status-tile"><span class="pct c-green">${fmt.pct(L.selesai / L.target * 100, 0)}</span><b>${L.selesai}</b><small>Energize</small></div>
+          <div class="status-tile"><span class="pct c-orange">${fmt.pct(L.konstruksi / L.target * 100, 0)}</span><b>${L.konstruksi}</b><small>Konstruksi</small></div>
+          <div class="status-tile"><span class="pct c-amber">${fmt.pct(L.survey / L.target * 100, 0)}</span><b>${L.survey}</b><small>Survey</small></div>
+          <div class="status-tile"><span class="pct c-muted">${fmt.pct(L.desaBelum / L.desaTotal * 100, 1)}</span><b>${L.desaBelum}</b><small>Belum Berlistrik</small></div>
+        </div>`}
+      </section>
+      <section class="card">
+        ${cardHead('Insight Kinerja', '', '', 'bulb')}
+        <div class="insight-grid">
+          <div><small>SAIDI (${esc(kinMonthName(KM))})</small><b>${kinVal(saidi.realisasi[KM])} <span class="small ${saidi.pencapaian[KM] >= 100 ? 'c-green' : 'c-red'}">target ${kinVal(saidi.target[KM])}</span></b></div>
+          <div><small>SAIFI (${esc(kinMonthName(KM))})</small><b>${kinVal(saifi.realisasi[KM])} <span class="small ${saifi.pencapaian[KM] >= 100 ? 'c-green' : 'c-red'}">target ${kinVal(saifi.target[KM])}</span></b></div>
+          <div><small>Susut Distribusi</small><b class="${susut.pencapaian[KM] >= 100 ? 'c-green' : 'c-red'}">${kinVal(susut.realisasi[KM], '%')}</b><span class="small muted">target ${kinVal(susut.target[KM], '%')}</span></div>
+          <div><small>ULP Terbaik</small><b>${esc(KR[0].label)}</b><span class="small muted">NKO ${fmt.dec(KR[0].nko, 2)}</span></div>
+        </div>
+        <div class="insight-foot">${KS.tercapai}/${KS.total} sub-indikator tercapai. ${KS.worst ? `Fokus: ${esc(KS.worst.name.replace(/\s*\(.*?\)/g, ''))} (${fmt.pct(KS.worst.pencapaian[KM])}).` : ''} <a href="#/kinerja">Lihat Kinerja →</a></div>
+      </section>
+    </div>`;
+
+  // charts
+  const trendCtx = $('#chDashTrend');
+  const buildTrend = n => {
+    const lbl = MONTHS.slice(12 - n), rl = A.bulanan.realisasi.slice(12 - n), gg = P.gangguanBulanan.slice(12 - n);
+    return { labels: lbl, datasets: [lineDs('Realisasi (Rp M)', rl, C.orange, { yAxisID: 'y' }), lineDs('Gangguan', gg, C.green, { yAxisID: 'y1' })] };
+  };
+  const trend = mkChart(trendCtx, { type: 'line', data: buildTrend(12), options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { tooltip: { callbacks: { label: c => c.datasetIndex === 0 ? ` Realisasi: ${fmt.rp(c.parsed.y * 1e9)}` : ` Gangguan: ${fmt.num(c.parsed.y)} kejadian` } } },
+    scales: { x: scaleX(), y: scaleY(v => v + ' M'), y1: scaleY(v => v, { position: 'right', grid: { display: false } }) } } });
+  $('[data-chips="dashTrend"]').addEventListener('chipchange', e => { trend.data = buildTrend(Number(e.detail)); trend.update(); });
+  donut($('#chDashMat'), ['Aman', 'Menipis', 'Kritis'], [mat.Aman, mat.Menipis, mat.Kritis], [C.green, C.amber, C.red]);
+  gauge($('#chDashGauge'), lisLive ? [{ label: 'Selesai', value: LS.status['Selesai'] || 0 }, { label: 'On Progress', value: LS.status['On Progress'] || 0 }, { label: 'Belum Mulai', value: LS.status['Belum Mulai'] || 0 }] : [{ label: 'Energize', value: L.selesai }, { label: 'Konstruksi', value: L.konstruksi }, { label: 'Survey', value: L.survey }], [C.green, C.orange, C.amber]);
+  const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = (live ? LIVE.list : state.padam).find(x => x.id === el.dataset.dur); if (o) el.textContent = fmt.dur(outageDuration(o)); }), 30000);
+  const offLive = live ? liveListener() : () => {};
+  const offLis = (typeof LIS !== 'undefined' && LIS.enabled) ? lisdesListener() : () => {};
+  const offKin = kinerjaListener();
+  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [['Realisasi Anggaran', fmt.rp(A.realisasi)], ['Rasio Desa Berlistrik', fmt.pct(rasio, 2)], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material Kritis', mat.Kritis]] }) };
+}
+
+/* ======================= ANGGARAN ======================= */
+let angUnit = 'all';
+let angView = 'ringkasan'; // ringkasan | ai | ao
+/* ======================= ANGGARAN INVESTASI (LKAI UP3 Masohi 2026) ======================= */
+Object.assign(BADGE, { 'Lanjutan': 'bg-blue', 'Murni': 'bg-purple', 'Luncuran': 'bg-amber', 'Terbayar': 'bg-green', 'Fisik 0%': 'bg-red', 'Fisik 1–25%': 'bg-amber', 'Fisik 26–50%': 'bg-amber', 'Fisik 51–75%': 'bg-blue', 'Fisik 76–99%': 'bg-blue', 'Pemberkasan': 'bg-blue', 'Meluncur 2027': 'bg-amber' });
+/* Pilihan progres (label sesuai LKAI) -> nilai internal + persen untuk bar */
+const AI_PROG_OPTS = [
+  { v: 'Fisik 0%', label: 'Progres Fisik 0%', pct: 0 }, { v: 'Fisik 1–25%', label: 'Progres Fisik 1%-25%', pct: 13 }, { v: 'Fisik 26–50%', label: 'Progres Fisik 26%-50%', pct: 38 },
+  { v: 'Fisik 51–75%', label: 'Progres Fisik 51%-75%', pct: 63 }, { v: 'Fisik 76–99%', label: 'Progres Fisik 76%-99%', pct: 88 }, { v: 'Selesai', label: 'Pekerjaan Selesai', pct: 100 },
+  { v: 'Pemberkasan', label: 'Proses Pemberkasan', pct: 100 }, { v: 'Terbayar', label: 'Terbayar', pct: 100 }, { v: 'Meluncur 2027', label: 'Meluncur 2027', pct: null },
+];
+/* Perubahan pengguna (edit/hapus) disimpan di browser; data asli di js/anggaran-ai.js tidak diubah */
+const AI_EDIT_KEY = 'wilayah-ai-edit-v1';
+let AI_EDIT = (() => { try { const x = JSON.parse(localStorage.getItem(AI_EDIT_KEY)); return x && x.edits ? x : { edits: {}, deleted: [] }; } catch (e) { return { edits: {}, deleted: [] }; } })();
+function aiEditSave() { try { localStorage.setItem(AI_EDIT_KEY, JSON.stringify(AI_EDIT)); } catch (e) { /* ignore */ } }
+const aiEditCount = () => Object.keys(AI_EDIT.edits).length + AI_EDIT.deleted.length;
+function aiKontrakAll() { return AI_LKAI.kontrak.filter(k => !AI_EDIT.deleted.includes(k.id)).map(k => AI_EDIT.edits[k.id] ? { ...k, ...AI_EDIT.edits[k.id], edited: true } : k); }
+function aiOpenEdit(k) {
+  const rencList = [...new Set(AI_LKAI.kontrak.map(x => x.rencBayar).filter(Boolean))].sort();
+  openModal(`
+    <div class="modal-head"><h3>Edit Pekerjaan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <form class="form" id="formAi" novalidate>
+      <div class="field"><label for="aiUraian">Uraian pekerjaan</label><input id="aiUraian" name="uraian" value="${esc(k.uraian)}" required><div class="error">Uraian wajib diisi.</div><div class="hint">PRK ${esc(k.prk)} · ${esc(k.kontrak || 'tanpa nomor kontrak')} · ${esc(k.status)}</div></div>
+      <div class="field"><label for="aiPelaksana">Pelaksana</label><input id="aiPelaksana" name="pelaksana" value="${esc(k.pelaksana)}" placeholder="cth. PT NIAR INDAH PERSADA"></div>
+      <div class="form-row">
+        <div class="field"><label for="aiNilai">Nilai kontrak (Rp)</label><input id="aiNilai" name="nilai" type="number" min="0" step="1" value="${k.nilai || ''}" placeholder="0"><div class="error">Nilai harus angka ≥ 0.</div></div>
+        <div class="field"><label for="aiAki">AKI (Rp)</label><input id="aiAki" name="aki" type="number" min="0" step="1" value="${k.aki || ''}" placeholder="0"><div class="error">AKI harus angka ≥ 0.</div></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="aiProgres">Progres</label><select id="aiProgres" name="progres">${AI_PROG_OPTS.map(o => `<option value="${esc(o.v)}"${o.v === k.progres ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}${AI_PROG_OPTS.some(o => o.v === k.progres) ? '' : `<option value="${esc(k.progres)}" selected>${esc(k.progres)}</option>`}</select></div>
+        <div class="field"><label for="aiRenc">Rencana bayar</label><input id="aiRenc" name="rencBayar" list="aiRencList" value="${esc(k.rencBayar)}" placeholder="cth. September"><datalist id="aiRencList">${rencList.map(r => `<option value="${esc(r)}">`).join('')}</datalist></div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between"><button class="btn btn-danger" type="button" id="aiDelBtn">${icon('trash')} Hapus</button><div class="row"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('check')} Simpan</button></div></div>
+    </form>`, root => {
+    root.querySelector('#formAi').addEventListener('submit', e => {
+      e.preventDefault(); const f = e.target; let ok = true;
+      const chk = (name, bad) => { f[name].closest('.field').classList.toggle('invalid', bad); ok = ok && !bad; };
+      chk('uraian', !f.uraian.value.trim()); chk('nilai', f.nilai.value !== '' && !(Number(f.nilai.value) >= 0)); chk('aki', f.aki.value !== '' && !(Number(f.aki.value) >= 0));
+      if (!ok) return;
+      const opt = AI_PROG_OPTS.find(o => o.v === f.progres.value);
+      AI_EDIT.edits[k.id] = { uraian: f.uraian.value.trim(), pelaksana: f.pelaksana.value.trim(), nilai: Math.round(Number(f.nilai.value) || 0), aki: Math.round(Number(f.aki.value) || 0), progres: f.progres.value, progresPct: opt ? opt.pct : k.progresPct, rencBayar: f.rencBayar.value.trim() };
+      aiEditSave(); closeModal(); toast('Perubahan pekerjaan disimpan.'); navigate({ soft: true });
+    });
+    root.querySelector('#aiDelBtn').addEventListener('click', () => aiConfirmDelete(k));
+  });
+}
+function aiConfirmDelete(k) {
+  openModal(`
+    <div class="modal-head"><h3>Hapus Pekerjaan?</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <p class="small" style="margin:0 0 6px"><b>${esc(k.uraian)}</b></p><p class="small muted" style="margin:0">${esc(k.prk)} · ${esc(k.kontrak || '—')} · ${k.nilai ? 'Rp ' + fmt.num(k.nilai) : 'tanpa nilai'}</p>
+    <p class="small muted" style="margin-top:10px">Pekerjaan disembunyikan dari daftar di browser ini. Bisa dipulihkan lewat tombol <b>Pulihkan data asli</b>.</p>
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-danger" type="button" id="aiDelYes">${icon('trash')} Hapus</button></div>`, root => {
+    root.querySelector('#aiDelYes').addEventListener('click', () => { if (!AI_EDIT.deleted.includes(k.id)) AI_EDIT.deleted.push(k.id); delete AI_EDIT.edits[k.id]; aiEditSave(); closeModal(); toast('Pekerjaan dihapus dari daftar.'); navigate({ soft: true }); });
+  });
+}
+function aiRestoreAll() {
+  openModal(`
+    <div class="modal-head"><h3>Pulihkan Data Asli?</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <p class="small muted" style="margin:0">${aiEditCount()} perubahan (edit/hapus) di browser ini akan dibuang dan daftar kembali ke isi LKAI asli.</p>
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" id="aiRestoreYes">${icon('undo')} Pulihkan</button></div>`, root => {
+    root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
+  });
+}
+const aiActBtns = k => `<span class="act-btns"><button class="act-btn" type="button" data-ai-edit="${k.id}" title="Edit pekerjaan" aria-label="Edit ${esc(k.uraian)}">${icon('edit')}</button><button class="act-btn danger" type="button" data-ai-del="${k.id}" title="Hapus pekerjaan" aria-label="Hapus ${esc(k.uraian)}">${icon('trash')}</button></span>`;
+const aiBindActions = (el, K) => el.addEventListener('click', e => { const b = e.target.closest('[data-ai-edit],[data-ai-del]'); if (!b) return; e.stopPropagation(); const id = Number(b.dataset.aiEdit || b.dataset.aiDel); const k = K.find(x => x.id === id); if (!k) return; if (b.dataset.aiEdit) aiOpenEdit(k); else aiConfirmDelete(k); });
+const angViewSelect = () => selectHtml('angView', [{ v: 'ringkasan', label: 'Ringkasan (AI + AO)' }, { v: 'ai', label: 'Anggaran Investasi' }, { v: 'ao', label: 'Anggaran Operasi' }], angView, 'select');
+const aiPct = (a, b) => b ? a / b * 100 : 0;
+const aiProgColor = p => p == null ? C.muted : p >= 100 ? C.green : p >= 50 ? C.blue : p > 0 ? C.amber : C.red;
+let aiOpen = {}; // PRK yang dibuka rinciannya
+let aiQ = '', aiFungsi = 'all', aiProg = 'all', aiStatus = 'all';
+function pageAnggaranAI(root) {
+  const D = AI_LKAI, P = D.prk, K = aiKontrakAll();
+  const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'sisaAI', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + r[k]; }); return t; }, {});
+  const byPrk = {}; K.forEach(k => (byPrk[k.prk] = byPrk[k.prk] || []).push(k));
+  const kerja = K.filter(k => !k.pajak);
+  const fungsiAgg = {}; P.forEach(r => { const f = fungsiAgg[r.fungsi] || (fungsiAgg[r.fungsi] = { nilaiAI: 0, terbayar: 0, n: 0 }); f.nilaiAI += r.nilaiAI; f.terbayar += r.terbayar; f.n++; });
+  const fungsiRows = Object.entries(fungsiAgg).sort((a, b) => b[1].nilaiAI - a[1].nilaiAI);
+  const FCOL = { 'Pemasaran': C.orange, 'Keandalan': C.blue, 'Peningkatan Keandalan Jaringan': C.purple, 'Efisiensi': C.green };
+  const progAgg = {}; kerja.forEach(k => { progAgg[k.progres] = (progAgg[k.progres] || 0) + 1; });
+  const progOrder = ['Terbayar', 'Pemberkasan', 'Selesai', 'Fisik 76–99%', 'Fisik 51–75%', 'Fisik 26–50%', 'Fisik 1–25%', 'Fisik 0%', 'Meluncur 2027', 'Belum ada data'];
+  const progRows = progOrder.filter(p => progAgg[p]).map(p => ({ nama: p, jumlah: progAgg[p] }));
+  const PCOL = { 'Terbayar': C.green, 'Pemberkasan': '#3FB0A0', 'Meluncur 2027': '#F0B36B', 'Selesai': '#5BC08C', 'Fisik 76–99%': C.blue, 'Fisik 51–75%': '#7FA6F3', 'Fisik 26–50%': C.amber, 'Fisik 1–25%': '#F3C56B', 'Fisik 0%': C.red, 'Belum ada data': '#D9CFC4' };
+  const selesai = kerja.filter(k => k.progresPct === 100).length;
+  const fungsiOpts = [{ v: 'all', label: 'Semua Fungsi' }, ...[...new Set(K.map(k => k.fungsi))].map(f => ({ v: f, label: f }))];
+  const progOpts = [{ v: 'all', label: 'Semua Progres' }, ...progOrder.filter(p => progAgg[p]).map(p => ({ v: p, label: p }))];
+  const rp = v => v ? fmt.rp(v) : '<span class="muted">–</span>';
+  const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
+
+  root.innerHTML = `
+    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak.`, angViewSelect())}
+    <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}
+      ${kpiCard({ icon: 'flag', color: 'orange', label: 'Terkontrak', value: fmt.rp(T.terkontrak), delta: { val: fmt.pct(aiPct(T.terkontrak, T.nilaiAI), 2), good: true, label: `· sisa AI ${rpFull(T.sisaAI)}` } })}
+      ${kpiCard({ icon: 'wallet', color: 'blue', label: 'Nilai AKI', value: fmt.rp(T.nilaiAKI), delta: { val: fmt.pct(aiPct(T.nilaiAKI, T.nilaiAI)), good: true, label: 'dari nilai AI' } })}
+      ${kpiCard({ icon: 'check', color: 'green', label: 'Terbayar', value: fmt.rp(T.terbayar), delta: { val: fmt.pct(aiPct(T.terbayar, T.nilaiAKI)), good: aiPct(T.terbayar, T.nilaiAKI) >= 75, label: `dari AKI · sisa ${fmt.rp(T.sisaAKI)}` } })}
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Nilai AI per PRK', 'Terbayar · AKI belum terbayar · terkontrak belum AKI (Rp Miliar)')}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.green}"></i>Terbayar</span><span><i style="background:${C.blue}"></i>Sisa AKI</span><span><i style="background:${C.orangeLight}"></i>Belum AKI</span></div>
+        <div class="chart-box" style="height:${Math.max(300, P.length * 22)}px"><canvas id="chAiPrk" role="img" aria-label="Nilai AI per PRK"></canvas></div>
+        <div class="stat-strip">
+          <div><span class="ico">${icon('calendar')}</span><div><small>Lanjutan ke 2027</small><b>${fmt.rp(T.lanjutan2027)}</b></div></div>
+          <div><span class="ico">${icon('box')}</span><div><small>Sisa AKI (belum dibayar)</small><b>${fmt.rp(T.sisaAKI)}</b></div></div>
+          <div><span class="ico">${icon('check')}</span><div><small>Pekerjaan selesai / terbayar</small><b>${selesai} dari ${kerja.length}</b></div></div>
+          <div><span class="ico">${icon('users')}</span><div><small>Pelaksana</small><b>${new Set(kerja.map(k => k.pelaksana).filter(Boolean)).size} penyedia</b></div></div>
+        </div>
+      </section>
+      <section class="card">
+        ${cardHead('Komposisi per Fungsi', 'Nilai AI menurut fungsi')}
+        <div class="donut-wrap" style="width:170px;height:170px"><canvas id="chAiFungsi" role="img" aria-label="Komposisi nilai AI per fungsi"></canvas><div class="donut-center"><b>${P.length}</b><span>PRK</span></div></div>
+        <div class="legend mt-4">${fungsiRows.map(([f, v]) => legendItem(FCOL[f] || C.muted, f, `${v.n} PRK · terbayar ${fmt.pct(aiPct(v.terbayar, v.nilaiAI), 0)}`, fmt.rp(v.nilaiAI))).join('')}</div>
+        <div style="margin-top:20px">${cardHead('Progres Pekerjaan', `${kerja.length} kontrak (di luar pajak)`)}</div>
+        <div class="donut-row"><div class="donut-wrap" style="width:120px;height:120px"><canvas id="chAiProg" role="img" aria-label="Sebaran progres pekerjaan"></canvas></div>
+          <div class="legend" style="gap:6px">${progRows.map(r => legendItem(PCOL[r.nama], r.nama, '', r.jumlah)).join('')}</div></div>
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Ringkasan per PRK', 'Klik baris untuk melihat rincian pekerjaan/kontrak di bawah PRK tersebut', `<div class="table-tools">${chips('aiStatus', [{ v: 'all', label: 'Semua' }, { v: 'Lanjutan', label: 'Lanjutan' }, { v: 'Murni', label: 'Murni' }], aiStatus)}<button class="btn btn-ghost btn-xs" type="button" id="aiToggleAll">${Object.keys(aiOpen).length ? 'Tutup semua' : 'Buka semua'}</button></div>`)}
+      <div class="table-wrap"><table class="ai-table"><thead><tr><th>No</th><th>PRK · Uraian</th><th class="num">Nilai AI</th><th class="num">Terkontrak</th><th class="num">Nilai AKI</th><th class="num">Terbayar</th><th class="num">Sisa AKI</th><th class="num">Lanjutan 2027</th><th style="min-width:120px">Bayar / AKI</th></tr></thead><tbody id="aiPrkBody"></tbody>
+        <tfoot><tr><td></td><td><b>TOTAL</b></td><td class="num"><b>${rpFull(T.nilaiAI)}</b></td><td class="num"><b>${rpFull(T.terkontrak)}</b><div class="small muted">${fmt.pct(aiPct(T.terkontrak, T.nilaiAI), 2)}</div></td><td class="num"><b>${rpFull(T.nilaiAKI)}</b></td><td class="num"><b>${rpFull(T.terbayar)}</b></td><td class="num"><b>${rpFull(T.sisaAKI)}</b></td><td class="num"><b>${rpFull(T.lanjutan2027)}</b></td><td>${progressRow(aiPct(T.terbayar, T.nilaiAKI), C.green)}</td></tr></tfoot></table></div>
+    </section>
+    <section class="card">
+      ${cardHead('Rincian Pekerjaan (Kontrak)', `<span id="aiCount">${kerja.length}</span> pekerjaan${aiEditCount() ? ` · <span class="c-amber">${aiEditCount()} perubahan tersimpan di browser</span>` : ''}`, `<div class="table-tools">${aiEditCount() ? `<button class="btn btn-ghost btn-xs" type="button" id="aiRestore">${icon('undo')} Pulihkan data asli</button>` : ''}<input class="input" data-table-search placeholder="Cari pekerjaan / kontrak / pelaksana…" aria-label="Cari pekerjaan" value="${esc(aiQ)}">${selectHtml('aiFungsi', fungsiOpts, aiFungsi)}${selectHtml('aiProg', progOpts, aiProg)}</div>`)}
+      <div class="table-wrap"><table><thead><tr><th>Uraian Pekerjaan</th><th>PRK</th><th>Pelaksana</th><th class="num">Nilai Kontrak</th><th class="num">AKI</th><th>Kontrak</th><th style="min-width:140px">Progres</th><th>Rencana Bayar</th><th>Aksi</th></tr></thead><tbody id="aiKontrakBody"></tbody></table></div>
+    </section>`;
+
+  /* ---- tabel PRK + rincian ---- */
+  const kontrakRow = k => `<tr class="ai-sub"><td><b>${esc(k.uraian)}</b><span class="sub">${esc(k.kontrak || '—')}${k.pajak ? ' · pajak' : ''}${k.edited ? ' <span class="tag-edit">diubah</span>' : ''}</span></td><td class="small">${esc(k.pelaksana || '—')}</td><td class="num">${rpFull(k.nilai)}</td><td class="num">${rp(k.aki)}</td><td class="small nowrap">${esc(k.tglKontrak || '—')}${k.tglSelesai ? ` → ${esc(k.tglSelesai)}` : ''}</td><td>${k.progresPct == null ? badge(k.progres) : `<div class="progress-row">${progress(k.progresPct, aiProgColor(k.progresPct))}<span>${esc(k.progres)}</span></div>`}</td><td class="small">${esc(k.rencBayar || '—')}${k.rencSelesai ? `<br><span class="muted">selesai ${esc(k.rencSelesai)}</span>` : ''}</td><td>${aiActBtns(k)}</td></tr>`;
+  const drawPrk = () => {
+    const rows = P.filter(r => aiStatus === 'all' || r.status === aiStatus);
+    $('#aiPrkBody').innerHTML = rows.map(r => { const open = !!aiOpen[r.prk]; const ks = byPrk[r.prk] || []; const pctBayar = aiPct(r.terbayar, r.nilaiAKI); return `
+      <tr class="ai-row${open ? ' open' : ''}" data-prk="${esc(r.prk)}" tabindex="0" role="button" aria-expanded="${open}">
+        <td class="muted">${r.no}</td>
+        <td><b>${esc(r.uraian)}</b><span class="sub">${esc(r.prk)} · ${esc(r.fungsi)} ${badge(r.status)} <span class="muted">${ks.length} kontrak</span></span></td>
+        <td class="num">${rpFull(r.nilaiAI)}</td><td class="num">${rpFull(r.terkontrak)}<div class="small ${r.sisaAI ? 'c-amber' : 'muted'}">${fmt.pct(aiPct(r.terkontrak, r.nilaiAI), 2)}${r.sisaAI ? ` · sisa ${fmt.num(r.sisaAI)}` : ''}</div></td>
+        <td class="num">${rp(r.nilaiAKI)}</td><td class="num">${rp(r.terbayar)}</td><td class="num ${r.sisaAKI > 1000 ? 'c-red' : ''}">${rp(r.sisaAKI)}</td><td class="num">${rp(r.lanjutan2027)}</td>
+        <td>${r.nilaiAKI ? progressRow(pctBayar, pctBayar >= 99.9 ? C.green : pctBayar > 0 ? C.amber : C.red) : '<span class="small muted">belum ada AKI</span>'}</td>
+      </tr>
+      ${open ? `<tr class="ai-detail"><td colspan="9"><div class="ai-detail-wrap">${ks.length ? `<table><thead><tr><th>Uraian Pekerjaan</th><th>Pelaksana</th><th class="num">Nilai Kontrak</th><th class="num">AKI</th><th>Tgl Kontrak</th><th style="min-width:150px">Progres</th><th>Rencana Bayar</th><th>Aksi</th></tr></thead><tbody>${ks.map(kontrakRow).join('')}</tbody></table>` : '<div class="empty">Belum ada rincian kontrak untuk PRK ini.</div>'}</div></td></tr>` : ''}`; }).join('');
+  };
+  drawPrk();
+  aiBindActions($('#aiPrkBody'), K);
+  $('#aiPrkBody').addEventListener('click', e => { if (e.target.closest('[data-ai-edit],[data-ai-del]')) return; const tr = e.target.closest('tr.ai-row'); if (!tr) return; const k = tr.dataset.prk; if (aiOpen[k]) delete aiOpen[k]; else aiOpen[k] = true; drawPrk(); });
+  $('#aiPrkBody').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest('tr.ai-row'); if (!tr) return; e.preventDefault(); tr.click(); });
+  $('#aiToggleAll').addEventListener('click', e => { if (Object.keys(aiOpen).length) aiOpen = {}; else P.forEach(r => { aiOpen[r.prk] = true; }); e.target.textContent = Object.keys(aiOpen).length ? 'Tutup semua' : 'Buka semua'; drawPrk(); });
+  $('[data-chips="aiStatus"]').addEventListener('chipchange', e => { aiStatus = e.detail; drawPrk(); });
+
+  /* ---- tabel rincian pekerjaan ---- */
+  let filtered = kerja;
+  const drawK = () => {
+    filtered = kerja.filter(k => (aiFungsi === 'all' || k.fungsi === aiFungsi) && (aiProg === 'all' || k.progres === aiProg) && (!aiQ || (k.uraian + ' ' + k.kontrak + ' ' + k.pelaksana + ' ' + k.prk).toLowerCase().includes(aiQ)));
+    $('#aiCount').textContent = filtered.length;
+    $('#aiKontrakBody').innerHTML = filtered.length ? filtered.map(k => `<tr><td><b>${esc(k.uraian)}</b><span class="sub">${esc(k.kontrak || '—')} ${badge(k.status)}${k.edited ? ' <span class="tag-edit">diubah</span>' : ''}</span></td><td class="small nowrap">${esc(k.prk)}<br><span class="muted">${esc(k.fungsi)}</span></td><td class="small">${esc(k.pelaksana || '—')}</td><td class="num">${rpFull(k.nilai)}</td><td class="num">${rp(k.aki)}</td><td class="small nowrap">${esc(k.tglKontrak || '—')}${k.tglSelesai ? `<br><span class="muted">s.d. ${esc(k.tglSelesai)}</span>` : ''}</td><td>${k.progresPct == null ? badge(k.progres) : `<div class="progress-row">${progress(k.progresPct, aiProgColor(k.progresPct))}<span>${esc(k.progres)}</span></div>`}</td><td class="small">${esc(k.rencBayar || '—')}${k.rencSelesai ? `<br><span class="muted">${esc(k.rencSelesai)}</span>` : ''}</td><td>${aiActBtns(k)}</td></tr>`).join('') : `<tr><td colspan="9" class="empty">Tidak ada pekerjaan yang cocok.</td></tr>`;
+  };
+  drawK();
+  aiBindActions($('#aiKontrakBody'), K);
+  const rs = $('#aiRestore'); if (rs) rs.addEventListener('click', aiRestoreAll);
+  $('[data-table-search]').addEventListener('input', e => { aiQ = e.target.value.trim().toLowerCase(); drawK(); });
+  $('#aiFungsi').addEventListener('change', e => { aiFungsi = e.target.value; drawK(); });
+  $('#aiProg').addEventListener('change', e => { aiProg = e.target.value; drawK(); });
+  $('#angView').addEventListener('change', e => { angView = e.target.value; navigate(); });
+
+  /* ---- grafik ---- */
+  const sorted = P.slice().sort((a, b) => b.nilaiAI - a.nilaiAI);
+  const M = 1e9;
+  mkChart($('#chAiPrk'), { type: 'bar', data: { labels: sorted.map(r => r.prk), datasets: [
+      barDs('Terbayar', sorted.map(r => r.terbayar / M), C.green, { maxBarThickness: 14 }),
+      barDs('Sisa AKI', sorted.map(r => r.sisaAKI / M), C.blue, { maxBarThickness: 14 }),
+      barDs('Belum AKI', sorted.map(r => Math.max(0, r.terkontrak - r.nilaiAKI) / M), C.orangeLight, { maxBarThickness: 14 })] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: { title: i => { const r = sorted[i[0].dataIndex]; return `${r.prk} · ${r.uraian}`; }, label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.x * M)}`, footer: i => `Nilai AI ${fmt.rp(sorted[i[0].dataIndex].nilaiAI)}` } } },
+      scales: { x: scaleY(v => v + ' M', { stacked: true }), y: scaleX({ stacked: true, ticks: { color: C.muted, font: { size: 10 } } }) } } });
+  const dF = donut($('#chAiFungsi'), fungsiRows.map(([f]) => f), fungsiRows.map(([, v]) => v.nilaiAI / M), fungsiRows.map(([f]) => FCOL[f] || C.muted), { cutout: '70%' });
+  dF.options.plugins.tooltip.callbacks.label = c => ` ${c.label}: ${fmt.rp(c.parsed * M)} (${fmt.pct(c.parsed * M / T.nilaiAI, 0)})`; dF.update();
+  donut($('#chAiProg'), progRows.map(r => r.nama), progRows.map(r => r.jumlah), progRows.map(r => PCOL[r.nama]), { cutout: '68%' });
+  return { export: () => ({ name: 'Anggaran-Investasi-UP3-Masohi-2026', headers: ['Status', 'PRK', 'Fungsi', 'Uraian Pekerjaan', 'Nomor Kontrak', 'Nilai Kontrak', 'Tgl Kontrak', 'Tgl Selesai', 'Pelaksana', 'AKI', 'Sisa', 'Progres', 'Rencana Selesai', 'Rencana Bayar', 'Luncuran/Murni'], rows: filtered.map(k => [k.status, k.prk, k.fungsi, k.uraian, k.kontrak, k.nilai, k.tglKontrak, k.tglSelesai, k.pelaksana, k.aki, k.sisa, k.progres, k.rencSelesai, k.rencBayar, k.jenis]) }) };
+}
+
+function pageAnggaran(root) {
+  if (angView === 'ai') return pageAnggaranAI(root);
+  const A = DATA.anggaran, ao = angView === 'ao';
+  const unitRow = angUnit === 'all' ? null : A.perUnit.find(u => u.unit === angUnit);
+  const share = ao ? A.ao.pagu / A.pagu : 1; // tampilan AO: porsi anggaran operasi (data demo)
+  const pagu = Math.round((unitRow ? unitRow.pagu : A.pagu) * share), real = Math.round((unitRow ? unitRow.realisasi : A.realisasi) * (ao ? A.ao.realisasi / A.realisasi : 1));
+  const komit = Math.round((unitRow ? Math.round(A.komitmen * unitRow.pagu / A.pagu) : A.komitmen) * share);
+  const sisa = pagu - real - komit;
+  const ytdRencana = A.bulanan.rencana.slice(0, 11).reduce((a, b) => a + b, 0), ytdReal = A.bulanan.realisasi.slice(0, 11).reduce((a, b) => a + b, 0);
+  const programs = A.program.filter(p => (!ao || p.jenis === 'AO') && (angUnit === 'all' || p.unit === angUnit || p.unit === 'Semua Unit'));
+  let filtered = programs, q = '', st = 'all';
+
+  root.innerHTML = `
+    ${pageHead('Anggaran', ao ? `Anggaran Operasi (AO) tahun ${A.tahun} · data simulasi; unggah laporan AO untuk mengganti.` : `Pagu, realisasi, dan komitmen anggaran tahun ${A.tahun} (Anggaran Investasi & Operasi).`, angViewSelect() + selectHtml('angUnit', [{ v: 'all', label: 'Semua Unit' }, ...UNITS.map(u => ({ v: u, label: u }))], angUnit, 'select'))}
+    ${ao ? `<div class="live-bar"><span class="small muted">${icon('alert')} Rincian Anggaran Operasi belum diunggah; angka di bawah masih simulasi. Pilih <b>Anggaran Investasi</b> untuk data LKAI UP3 Masohi 2026.</span></div>` : ''}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'layers', color: 'blue', label: 'Total Pagu ' + A.tahun, value: fmt.rp(pagu), delta: { val: '+6,4%', good: true, label: 'vs pagu 2025' } })}
+      ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Realisasi (YTD)', value: fmt.rp(real), delta: { val: `${fmt.pct(real / pagu * 100)}`, good: true, label: 'dari pagu' }, spark: A.bulanan.realisasi.slice(0, 11) })}
+      ${kpiCard({ icon: 'flag', color: 'purple', label: 'Komitmen Kontrak', value: fmt.rp(komit), delta: { val: fmt.pct(komit / pagu * 100), good: true, label: 'kontrak berjalan' } })}
+      ${kpiCard({ icon: 'box', color: sisa / pagu > 0.2 ? 'amber' : 'green', label: 'Sisa Anggaran Bebas', value: fmt.rp(sisa), delta: { val: fmt.pct(sisa / pagu * 100), good: sisa / pagu < 0.2, label: 'belum terikat' } })}
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Rencana vs Realisasi Bulanan', 'Dalam Rp Miliar · disbursement plan vs aktual', chips('angMode', [{ v: 'bulanan', label: 'Bulanan' }, { v: 'kumulatif', label: 'Kumulatif' }], 'bulanan'))}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.orangeLight}"></i>Rencana</span><span><i style="background:${C.orange}"></i>Realisasi</span></div>
+        <div class="chart-box h-260"><canvas id="chAngBulanan" role="img" aria-label="Grafik rencana vs realisasi anggaran bulanan"></canvas></div>
+        <div class="stat-strip">
+          <div><span class="ico">${icon('calendar')}</span><div><small>Rencana YTD (Nov)</small><b>${fmt.rp(ytdRencana * 1e9)}</b></div></div>
+          <div><span class="ico">${icon('wallet')}</span><div><small>Realisasi YTD (Nov)</small><b>${fmt.rp(ytdReal * 1e9)}</b></div></div>
+          <div><span class="ico">${icon('trendDown')}</span><div><small>Deviasi YTD</small><b class="c-red">${fmt.pct((ytdReal - ytdRencana) / ytdRencana * 100)}</b></div></div>
+          <div><span class="ico">${icon('target')}</span><div><small>Proyeksi Akhir Tahun</small><b>${fmt.pct((ytdReal + 120) / 1840 * 100, 0)} dari pagu</b></div></div>
+        </div>
+      </section>
+      <section class="card">
+        ${cardHead('Komposisi AI vs AO', 'Investasi vs Operasi')}
+        <div class="donut-wrap"><canvas id="chAngAIAO" role="img" aria-label="Komposisi anggaran investasi dan operasi"></canvas><div class="donut-center"><b>${fmt.pct(A.realisasi / A.pagu * 100, 0)}</b><span>Realisasi</span></div></div>
+        <div class="legend mt-4">
+          ${legendItem(C.purple, 'Anggaran Investasi (AI)', `Pagu ${fmt.rp(A.ai.pagu)}`, fmt.rp(A.ai.realisasi))}
+          ${progress(A.ai.realisasi / A.ai.pagu * 100, C.purple, true)}
+          ${legendItem(C.blue, 'Anggaran Operasi (AO)', `Pagu ${fmt.rp(A.ao.pagu)}`, fmt.rp(A.ao.realisasi))}
+          ${progress(A.ao.realisasi / A.ao.pagu * 100, C.blue, true)}
+        </div>
+        <div class="note mt-4"><span class="ico">${icon('bulb')}</span><div><b>Catatan</b>Serapan AO (${fmt.pct(A.ao.realisasi / A.ao.pagu * 100)}) lebih cepat dari AI (${fmt.pct(A.ai.realisasi / A.ai.pagu * 100)}); percepat progres fisik proyek SCADA & uprating.</div></div>
+      </section>
+    </div>
+    <div class="grid grid-4-8">
+      <section class="card">
+        ${cardHead('Realisasi per Unit', 'Persentase serapan terhadap pagu unit')}
+        <div class="chart-box h-260"><canvas id="chAngUnit" role="img" aria-label="Realisasi anggaran per unit"></canvas></div>
+      </section>
+      <section class="card">
+        ${cardHead('Daftar Program (SKKI / SKKO)', `${programs.length} program`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari kode / program…" aria-label="Cari program">${selectHtml('angStatus', [{ v: 'all', label: 'Semua Status' }, { v: 'Berjalan', label: 'Berjalan' }, { v: 'Hampir Selesai', label: 'Hampir Selesai' }, { v: 'Terlambat', label: 'Terlambat' }, { v: 'Selesai', label: 'Selesai' }], 'all')}</div>`)}
+        <div class="table-wrap"><table><thead><tr><th>Program</th><th>Unit</th><th class="num">Pagu</th><th class="num">Realisasi</th><th style="min-width:130px">Serapan</th><th>Status</th></tr></thead><tbody id="angTbody"></tbody></table></div>
+      </section>
+    </div>`;
+
+  const tbody = $('#angTbody');
+  const draw = () => {
+    filtered = programs.filter(p => (st === 'all' || p.status === st) && (!q || (p.kode + ' ' + p.nama + ' ' + p.unit).toLowerCase().includes(q)));
+    tbody.innerHTML = filtered.length ? filtered.map(p => { const pc = p.realisasi / p.pagu * 100; return `<tr><td><b>${esc(p.nama)}</b><span class="sub">${esc(p.kode)} · ${esc(p.jenis === 'AI' ? 'Investasi' : 'Operasi')}</span></td><td>${esc(p.unit)}</td><td class="num">${fmt.rp(p.pagu)}</td><td class="num">${fmt.rp(p.realisasi)}</td><td>${progressRow(pc, pc >= 90 ? C.green : p.status === 'Terlambat' ? C.red : C.orange)}</td><td>${badge(p.status)}</td></tr>`; }).join('') : `<tr><td colspan="6" class="empty">Tidak ada program yang cocok.</td></tr>`;
+  };
+  draw();
+  $('[data-table-search]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
+  $('#angStatus').addEventListener('change', e => { st = e.target.value; draw(); });
+  $('#angUnit').addEventListener('change', e => { angUnit = e.target.value; navigate(); });
+  $('#angView').addEventListener('change', e => { angView = e.target.value; navigate(); });
+
+  const cum = arr => arr.reduce((acc, v) => { acc.push((acc[acc.length - 1] || 0) + v); return acc; }, []);
+  const bul = mkChart($('#chAngBulanan'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs('Rencana', A.bulanan.rencana.map(v => +(v * share).toFixed(1)), C.orangeLight), barDs('Realisasi', A.bulanan.realisasi.map(v => +(v * share).toFixed(1)), C.orange)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * 1e9)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
+  $('[data-chips="angMode"]').addEventListener('chipchange', e => {
+    const k = e.detail === 'kumulatif';
+    bul.config.type = k ? 'line' : 'bar';
+    bul.data.datasets = k ? [lineDs('Rencana', cum(A.bulanan.rencana), C.orangeLight, { borderDash: [6, 4], fill: false }), lineDs('Realisasi', cum(A.bulanan.realisasi), C.orange)] : [barDs('Rencana', A.bulanan.rencana, C.orangeLight), barDs('Realisasi', A.bulanan.realisasi, C.orange)];
+    bul.update();
+  });
+  donut($('#chAngAIAO'), ['AI terealisasi', 'AI sisa', 'AO terealisasi', 'AO sisa'], [A.ai.realisasi / 1e9, (A.ai.pagu - A.ai.realisasi) / 1e9, A.ao.realisasi / 1e9, (A.ao.pagu - A.ao.realisasi) / 1e9], [C.purple, '#E7E0FA', C.blue, '#DCE6FB']);
+  mkChart($('#chAngUnit'), { type: 'bar', data: { labels: A.perUnit.map(u => u.unit.replace('UP3 ', '')), datasets: [barDs('Serapan', A.perUnit.map(u => u.realisasi / u.pagu * 100), A.perUnit.map(u => angUnit === 'all' || angUnit === u.unit ? C.orange : C.orangeLight), { maxBarThickness: 22 })] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => { const u = A.perUnit[c.dataIndex]; return ` ${fmt.rp(u.realisasi)} dari ${fmt.rp(u.pagu)} (${fmt.pct(c.parsed.x)})`; } } } }, scales: { x: scaleY(v => v + '%', { max: 100 }), y: scaleX() } } });
+  return { export: () => ({ name: 'Anggaran', headers: ['Kode', 'Program', 'Unit', 'Jenis', 'Pagu', 'Realisasi', 'Serapan %', 'Status'], rows: filtered.map(p => [p.kode, p.nama, p.unit, p.jenis, p.pagu, p.realisasi, (p.realisasi / p.pagu * 100).toFixed(1), p.status]) }) };
+}
+
+/* ======================= LISDES ======================= */
+const lisdesSeg = () => `<div class="seg" role="group" aria-label="Sumber data Lisdes"><button type="button" class="${!LIS.enabled ? 'active' : ''}" data-action="lisdes-source" data-v="demo">Demo</button><button type="button" class="${LIS.enabled ? 'active' : ''}" data-action="lisdes-source" data-v="live">${icon('zap')} Live · UPPK Maluku</button></div>`;
+function lisdesListener() {
+  const onUpd = () => { if (location.hash === '#/lisdes' || location.hash === '#/dashboard') navigate({ soft: true }); };
+  document.addEventListener('lisdes:update', onUpd); document.addEventListener('lisdes:error', onUpd);
+  return () => { document.removeEventListener('lisdes:update', onUpd); document.removeEventListener('lisdes:error', onUpd); };
+}
+Object.assign(BADGE, { 'On Progress': 'bg-orange', 'Belum Mulai': 'bg-amber', 'OK': 'bg-green', 'BELUM SESUAI': 'bg-red', 'Belum ada KR': 'bg-amber' });
+
+let lisUp3 = 'all', lisSt = 'all', lisQ = '';
+function pageLisdesLive(root) {
+  const head = (sub, extra = '') => `<div class="page-head"><div><h2>Listrik Desa (Lisdes)</h2><p>${sub}</p></div>
+    <div class="page-actions">${lisdesSeg()}${extra}<a class="btn btn-outline" href="${LIS_APP_URL}" target="_blank" rel="noopener">${icon('zap')} Buka Aplikasi Sumber</a><button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
+
+  /* --- belum dikonfigurasi: minta Project ID + Web API key --- */
+  if (!lisConfigured()) {
+    root.innerHTML = `${head('Sumber data: <b>Dashboard Monitoring Progres & MDU Lisdes 2026</b> (UPPK Maluku) · data dipublikasikan admin ke Cloud Firestore.')}
+      <section class="card" style="max-width:560px;margin:12px auto;width:100%">
+        <div class="row" style="gap:12px;margin-bottom:14px"><span class="kpi-icon bg-green">${icon('home')}</span><div><h3 style="font-size:17px">Sambungkan ke data Lisdes</h3><div class="small muted">Sekali isi, tersimpan di browser ini saja.</div></div></div>
+        <form class="form" id="formLis" novalidate>
+          <div class="field"><label for="lsProject">Firebase Project ID</label><input id="lsProject" name="projectId" value="${esc(LIS.projectId || LIS_DEFAULT_PROJECT)}" required><div class="hint">Diambil dari alamat aplikasi sumber (<code>&lt;project-id&gt;.web.app</code>).</div><div class="error">Project ID wajib diisi.</div></div>
+          <div class="field"><label for="lsKey">Web API Key</label><input id="lsKey" name="apiKey" placeholder="AIza…" autocomplete="off" required><div class="hint">Kunci web publik proyek Firebase aplikasi sumber: Firebase Console → Project settings → <i>Web API Key</i>, atau minta ke admin aplikasi. Hanya dipakai untuk membaca dokumen <code>sharedData/current</code> dan <code>sharedMaterialData/current</code>.</div><div class="error">Web API key wajib diisi.</div></div>
+          <div class="modal-foot" style="justify-content:space-between"><button class="btn btn-ghost" type="button" data-action="lisdes-source" data-v="demo">Kembali ke Demo</button><button class="btn btn-primary" type="submit">${icon('check')} Sambungkan</button></div>
+        </form>
+      </section>`;
+    $('#formLis').addEventListener('submit', e => {
+      e.preventDefault(); const f = e.target; let ok = true;
+      ['projectId', 'apiKey'].forEach(n => { const w = f[n].closest('.field'); const bad = !f[n].value.trim(); w.classList.toggle('invalid', bad); ok = ok && !bad; });
+      if (!ok) return;
+      lisSetConfig(f.projectId.value, f.apiKey.value); LIS.enabled = true; lisSave(); lisConnect(); toast('Menghubungkan ke Firestore…'); navigate();
+    });
+    return {};
+  }
+
+  const S = lisSummary(), M = lisMduSummary();
+  const locs = lisHasData() ? LIS.data.locations : [];
+  const syncTxt = S.updatedAt ? `dipublikasikan ${new Date(S.updatedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${S.updatedBy ? ` oleh ${esc(S.updatedBy)}` : ''}` : (LIS.lastSync ? `sinkron ${fmt.time(LIS.lastSync)}` : 'menghubungkan…');
+  const modeTxt = LIS.mode === 'sdk' ? 'push realtime' : LIS.mode === 'rest' ? 'polling 30 dtk' : '';
+  root.innerHTML = `
+    ${head(`<span class="live" style="color:var(--green);background:var(--green-soft)"><i style="background:var(--green)"></i>LIVE</span>&nbsp; Sumber: <b>Monitoring Progres & MDU Lisdes 2026</b> · ${syncTxt}${modeTxt ? ` · ${modeTxt}` : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="lisdes-reconfig">Ubah koneksi</button>`, `<button class="btn btn-outline" type="button" data-action="lisdes-sync">${icon('refresh')} Sinkron</button>`)}
+    ${LIS.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Koneksi bermasalah</b>${esc(LIS.error)}${lisHasData() ? ' · menampilkan data terakhir yang tersimpan.' : ''} <button class="btn btn-xs btn-outline" type="button" data-action="lisdes-sync" style="margin-left:8px">Coba lagi</button></div></div>` : ''}
+    ${!lisHasData() ? (LIS.error ? '' : `<div class="empty">Mengambil data progres Lisdes dari Firestore…</div>`) : `
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'activity', color: 'green', label: 'Progres Realisasi (rata-rata)', value: fmt.pct(S.realisasi), delta: { val: `${S.realisasi - S.rencana >= 0 ? '+' : ''}${fmt.dec(S.realisasi - S.rencana)} pp`, good: S.realisasi >= S.rencana, label: `vs rencana ${fmt.pct(S.rencana)}` }, spark: S.perUp3.map(u => u.realisasi) })}
+      ${kpiCard({ icon: 'check', color: 'green', label: 'Lokasi Selesai', value: `${S.status['Selesai'] || 0}<small>/ ${S.n} lokasi</small>`, delta: { val: fmt.pct((S.status['Selesai'] || 0) / (S.n || 1) * 100, 0), good: true, label: 'energize / selesai fisik' } })}
+      ${kpiCard({ icon: 'wrench', color: 'orange', label: 'Sedang Dikerjakan', value: fmt.num(S.status['On Progress'] || 0), unit: 'lokasi', delta: { val: `${fmt.num(S.personil)} personil`, good: true, label: 'vendor + warga' } })}
+      ${kpiCard({ icon: 'clock', color: 'amber', label: 'Belum Mulai', value: fmt.num(S.status['Belum Mulai'] || 0), unit: 'lokasi', delta: { val: S.cutoffDate ? `cut-off ${esc(S.cutoffDate)}` : '—', good: false, label: 'target selesai 31 Des 2026' } })}
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Progres per UP3', 'Rata-rata rencana (baseline) vs realisasi aktual per lokasi')}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.greenLight}"></i>Rencana</span><span><i style="background:${C.green}"></i>Realisasi</span></div>
+        <div class="chart-box h-260"><canvas id="chLisUp3" role="img" aria-label="Progres rencana vs realisasi per UP3"></canvas></div>
+        <div class="stat-strip">
+          <div><span class="ico">${icon('calendar')}</span><div><small>Mulai Proyek</small><b>${esc(S.startDate || '—')}</b></div></div>
+          <div><span class="ico">${icon('flag')}</span><div><small>Data Cut-Off</small><b>${esc(S.cutoffDate || '—')}</b></div></div>
+          <div><span class="ico">${icon('layers')}</span><div><small>Tahapan</small><b>${S.perTahap.map(t => `${esc(t.tahap.replace('TAHAP ', 'T'))}: ${t.n}`).join(' · ')}</b></div></div>
+          <div><span class="ico">${icon('mapPin')}</span><div><small>Cakupan</small><b>${S.n} lokasi · ${S.perUp3.length} UP3</b></div></div>
+        </div>
+      </section>
+      <section class="card">
+        ${cardHead('Status Lokasi', `${S.n} dusun / desa`)}
+        <div class="donut-wrap"><canvas id="chLisStatus" role="img" aria-label="Status lokasi"></canvas><div class="donut-center"><b>${S.n}</b><span>Lokasi</span></div></div>
+        <div class="legend mt-4">
+          ${legendItem(C.green, 'Selesai', 'Fisik 100%', `${S.status['Selesai'] || 0}`)}
+          ${legendItem(C.orange, 'On Progress', 'Sedang dikerjakan', `${S.status['On Progress'] || 0}`)}
+          ${legendItem(C.amber, 'Belum Mulai', 'Antrean', `${S.status['Belum Mulai'] || 0}`)}
+        </div>
+        <div class="note mt-4"><span class="ico">${icon('crown')}</span><div><b>UP3 Terdepan</b>${(() => { const b = S.perUp3.slice().sort((a, c) => c.realisasi - a.realisasi)[0]; return b ? `UP3 ${esc(b.up3)}: realisasi ${fmt.pct(b.realisasi)} (${b.selesai}/${b.n} lokasi selesai).` : '—'; })()}</div></div>
+      </section>
+    </div>
+    <div class="grid grid-5-7">
+      <section class="card">
+        ${cardHead('Realisasi Fisik Akumulasi', 'Gabungan seluruh lokasi · realisasi / rencana')}
+        <div class="legend" style="gap:12px">${S.fisik.map(f => { const p = f.rencana ? f.realisasi / f.rencana * 100 : 0; return `<div><div class="row between"><b class="small">${esc(f.nama)}</b><span class="small">${fmt.dec(f.realisasi, f.unit === 'kms' ? 2 : 0)} / ${fmt.dec(f.rencana, f.unit === 'kms' ? 2 : 0)} ${f.unit} · <b>${fmt.pct(p)}</b></span></div>${progress(p, p >= 100 ? C.green : p >= 50 ? C.orange : C.amber, true)}</div>`; }).join('')}</div>
+      </section>
+      <section class="card">
+        ${cardHead('Material MDU Lisdes', M ? `${M.items} item KR · ${M.lokasi} lokasi material` : 'Belum ada data material')}
+        ${M ? `<div class="grid grid-2" style="gap:12px">
+          <div style="padding:12px;border:1px solid var(--border);border-radius:14px"><small class="muted">Material Diambil Vendor</small><div class="kpi-value" style="font-size:24px;margin:4px 0">${fmt.pct(M.pctDiambil)}</div>${progress(M.pctDiambil, C.green, true)}<div class="small muted mt-2">${fmt.num(M.totalDiambil)} dari ${fmt.num(M.totalVol)} satuan</div></div>
+          <div style="padding:12px;border:1px solid var(--border);border-radius:14px"><small class="muted">Status Progres KR</small><div class="row mt-2" style="flex-wrap:wrap;gap:6px">${Object.entries(M.kr).map(([k, v]) => `${badge(k)} <b class="small">${v}</b>`).join('')}</div><small class="muted" style="display:block;margin-top:8px">Gudang: ${Object.entries(M.gudang).map(([g, v]) => `${esc(g)} ${v}`).join(' · ')}</small></div>
+        </div>
+        <div class="table-wrap mt-3"><table><thead><tr><th>Jenis Material</th><th class="num">Item</th><th class="num">Volume</th><th class="num">Diambil</th><th style="min-width:120px">Progres</th></tr></thead><tbody>
+          ${M.perJenis.map(j => { const p = j.volume ? j.diambil / j.volume * 100 : 0; return `<tr><td><b>${esc(j.nama)}</b></td><td class="num">${j.items}</td><td class="num">${fmt.num(j.volume)} <span class="small muted">${esc(j.satuan)}</span></td><td class="num">${fmt.num(j.diambil)}</td><td>${progressRow(p, p >= 100 ? C.green : p > 0 ? C.orange : C.amber)}</td></tr>`; }).join('')}
+        </tbody></table></div>` : ''}
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Daftar Lokasi Proyek', `${S.n} dusun / desa`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari dusun / desa / kecamatan…" aria-label="Cari lokasi" value="${esc(lisQ)}">${selectHtml('lisUp3', [{ v: 'all', label: 'Semua UP3' }, ...S.perUp3.map(u => ({ v: u.up3, label: 'UP3 ' + u.up3 }))], lisUp3)}${chips('lisSt', [{ v: 'all', label: 'Semua' }, { v: 'Selesai', label: 'Selesai' }, { v: 'On Progress', label: 'On Progress' }, { v: 'Belum Mulai', label: 'Belum Mulai' }], lisSt)}</div>`)}
+      <div class="table-wrap"><table><thead><tr><th>Lokasi</th><th>UP3 / Tahap</th><th>Pelaksana</th><th class="num">Rencana</th><th class="num">Realisasi</th><th class="num">Deviasi</th><th style="min-width:130px">Progres</th><th>Status</th></tr></thead><tbody id="lisTbody"></tbody></table></div>
+    </section>`}`;
+
+  const offLive = lisdesListener();
+  if (!lisHasData()) return { teardown: offLive };
+  let filtered = locs;
+  const tbody = $('#lisTbody');
+  const draw = () => {
+    filtered = locs.filter(l => (lisSt === 'all' || l.status === lisSt) && (lisUp3 === 'all' || lisTitle(l.up3) === lisUp3) && (!lisQ || [l.namaDusun, l.namaDesa, l.kecamatan, l.kabupaten, l.pelaksana].join(' ').toLowerCase().includes(lisQ)));
+    tbody.innerHTML = filtered.length ? filtered.map(l => { const r = lisNum(l.progresKeseluruhan), p = lisNum(l.rencanaProgres), d = r - p; return `<tr><td><b>${esc(l.namaDusun || l.namaDesa || '—')}</b><span class="sub">${esc([l.namaDesa, l.kecamatan ? 'Kec. ' + l.kecamatan : '', l.kabupaten].filter(Boolean).join(' · '))}</span></td><td>${esc(lisTitle(l.up3))}<span class="sub">${esc(l.tahap || '')}</span></td><td class="small">${esc(l.pelaksana || '—')}</td><td class="num">${fmt.pct(p)}</td><td class="num"><b>${fmt.pct(r)}</b></td><td class="num ${d < 0 ? 'c-red' : 'c-green'}">${d >= 0 ? '+' : ''}${fmt.dec(d)}</td><td>${progressRow(r, l.status === 'Selesai' ? C.green : l.status === 'On Progress' ? C.orange : C.amber)}</td><td>${badge(l.status || '—')}</td></tr>`; }).join('') : `<tr><td colspan="8" class="empty">Tidak ada lokasi yang cocok.</td></tr>`;
+  };
+  draw();
+  $('[data-table-search]').addEventListener('input', e => { lisQ = e.target.value.trim().toLowerCase(); draw(); });
+  $('#lisUp3').addEventListener('change', e => { lisUp3 = e.target.value; draw(); });
+  $('[data-chips="lisSt"]').addEventListener('chipchange', e => { lisSt = e.detail; draw(); });
+  mkChart($('#chLisUp3'), { type: 'bar', data: { labels: S.perUp3.map(u => 'UP3 ' + u.up3), datasets: [barDs('Rencana', S.perUp3.map(u => u.rencana), C.greenLight), barDs('Realisasi', S.perUp3.map(u => u.realisasi), C.green)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.pct(c.parsed.y)}`, footer: i => `${S.perUp3[i[0].dataIndex].selesai}/${S.perUp3[i[0].dataIndex].n} lokasi selesai` } } }, scales: { x: scaleX(), y: scaleY(v => v + '%', { max: 100 }) } } });
+  donut($('#chLisStatus'), ['Selesai', 'On Progress', 'Belum Mulai'], [S.status['Selesai'] || 0, S.status['On Progress'] || 0, S.status['Belum Mulai'] || 0], [C.green, C.orange, C.amber]);
+  return { teardown: offLive, export: () => ({ name: 'Lisdes-Live', headers: ['No', 'Dusun', 'Desa', 'Kecamatan', 'Kabupaten', 'UP3', 'Tahap', 'Pelaksana', 'Rencana %', 'Realisasi %', 'Deviasi', 'Status', 'Tiang TM real/renc', 'Tiang TR real/renc', 'JTM kms real/renc', 'JTR kms real/renc', 'Gardu real/renc', 'Update'], rows: filtered.map(l => { const f = k => `${lisNum(l[k] && l[k].realisasiTotal)}/${lisNum(l[k] && l[k].rencanaTotal)}`; return [l.no, l.namaDusun, l.namaDesa, l.kecamatan, l.kabupaten, lisTitle(l.up3), l.tahap, l.pelaksana, lisNum(l.rencanaProgres), lisNum(l.progresKeseluruhan), lisNum(l.deviasi), l.status, f('penanamanTiangTM'), f('penanamanTiangTR'), f('penarikanKonduktorTM'), f('penarikanKonduktorTR'), f('garduDistribusi'), l.lastUpdated || '']; }) }) };
+}
+
+function pageLisdes(root) {
+  if (LIS.enabled) return pageLisdesLive(root);
+  const L = DATA.lisdes;
+  const rasio = L.desaBerlistrik / L.desaTotal * 100;
+  let st = 'all', q = '', filtered = L.desa;
+  root.innerHTML = `
+    ${pageHead('Listrik Desa (Lisdes)', 'Progres program elektrifikasi desa · <b>data simulasi</b> · beralih ke <b>Live</b> untuk data UPPK Maluku', `${lisdesSeg()}<a class="btn btn-outline" href="#/material">${icon('package')} Cek Material</a>`)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik', value: fmt.pct(rasio, 2), delta: { val: '+0,31 pp', good: true, label: 'vs Des 2025' }, spark: [97.6, 97.7, 97.8, 97.9, 98.0, 98.1, 98.15, 98.2, 98.3, 98.35, 98.4, 98.42] })}
+      ${kpiCard({ icon: 'mapPin', color: 'red', label: 'Desa Belum Berlistrik', value: fmt.num(L.desaBelum), unit: 'desa', delta: { val: '-31', good: true, label: 'sejak Jan 2026' } })}
+      ${kpiCard({ icon: 'target', color: 'orange', label: 'Target 2026 Tercapai', value: `${L.selesai}<small>/ ${L.target} desa</small>`, delta: { val: fmt.pct(L.selesai / L.target * 100), good: true, label: 'energize' }, spark: L.kumulatif })}
+      ${kpiCard({ icon: 'users', color: 'blue', label: 'KK Baru Terlayani', value: fmt.num(L.kkBaru), unit: 'KK', delta: { val: '+842', good: true, label: 'bulan ini' } })}
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Target vs Realisasi per Kabupaten', 'Jumlah desa program 2026 yang sudah energize')}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.greenLight}"></i>Target</span><span><i style="background:${C.green}"></i>Energize</span></div>
+        <div class="chart-box h-260"><canvas id="chLisKab" role="img" aria-label="Target vs realisasi desa per kabupaten"></canvas></div>
+        <div class="stat-strip">
+          <div><span class="ico">${icon('cable')}</span><div><small>JTM Terbangun</small><b>${fmt.dec(L.jtmKm)} km</b></div></div>
+          <div><span class="ico">${icon('cable')}</span><div><small>JTR Terbangun</small><b>${fmt.dec(L.jtrKm)} km</b></div></div>
+          <div><span class="ico">${icon('box')}</span><div><small>Gardu Distribusi</small><b>${L.gardu} unit</b></div></div>
+          <div><span class="ico">${icon('wallet')}</span><div><small>Anggaran Lisdes</small><b>${fmt.rp(185e9)} · ${fmt.pct(121 / 185 * 100, 0)}</b></div></div>
+        </div>
+      </section>
+      <section class="card">
+        ${cardHead('Status Desa Program 2026', `${L.target} desa`)}
+        <div class="donut-wrap"><canvas id="chLisStatus" role="img" aria-label="Status desa program"></canvas><div class="donut-center"><b>${L.target}</b><span>Desa Target</span></div></div>
+        <div class="legend mt-4">
+          ${legendItem(C.green, 'Energize', 'Sudah menyala', `${L.selesai} desa`)}
+          ${legendItem(C.orange, 'Konstruksi', 'Pembangunan jaringan', `${L.konstruksi} desa`)}
+          ${legendItem(C.amber, 'Survey', 'Survei & desain', `${L.survey} desa`)}
+        </div>
+        <div class="note mt-4"><span class="ico">${icon('crown')}</span><div><b>Kabupaten Terdepan</b>Kab. Hulu Raya: 9 dari 14 desa energize, 3 desa lagi energize Desember.</div></div>
+      </section>
+    </div>
+    <div class="grid grid-4-8">
+      <section class="card">
+        ${cardHead('Kumulatif Desa Energize 2026', 'Realisasi vs lintasan target')}
+        <div class="chart-box h-260"><canvas id="chLisKum" role="img" aria-label="Kumulatif desa energize"></canvas></div>
+      </section>
+      <section class="card">
+        ${cardHead('Daftar Desa Program', '', `<div class="table-tools"><input class="input" data-table-search placeholder="Cari desa / kabupaten…" aria-label="Cari desa">${chips('lisStatus', [{ v: 'all', label: 'Semua' }, { v: 'Energize', label: 'Energize' }, { v: 'Konstruksi', label: 'Konstruksi' }, { v: 'Survey', label: 'Survey' }], 'all')}</div>`)}
+        <div class="table-wrap"><table><thead><tr><th>Desa</th><th>Kabupaten</th><th class="num">KK</th><th class="num">JTM / JTR</th><th>Status</th><th style="min-width:130px">Progres</th></tr></thead><tbody id="lisTbody"></tbody></table></div>
+      </section>
+    </div>`;
+  const tbody = $('#lisTbody');
+  const draw = () => {
+    filtered = L.desa.filter(d => (st === 'all' || d.status === st) && (!q || (d.nama + ' ' + d.kecamatan + ' ' + d.kabupaten).toLowerCase().includes(q)));
+    tbody.innerHTML = filtered.length ? filtered.map(d => `<tr><td><b>${esc(d.nama)}</b><span class="sub">Kec. ${esc(d.kecamatan)} · ${d.gardu} gardu · ${esc(d.unit)}</span></td><td>${esc(d.kabupaten)}</td><td class="num">${fmt.num(d.kk)}</td><td class="num">${fmt.dec(d.jtm)} / ${fmt.dec(d.jtr)} km</td><td>${badge(d.status)}</td><td>${progressRow(d.progress, d.status === 'Energize' ? C.green : d.status === 'Konstruksi' ? C.orange : C.amber)}</td></tr>`).join('') : `<tr><td colspan="6" class="empty">Tidak ada desa yang cocok.</td></tr>`;
+  };
+  draw();
+  $('[data-table-search]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
+  $('[data-chips="lisStatus"]').addEventListener('chipchange', e => { st = e.detail; draw(); });
+  mkChart($('#chLisKab'), { type: 'bar', data: { labels: L.perKabupaten.map(k => k.nama.replace('Kab. ', '')), datasets: [barDs('Target', L.perKabupaten.map(k => k.target), C.greenLight), barDs('Energize', L.perKabupaten.map(k => k.selesai), C.green)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y} desa` } } }, scales: { x: scaleX(), y: scaleY(v => v, { ticks: { stepSize: 4, color: C.muted, padding: 8 } }) } } });
+  donut($('#chLisStatus'), ['Energize', 'Konstruksi', 'Survey'], [L.selesai, L.konstruksi, L.survey], [C.green, C.orange, C.amber]);
+  mkChart($('#chLisKum'), { type: 'line', data: { labels: MONTHS, datasets: [lineDs('Realisasi', L.kumulatif, C.green), lineDs('Lintasan target', MONTHS.map((_, i) => Math.round(L.target * (i + 1) / 12)), C.muted, { borderDash: [6, 4], fill: false, borderWidth: 1.5 })] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y} desa` } } }, scales: { x: scaleX(), y: scaleY(v => v) } } });
+  return { export: () => ({ name: 'Lisdes', headers: ['Desa', 'Kecamatan', 'Kabupaten', 'Unit', 'KK', 'JTM km', 'JTR km', 'Gardu', 'Status', 'Progres %'], rows: filtered.map(d => [d.nama, d.kecamatan, d.kabupaten, d.unit, d.kk, d.jtm, d.jtr, d.gardu, d.status, d.progress]) }) };
+}
+
+/* ======================= PANTAU PADAM ======================= */
+function pagePadam(root) {
+  if (isLive()) return pagePadamLive(root);
+  const P = DATA.padam;
+  const active = activeOutages();
+  const pulih = state.padam.filter(o => o.status === 'Pulih');
+  const terdampak = active.reduce((s, o) => s + o.pelanggan, 0);
+  const avgDur = active.length ? active.reduce((s, o) => s + outageDuration(o), 0) / active.length : 0;
+  const hariIni = P.harian14[13] + (state.padam.length - P.list.length);
+  let st = 'all', unit = 'all', q = '', filtered = state.padam;
+  root.innerHTML = `
+    ${pageHead('Pantau Padam', `Pemantauan gangguan & pemadaman · <b>data simulasi</b> · beralih ke <b>Live</b> untuk data UP3 Masohi`, `${sourceSeg()}<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Padam</button>`)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Aktif', value: fmt.num(active.length), unit: 'gangguan', delta: { val: `${active.filter(o => o.status === 'Penanganan').length} ditangani`, good: true, label: `· ${active.filter(o => o.status === 'Investigasi').length} investigasi` } })}
+      ${kpiCard({ icon: 'users', color: 'orange', label: 'Pelanggan Terdampak', value: fmt.num(terdampak), unit: 'plg', delta: { val: '-18%', good: true, label: 'vs jam lalu' } })}
+      ${kpiCard({ icon: 'clock', color: 'amber', label: 'Rata-rata Durasi Aktif', value: fmt.dur(avgDur), delta: { val: 'SLA 120 mnt', good: avgDur <= 120, label: avgDur <= 120 ? 'dalam batas' : 'melebihi SLA' } })}
+      ${kpiCard({ icon: 'activity', color: 'green', label: 'Gangguan Hari Ini', value: fmt.num(hariIni), unit: 'kejadian', delta: { val: `+${hariIni - P.harian14[12]}`, good: false, label: 'vs kemarin' }, spark: P.harian14 })}
+    </div>
+    <div class="grid grid-7-5">
+      <section class="card">
+        ${cardHead('Gangguan per Jam — Hari Ini', 'Jumlah kejadian berdasarkan jam mulai')}
+        <div class="chart-box h-220"><canvas id="chPadJam" role="img" aria-label="Gangguan per jam hari ini"></canvas></div>
+      </section>
+      <section class="card">
+        ${cardHead('Penyebab Gangguan', '30 hari terakhir')}
+        <div class="donut-row">
+          <div class="donut-wrap" style="width:170px;height:170px"><canvas id="chPadSebab" role="img" aria-label="Penyebab gangguan"></canvas><div class="donut-center"><b>${fmt.num(P.penyebab.reduce((s, p) => s + p.jumlah, 0))}</b><span>Kejadian</span></div></div>
+          <div class="legend" style="gap:8px">${P.penyebab.map((p, i) => legendItem([C.green, C.blue, C.orange, C.amber, C.purple, C.muted][i], p.nama, '', fmt.pct(p.jumlah / 123 * 100, 0))).join('')}</div>
+        </div>
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Daftar Gangguan', `${state.padam.length} laporan · ${pulih.length} pulih`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari penyulang / ID / lokasi…" aria-label="Cari gangguan">${selectHtml('padUnit', [{ v: 'all', label: 'Semua Unit' }, ...UNITS.map(u => ({ v: u, label: u }))], 'all')}${chips('padStatus', [{ v: 'all', label: 'Semua' }, { v: 'Investigasi', label: 'Investigasi' }, { v: 'Penanganan', label: 'Penanganan' }, { v: 'Pulih', label: 'Pulih' }], 'all')}</div>`)}
+      <div class="table-wrap"><table><thead><tr><th>ID / Penyulang</th><th>Unit</th><th>Penyebab</th><th>Mulai</th><th class="num">Durasi</th><th class="num">Pelanggan</th><th>Regu</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="padTbody"></tbody></table></div>
+    </section>`;
+  const tbody = $('#padTbody');
+  const order = { Investigasi: 0, Penanganan: 1, Pulih: 2 };
+  const draw = () => {
+    filtered = state.padam.filter(o => (st === 'all' || o.status === st) && (unit === 'all' || o.unit === unit) && (!q || (o.id + ' ' + o.penyulang + ' ' + o.lokasi).toLowerCase().includes(q))).sort((a, b) => order[a.status] - order[b.status] || b.mulai - a.mulai);
+    tbody.innerHTML = filtered.length ? filtered.map(o => { const d = outageDuration(o); return `<tr><td><b>${esc(o.penyulang)}</b><span class="sub">${esc(o.id)} · ${esc(o.lokasi)}</span></td><td>${esc(o.unit)}</td><td>${esc(o.penyebab)}</td><td>${fmt.time(o.mulai)}</td><td class="num ${o.status !== 'Pulih' && d > 120 ? 'c-red' : ''}" data-dur="${o.id}"><b>${fmt.dur(d)}</b></td><td class="num">${fmt.num(o.pelanggan)}</td><td>${esc(o.petugas)}</td><td>${badge(o.status)}</td><td>${o.status === 'Investigasi' ? `<button class="btn btn-xs btn-outline" type="button" data-action="outage-status" data-id="${o.id}" data-status="Penanganan">${icon('wrench')} Tangani</button>` : o.status === 'Penanganan' ? `<button class="btn btn-xs btn-success" type="button" data-action="outage-status" data-id="${o.id}" data-status="Pulih">${icon('check')} Pulihkan</button>` : `<span class="small muted">Selesai ${fmt.time(o.selesai)}</span>`}</td></tr>`; }).join('') : `<tr><td colspan="9" class="empty">Tidak ada gangguan yang cocok.</td></tr>`;
+  };
+  draw();
+  $('[data-table-search]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
+  $('#padUnit').addEventListener('change', e => { unit = e.target.value; draw(); });
+  $('[data-chips="padStatus"]').addEventListener('chipchange', e => { st = e.detail; draw(); });
+  mkChart($('#chPadJam'), { type: 'bar', data: { labels: P.perJam.map((_, i) => String(i).padStart(2, '0')), datasets: [barDs('Gangguan', P.perJam, P.perJam.map((v, i) => i === new Date().getHours() ? C.red : v >= 3 ? C.orange : C.orangeLight), { maxBarThickness: 18 })] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: i => `Pukul ${i[0].label}:00`, label: c => ` ${c.parsed.y} kejadian` } } }, scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.muted, padding: 8 } }) } } });
+  donut($('#chPadSebab'), P.penyebab.map(p => p.nama), P.penyebab.map(p => p.jumlah), [C.green, C.blue, C.orange, C.amber, C.purple, C.muted]);
+  const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = state.padam.find(x => x.id === el.dataset.dur); if (o) el.innerHTML = `<b>${fmt.dur(outageDuration(o))}</b>`; }), 30000);
+  return { teardown: () => clearInterval(tick), export: () => ({ name: 'Pantau-Padam', headers: ['ID', 'Penyulang', 'Unit', 'Penyebab', 'Lokasi', 'Mulai', 'Durasi (mnt)', 'Pelanggan', 'Regu', 'Status'], rows: filtered.map(o => [o.id, o.penyulang, o.unit, o.penyebab, o.lokasi, new Date(o.mulai).toLocaleString('id-ID'), Math.round(outageDuration(o)), o.pelanggan, o.petugas, o.status]) }) };
+}
+
+/* ---------- Pantau Padam · mode LIVE (UP3 Masohi) ---------- */
+let padLiveSt = 'all', padLiveUnit = 'all', padLiveQ = '';
+/* Dari–Sampai di kepala halaman + preset cepat; apply() dipanggil setelah rentang berubah */
+function bindLiveRange(apply) {
+  const onChange = () => { const d = $('#liveDari').value, t = $('#liveTgl').value; if (d && t && liveSetRange(d, t)) apply(); };
+  $('#liveDari').addEventListener('change', onChange); $('#liveTgl').addEventListener('change', onChange);
+  const pre = $('[data-chips="livePreset"]'); if (pre) pre.addEventListener('chipchange', e => {
+    const v = e.detail, end = liveToday(); const start = v === 'bulan' ? end.slice(0, 8) + '01' : v === 'tahun' ? end.slice(0, 4) + '-01-01' : shiftDate(end, -(Number(v) - 1));
+    if (liveSetRange(start, end)) apply();
+  });
+}
+function pagePadamLive(root) {
+  const tgl = liveTanggal(), today = liveToday(), dari = liveDari(), isRange = liveIsRange(), nHari = dayDiff(dari, tgl) + 1;
+  const periode = isRange ? `${fmt.date(dari + 'T00:00:00')} – ${fmt.date(tgl + 'T00:00:00')}` : tgl === today ? 'hari ini' : fmt.date(tgl + 'T00:00:00');
+  const head = (sub) => `<div class="page-head"><div><h2>Pantau Padam</h2><p>${sub}</p></div>
+    <div class="page-actions">${sourceSeg()}<div class="range-tools" role="group" aria-label="Rentang tanggal pantauan"><label class="small muted" for="liveDari">Dari</label><input type="date" class="select" id="liveDari" value="${dari}" max="${today}" aria-label="Tanggal awal"><label class="small muted" for="liveTgl">Sampai</label><input type="date" class="select" id="liveTgl" value="${tgl}" max="${today}" aria-label="Tanggal akhir"></div>
+      ${LIVE.token ? `<button class="btn btn-outline" type="button" data-action="live-sync" ${LIVE.loading ? 'disabled' : ''}>${icon('refresh')} Sinkron</button>` : ''}
+      <a class="btn btn-outline" href="${LIVE_APP_URL}" target="_blank" rel="noopener">${icon('zap')} Buka Aplikasi Sumber</a>
+      <button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
+
+  /* --- belum masuk: kartu login --- */
+  if (!LIVE.token) {
+    root.innerHTML = `${head('Sumber data: <b>Pantau Padam UP3 Masohi</b> · masuk dengan akun sistem tersebut untuk mulai memantau.')}
+      <section class="card" style="max-width:480px;margin:12px auto;width:100%">
+        <div class="row" style="gap:12px;margin-bottom:14px"><span class="kpi-icon bg-orange">${icon('zap')}</span><div><h3 style="font-size:17px">Masuk ke Pantau Padam</h3><div class="small muted">Monitoring Gangguan · UP3 Masohi</div></div></div>
+        <form class="form" id="formLive" novalidate>
+          <div class="field"><label for="lvUser">Username</label><input id="lvUser" name="username" autocomplete="username" required><div class="error">Username wajib diisi.</div></div>
+          <div class="field"><label for="lvPass">Password</label><input id="lvPass" name="password" type="password" autocomplete="current-password" required><div class="error">Password wajib diisi.</div></div>
+          <div class="field invalid" id="lvErr" style="display:none"><div class="error"></div></div>
+          <div class="hint small muted">Kredensial dikirim langsung ke server sumber (<code>${esc(LIVE.base)}</code>). Token sesi disimpan di browser ini saja.</div>
+          <div class="modal-foot" style="justify-content:space-between"><button class="btn btn-ghost" type="button" data-action="live-source" data-v="demo">Kembali ke Demo</button><button class="btn btn-primary" type="submit" id="lvSubmit">${icon('check')} Masuk & Sinkronkan</button></div>
+        </form>
+      </section>`;
+    $('#formLive').addEventListener('submit', async e => {
+      e.preventDefault(); const f = e.target; let ok = true;
+      ['username', 'password'].forEach(n => { const w = f[n].closest('.field'); const bad = !f[n].value.trim(); w.classList.toggle('invalid', bad); ok = ok && !bad; });
+      if (!ok) return;
+      const btn = $('#lvSubmit'); btn.disabled = true; btn.textContent = 'Memproses…';
+      try { await liveLogin(f.username.value.trim(), f.password.value); toast(`Masuk sebagai ${LIVE.user.nama || LIVE.user.username || 'pengguna'}.`); renderNav(); navigate(); await liveSync(); }
+      catch (err) { const w = $('#lvErr'); w.style.display = 'block'; w.querySelector('.error').textContent = err.message; btn.disabled = false; btn.innerHTML = `${icon('check')} Masuk & Sinkronkan`; }
+    });
+    bindLiveRange(() => {});
+    return {};
+  }
+
+  /* --- sudah masuk: data live --- */
+  const list = LIVE.list, range = LIVE.range;
+  const aktif = list.filter(o => !o.selesai), permanen = list.filter(o => o.jenis === 'Permanen'), temporer = list.filter(o => o.jenis === 'Temporer');
+  const menit = o => Math.max(1, Math.floor(((o.selesai || Date.now()) - o.mulai) / 60000));
+  const totalMenit = list.reduce((s, o) => s + menit(o), 0);
+  const rata = permanen.length ? permanen.reduce((s, o) => s + menit(o), 0) / permanen.length : 0;
+  const perJam = Array.from({ length: 24 }, () => 0); list.forEach(o => perJam[new Date(o.mulai).getHours()]++);
+  const sebabMap = {}; (liveIsRange() ? list : range).forEach(o => { sebabMap[o.penyebab] = (sebabMap[o.penyebab] || 0) + 1; });
+  let sebab = Object.entries(sebabMap).sort((a, b) => b[1] - a[1]).map(([nama, jumlah]) => ({ nama, jumlah }));
+  if (sebab.length > 6) { const rest = sebab.slice(5).reduce((s, x) => s + x.jumlah, 0); sebab = [...sebab.slice(0, 5), { nama: 'Lainnya', jumlah: rest }]; }
+  const sebabTotal = sebab.reduce((s, x) => s + x.jumlah, 0);
+  const units = [...new Set(list.map(o => o.unit))].sort();
+  const harian = liveHarian7();
+  const syncTxt = LIVE.lastSync ? `sinkron <span id="liveSyncTime">${fmt.time(LIVE.lastSync)}</span>` : 'menyinkronkan…';
+  const user = LIVE.user ? (LIVE.user.nama || LIVE.user.username || '') : '';
+  const SEB_COLORS = [C.green, C.blue, C.orange, C.amber, C.purple, C.muted];
+
+  root.innerHTML = `
+    ${head(`<span class="live"><i></i>LIVE</span>&nbsp; Sumber: <b>Pantau Padam UP3 Masohi</b> · ${syncTxt} · pembaruan otomatis tiap 20 dtk${user ? ` · <span class="muted">${esc(user)}</span>` : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="live-logout">Keluar</button>`)}
+    <div class="live-bar"><span class="small muted">Periode: <b>${periode}</b>${isRange ? ` (${nHari} hari)` : ''}</span>${chips('livePreset', [{ v: '1', label: 'Hari ini' }, { v: '7', label: '7 hari' }, { v: '30', label: '30 hari' }, { v: 'bulan', label: 'Bulan ini' }, { v: 'tahun', label: 'Tahun ini' }], isRange ? (dari === shiftDate(today, -6) && tgl === today ? '7' : dari === shiftDate(today, -29) && tgl === today ? '30' : dari === today.slice(0, 8) + '01' && tgl === today ? 'bulan' : dari === today.slice(0, 4) + '-01-01' && tgl === today ? 'tahun' : '') : (tgl === today ? '1' : ''))}</div>
+    ${LIVE.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Sinkronisasi gagal</b>${esc(LIVE.error)} <button class="btn btn-xs btn-outline" type="button" data-action="live-sync" style="margin-left:8px">Coba lagi</button></div></div>` : ''}
+    ${!LIVE.lastSync && !LIVE.error ? `<div class="empty">Mengambil data gangguan ${periode} dari server…</div>` : `
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Berlangsung', value: fmt.num(aktif.length), unit: 'gangguan', delta: { val: aktif.length ? `${aktif.length} belum pulih` : 'semua pulih', good: aktif.length === 0, label: tgl === today ? '· saat ini' : '· pada periode dipilih' } })}
+      ${kpiCard({ icon: 'activity', color: 'orange', label: isRange ? `Total Gangguan · ${nHari} Hari` : tgl === today ? 'Gangguan Hari Ini' : 'Gangguan Tanggal Dipilih', value: fmt.num(list.length), unit: 'kejadian', delta: { val: `${temporer.length} temporer`, good: true, label: `· ${permanen.length} permanen${isRange ? ` · ${fmt.dec(list.length / nHari)}/hari` : ''}` }, spark: isRange ? liveDays().map(d => list.filter(o => isoDate(o.mulai) === d).length) : harian })}
+      ${kpiCard({ icon: 'clock', color: 'amber', label: 'Rata-rata Durasi', value: rata ? fmt.dur(rata) : '–', delta: { val: 'permanen selesai', good: rata <= 120, label: rata ? (rata <= 120 ? '· dalam SLA 120 mnt' : '· melebihi SLA 120 mnt') : '' } })}
+      ${kpiCard({ icon: 'layers', color: 'blue', label: 'Total Menit Padam', value: fmt.dur(totalMenit), delta: { val: `${units.length} ULP`, good: true, label: '· akumulatif' } })}
+    </div>
+    <div class="grid grid-7-5">
+      <section class="card">
+        ${cardHead(isRange ? 'Gangguan per Hari' : 'Gangguan per Jam', isRange ? `Berdasarkan tanggal mulai · ${periode}` : `Berdasarkan jam mulai · ${periode}`)}
+        <div class="chart-box h-220"><canvas id="chLiveJam" role="img" aria-label="${isRange ? 'Gangguan per hari' : 'Gangguan per jam'}"></canvas></div>
+      </section>
+      <section class="card">
+        ${cardHead('Penyebab Gangguan', isRange ? periode : '7 hari terakhir')}
+        ${sebabTotal ? `<div class="donut-row">
+          <div class="donut-wrap" style="width:170px;height:170px"><canvas id="chLiveSebab" role="img" aria-label="Penyebab gangguan 7 hari"></canvas><div class="donut-center"><b>${fmt.num(sebabTotal)}</b><span>Kejadian</span></div></div>
+          <div class="legend" style="gap:8px">${sebab.map((p, i) => legendItem(SEB_COLORS[i], p.nama, '', fmt.pct(p.jumlah / sebabTotal * 100, 0))).join('')}</div>
+        </div>` : `<div class="empty">${isRange ? 'Belum ada data pada periode ini.' : 'Belum ada data 7 hari terakhir.'}</div>`}
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Daftar Gangguan', `${list.length} laporan · ${aktif.length} berlangsung`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari penyulang / sistem / lokasi…" aria-label="Cari gangguan" value="${esc(padLiveQ)}">${selectHtml('padLiveUnit', [{ v: 'all', label: 'Semua ULP' }, ...units.map(u => ({ v: u, label: u }))], padLiveUnit)}${chips('padLiveSt', [{ v: 'all', label: 'Semua' }, { v: 'Berlangsung', label: 'Berlangsung' }, { v: 'Permanen', label: 'Permanen' }, { v: 'Temporer', label: 'Temporer' }], padLiveSt)}</div>`)}
+      <div class="table-wrap"><table><thead><tr><th>Penyulang / Sistem</th><th>ULP</th><th>Penyebab</th><th>Mulai</th><th>Selesai</th><th class="num">Durasi</th><th>Jenis</th><th>Dicatat oleh</th><th>Lokasi</th></tr></thead><tbody id="padLiveTbody"></tbody></table></div>
+    </section>`}`;
+
+  bindLiveRange(() => { navigate({ soft: true }); liveSync(); });
+  const offLive = liveListener();
+  if (!LIVE.lastSync) return { teardown: offLive };
+
+  let filtered = list;
+  const tbody = $('#padLiveTbody');
+  const draw = () => {
+    filtered = list.filter(o => (padLiveSt === 'all' || o.jenis === padLiveSt) && (padLiveUnit === 'all' || o.unit === padLiveUnit) && (!padLiveQ || (o.penyulang + ' ' + o.sistem + ' ' + o.lokasi + ' ' + o.penyebab).toLowerCase().includes(padLiveQ)));
+    tbody.innerHTML = filtered.length ? filtered.map(o => { const d = menit(o); return `<tr><td><b>${esc(o.penyulang)}</b><span class="sub">${esc(o.sistem)}${o.verifikasi === 'sesuai' ? ' · ✓ terverifikasi' : ''}</span></td><td>${esc(o.unit)}</td><td>${esc(o.penyebab)}</td><td>${isRange ? `<span class="small muted nowrap">${fmt.date(o.mulai)}</span><br>` : ''}${fmt.time(o.mulai)}</td><td>${o.selesai ? (isRange && isoDate(o.selesai) !== isoDate(o.mulai) ? `<span class="small muted nowrap">${fmt.date(o.selesai)}</span><br>` : '') + fmt.time(o.selesai) : '<span class="c-red">—</span>'}</td><td class="num ${!o.selesai && d > 120 ? 'c-red' : ''}" data-dur="${o.id}"><b>${fmt.dur(d)}</b></td><td>${badge(o.jenis)}</td><td>${esc(o.petugas)}</td><td class="small">${esc(o.lokasi)}${o.lat ? ` <a class="c-blue" href="https://www.google.com/maps?q=${o.lat},${o.lng}" target="_blank" rel="noopener">peta ↗</a>` : ''}</td></tr>`; }).join('') : `<tr><td colspan="9" class="empty">${list.length ? 'Tidak ada gangguan yang cocok.' : `Tidak ada gangguan tercatat ${isRange ? 'pada periode ini' : 'pada tanggal ini'}.`}</td></tr>`;
+  };
+  draw();
+  $('[data-table-search]').addEventListener('input', e => { padLiveQ = e.target.value.trim().toLowerCase(); draw(); });
+  $('#padLiveUnit').addEventListener('change', e => { padLiveUnit = e.target.value; draw(); });
+  $('[data-chips="padLiveSt"]').addEventListener('chipchange', e => { padLiveSt = e.detail; draw(); });
+  if (isRange) {
+    const days = liveDays(); const perHari = {}; list.forEach(o => { const d = isoDate(o.mulai); perHari[d] = (perHari[d] || 0) + 1; }); const vals = days.map(d => perHari[d] || 0);
+    mkChart($('#chLiveJam'), { type: 'bar', data: { labels: days, datasets: [barDs('Gangguan', vals, vals.map(v => v >= 5 ? C.red : v >= 3 ? C.orange : C.orangeLight), { maxBarThickness: 22 })] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: i => fmt.date(i[0].label + 'T00:00:00'), label: c => ` ${c.parsed.y} kejadian` } } },
+        scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: days.length > 31 ? 8 : 12, callback: (v, i) => days.length > 31 ? fmt.date(days[i] + 'T00:00:00').replace(/ \d{4}$/, '') : days[i].slice(8) } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.muted, padding: 8, maxTicksLimit: 6 } }) } } });
+  } else {
+    mkChart($('#chLiveJam'), { type: 'bar', data: { labels: perJam.map((_, i) => String(i).padStart(2, '0')), datasets: [barDs('Gangguan', perJam, perJam.map((v, i) => tgl === today && i === new Date().getHours() ? C.red : v >= 3 ? C.orange : C.orangeLight), { maxBarThickness: 18 })] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: i => `Pukul ${i[0].label}:00`, label: c => ` ${c.parsed.y} kejadian` } } }, scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.muted, padding: 8 } }) } } });
+  }
+  if (sebabTotal) donut($('#chLiveSebab'), sebab.map(p => p.nama), sebab.map(p => p.jumlah), SEB_COLORS);
+  const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = list.find(x => x.id === el.dataset.dur); if (o && !o.selesai) el.innerHTML = `<b>${fmt.dur(menit(o))}</b>`; }), 30000);
+  return { teardown: () => { clearInterval(tick); offLive(); }, export: () => ({ name: `Pantau-Padam-Live-${dari}_${tgl}`, headers: ['ID', 'Tanggal', 'Penyulang/Sistem', 'ULP', 'Penyebab', 'Mulai', 'Selesai', 'Durasi (mnt)', 'Jenis', 'Dicatat oleh', 'Lokasi'], rows: filtered.map(o => [o.id, isoDate(o.mulai), o.penyulang, o.unit, o.penyebab, new Date(o.mulai).toLocaleString('id-ID'), o.selesai ? new Date(o.selesai).toLocaleString('id-ID') : '', menit(o), o.jenis, o.petugas, o.lokasi]) }) };
+}
+
+/* ======================= KINERJA (NKO UP3 & ULP Masohi 2026) ======================= */
+Object.assign(BADGE, { 'Belum ada data': 'bg-blue' });
+/* Gauge setengah lingkaran 0–110 (zona merah <95, kuning 95–100, hijau ≥100) dengan jarum */
+function kinGaugeSvg(p, color) {
+  const cx = 60, cy = 58, r = 46, MAX = 110;
+  const pt = (v, rr = r) => { const t = Math.PI - Math.min(Math.max(v, 0), MAX) / MAX * Math.PI; return [cx + rr * Math.cos(t), cy - rr * Math.sin(t)]; };
+  const arc = (a, b, col) => { const [x0, y0] = pt(a), [x1, y1] = pt(b); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" />`; };
+  const has = kinHasVal(p);
+  const [nx, ny] = pt(has ? p : 0, r - 14);
+  return `<svg class="g-svg" viewBox="0 0 120 66" aria-hidden="true">
+    <g fill="none" stroke-width="10" stroke-linecap="butt">${arc(0, 95, hexA(C.red, .85))}${arc(95, 100, hexA(C.amber, .9))}${arc(100, MAX, hexA(C.green, .85))}</g>
+    <g fill="none" stroke="#fff" stroke-width="2">${arc(94.6, 95.4, '#fff')}${arc(99.6, 100.4, '#fff')}</g>
+    ${has ? `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${C.text}" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="${color}" stroke="#fff" stroke-width="2"/>
+    <text x="8" y="66" font-size="7" fill="${C.muted}">0</text><text x="112" y="66" font-size="7" fill="${C.muted}" text-anchor="end">110</text>
+  </svg>`;
+}
+function kinerjaListener() {
+  const onUpd = e => { if (!e.detail || e.detail.changed || e.type === 'kinerja:error') navigate({ soft: true }); else { const t = $('#kinSourceLabel'); if (t) t.textContent = kinSourceLabel(); } };
+  document.addEventListener('kinerja:update', onUpd); document.addEventListener('kinerja:error', onUpd);
+  return () => { document.removeEventListener('kinerja:update', onUpd); document.removeEventListener('kinerja:error', onUpd); };
+}
+/* Indikator pada "Grafik Realisasi vs Target" — dicocokkan lewat nama (penomoran UP3 dan ULP berbeda) */
+const KIN_CHART_PICKS = [/^Penjualan Tenaga Listrik/i, /^Susut Distribusi/i, /^SAIDI/i, /^SAIFI/i, /^Jumlah Penambahan Pelanggan/i, /^Penambahan Daya Tersambung/i, /kWh P2TL/i, /^Gangguan TM/i, /Anggaran Investasi/i];
+const KIN_UNIT_COLORS = [C.orange, C.blue, C.green, C.purple, C.amber, C.red];
+function pageKinerja(root) {
+  const D = KIN.data, u = kinUnit(), m = kinMonthIdx(), months = D.months;
+  const S = kinSummary(u, m);
+  const rank = kinRanking(m);
+  const nkoSt = kinStatus(S.nko);
+  const mains = kinMains(u);
+  const nilaiTotal = mains.reduce((s, k) => s + (kinHasVal(k.nilai100[m]) ? k.nilai100[m] : 0), 0);
+  const chartKpis = KIN_CHART_PICKS.map(re => u.kpi.find(k => !k.isGroup && re.test(k.name))).filter(k => k && k.realisasi.some(kinHasVal));
+  let gaugeFilter = root.dataset.kinFilter || 'all';
+  const shortName = n => n.replace(/\s*\((sesuai kewenangan|diluar Clear Tamper|seluruh Pelanggan PLN)\)/gi, '').replace('Gangguan TM- Permanen', 'Gangguan TM Permanen');
+  const unitOpts = kinUnits().map(x => ({ v: x.key, label: x.label }));
+  const monthOpts = months.map((nm, i) => ({ v: String(i), label: `${nm} ${D.year}` }));
+
+  root.innerHTML = `
+    ${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) ${esc(u.label)} s.d. ${esc(kinMonthName(m))} ${D.year} · ${S.total} sub-indikator terukur.`,
+      selectHtml('kinUnit', unitOpts, u.key, 'select') + selectHtml('kinBulan', monthOpts, String(m), 'select') +
+      `<button class="btn btn-outline" type="button" data-action="kin-sync" title="Tarik ulang data dari situs sumber">${icon('refresh')} Sinkron</button>`)}
+    <div class="live-bar">
+      <span class="live"><i></i><span id="kinSourceLabel">${esc(kinSourceLabel())}</span></span>
+      <span class="muted small">Sumber: <a href="${KIN_SOURCE_URL}" target="_blank" rel="noopener">Dashboard Kinerja UP3 &amp; ULP Masohi 2026</a> · nilai dibaca langsung dari halaman sumber, tanpa kredensial.</span>
+      ${KIN.error ? `<span class="small c-red">${icon('alert')} ${esc(KIN.error)}</span>` : ''}
+    </div>
+
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'crown', color: nkoSt.zone === 'green' ? 'green' : nkoSt.zone === 'amber' ? 'amber' : 'red', label: `NKO ${u.label}`, value: fmt.dec(S.nko, 2), unit: '/ 110',
+        delta: S.prev != null ? { val: `${S.nko - S.prev >= 0 ? '+' : ''}${fmt.dec(S.nko - S.prev, 2)}`, good: S.nko >= S.prev, label: `vs ${kinMonthName(m - 1)}` } : null, spark: u.nko.slice(0, m + 1) })}
+      ${kpiCard({ icon: 'check', color: 'green', label: 'Sub-Indikator Tercapai', value: `${S.tercapai}<small>/ ${S.total}</small>`, delta: { val: `${S.below.length} indikator`, good: S.below.length === 0, label: 'di bawah 100%' }, spark: months.slice(0, m + 1).map((_, i) => kinSubs(u, i).filter(k => k.pencapaian[i] >= 100).length) })}
+      ${kpiCard({ icon: 'activity', color: 'orange', label: 'Rata-rata Pencapaian', value: fmt.pct(S.avg), delta: S.avgSeries[m - 1] != null ? { val: `${S.avg - S.avgSeries[m - 1] >= 0 ? '+' : ''}${fmt.dec(S.avg - S.avgSeries[m - 1])} pp`, good: S.avg >= S.avgSeries[m - 1], label: 'vs bulan lalu' } : null, spark: S.avgSeries.slice(0, m + 1).map(v => v ?? 0) })}
+      ${S.worst ? kpiCard({ icon: 'alert', color: kinStatus(S.worst.pencapaian[m]).zone === 'green' ? 'green' : 'red', label: 'Pencapaian Terendah', value: fmt.pct(S.worst.pencapaian[m]), foot: `<span title="${esc(S.worst.name)}">${esc(shortName(S.worst.name))}</span>`, spark: S.worst.pencapaian.slice(0, m + 1).map(v => kinHasVal(v) ? Math.max(0, v) : 0) }) : ''}
+    </div>
+
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Tren NKO Bulanan', `Skala maksimum 110 · garis putus-putus = nilai 100`, chips('kinTrend', [{ v: 'unit', label: u.label }, { v: 'all', label: 'Semua unit' }], root.dataset.kinTrend || 'unit'))}
+        <div class="chart-box h-260"><canvas id="chKinNko" role="img" aria-label="Tren NKO bulanan"></canvas></div>
+      </section>
+      <section class="card">
+        ${cardHead('Peringkat NKO Unit', `${esc(kinMonthName(m))} ${D.year}`)}
+        <div class="ranked">${rank.map((r, i) => `<div class="ranked-item${r.key === u.key ? ' is-active' : ''}"><span class="rank ${i < 3 ? 'rank-' + (i + 1) : 'rank-n'}">${i + 1}</span><div class="ranked-text"><b>${esc(r.label)}${r.isUP3 ? ' <span class="small muted">(agregat)</span>' : ''}</b>${progress(r.nko / 110 * 100, kinStatus(r.nko).color, true)}</div><span class="ranked-val">${fmt.dec(r.nko, 2)}</span></div>`).join('')}</div>
+        ${(() => { const ulp = rank.filter(r => !r.isUP3); if (!ulp.length) return ''; const best = ulp[0], low = ulp[ulp.length - 1]; return `<div class="note mt-4"><span class="ico">${icon('crown')}</span><div><b>${esc(best.label)} tertinggi</b>NKO ${fmt.dec(best.nko, 2)}; ${esc(low.label)} terendah dengan ${fmt.dec(low.nko, 2)}. ${ulp.filter(r => r.nko >= 100).length}/${ulp.length} ULP di atas nilai 100.</div></div>`; })()}
+      </section>
+    </div>
+
+    <section class="card">
+      ${cardHead('Pencapaian Sub-Indikator', `Jarum menunjukkan % pencapaian (skala 0–110) · ${esc(kinMonthName(m))} ${D.year}`, chips('kinGauge', [{ v: 'all', label: `Semua (${S.total})` }, { v: 'green', label: `Tercapai (${S.tercapai})` }, { v: 'amber', label: `Perlu Perhatian (${S.subs.filter(k => kinStatus(k.pencapaian[m]).zone === 'amber').length})` }, { v: 'red', label: `Di Bawah Target (${S.subs.filter(k => kinStatus(k.pencapaian[m]).zone === 'red').length})` }], gaugeFilter))}
+      <div class="gauge-grid" id="kinGauges"></div>
+    </section>
+
+    <section class="card">
+      ${cardHead('Grafik Realisasi vs Target', 'Garis penuh = realisasi kumulatif, garis putus-putus = target (pita abu-abu = rentang target) · Januari–' + esc(months[months.length - 1]) + ' ' + D.year)}
+      <div class="legend-inline" style="margin-bottom:12px"><span><i style="background:${C.orange}"></i>Realisasi</span><span><i style="background:${C.muted}"></i>Target</span></div>
+      <div class="grid grid-3 kin-charts">
+        ${chartKpis.map((k, i) => { const st = kinStatus(k.pencapaian[m]); return `<div class="kin-mini">
+          <div class="row between"><div class="kin-mini-title"><b title="${esc(k.name)}">${esc(shortName(k.name))}</b><small>${esc(k.satuan || '—')} · bobot ${esc(String(k.bobot ?? '—'))}</small></div><span class="badge ${st.cls}">${fmt.pct(k.pencapaian[m])}</span></div>
+          <div class="chart-box h-150"><canvas id="chKin${i}" role="img" aria-label="Realisasi vs target ${esc(k.name)}"></canvas></div></div>`; }).join('')}
+      </div>
+    </section>
+
+    <section class="card">
+      ${cardHead('Bobot & Nilai per KPI Utama', `Nilai tertimbang per KPI · total ${fmt.dec(nilaiTotal, 2)} = NKO ${fmt.dec(S.nko, 2)}`)}
+      <div class="table-wrap"><table><thead><tr><th>No</th><th>KPI Utama</th><th class="num">Bobot</th><th class="num">Pencapaian</th><th class="num">Nilai</th><th style="min-width:180px">Nilai / Bobot maks (110%)</th><th>Status</th></tr></thead><tbody>
+        ${mains.map(k => { const nilai = k.nilai100[m], bobot = Number(k.bobot); const maxN = bobot ? bobot * 1.1 : null; const pct = maxN && kinHasVal(nilai) ? nilai / maxN * 100 : null;
+          const sub = k.isGroup ? u.kpi.filter(x => !x.isGroup && x.no.startsWith(k.no) && /[a-z]$/.test(x.no)) : [k];
+          const pen = k.isGroup ? (sub.filter(x => kinHasVal(x.pencapaian[m])).length ? sub.filter(x => kinHasVal(x.pencapaian[m])).reduce((s, x) => s + x.pencapaian[m], 0) / sub.filter(x => kinHasVal(x.pencapaian[m])).length : null) : k.pencapaian[m];
+          const st = kinStatus(kinHasVal(pen) ? pen : null);
+          return `<tr><td class="muted">${esc(k.no)}</td><td><b>${esc(shortName(k.name))}</b>${k.isGroup ? `<div class="small muted">${sub.length} sub-indikator</div>` : `<div class="small muted">${esc(k.satuan)}</div>`}</td><td class="num">${bobot ? fmt.dec(bobot, 1) : esc(String(k.bobot ?? '—'))}</td><td class="num" style="color:${st.color}">${kinHasVal(pen) ? fmt.pct(pen) : '—'}</td><td class="num"><b>${kinHasVal(nilai) ? fmt.dec(nilai, 2) : '—'}</b></td><td>${pct != null ? progressRow(pct, st.color) : '<span class="small muted">kualitatif / belum dinilai</span>'}</td><td>${badge(st.label)}</td></tr>`; }).join('')}
+      </tbody></table></div>
+    </section>`;
+
+  /* ---- gauge grid ---- */
+  const drawGauges = () => {
+    const list = S.subs.filter(k => gaugeFilter === 'all' || kinStatus(k.pencapaian[m]).zone === gaugeFilter);
+    $('#kinGauges').innerHTML = list.length ? list.map(k => { const p = k.pencapaian[m], st = kinStatus(p); return `
+      <article class="g-card" aria-label="${esc(k.name)} pencapaian ${fmt.pct(p)}">
+        <div class="g-title"><span class="g-no">${esc(k.no)}</span><b title="${esc(k.name)}">${esc(shortName(k.name))}</b></div>
+        <div class="g-body">${kinGaugeSvg(p, st.color)}<span class="g-val" style="background:${st.color}">${fmt.pct(p)}</span></div>
+        <div class="g-boxes"><div><small>Target</small><b>${kinVal(k.target[m], k.satuan)}</b></div><div><small>Realisasi</small><b style="color:${st.color}">${kinVal(k.realisasi[m], k.satuan)}</b></div></div>
+        <div class="g-foot"><span>${esc(k.satuan || '—')}</span><span>bobot ${esc(String(k.bobot ?? '—'))}</span></div>
+      </article>`; }).join('') : `<div class="empty">Tidak ada sub-indikator pada kategori ini.</div>`;
+  };
+  drawGauges();
+  $('[data-chips="kinGauge"]').addEventListener('chipchange', e => { gaugeFilter = e.detail; root.dataset.kinFilter = gaugeFilter; drawGauges(); });
+
+  /* ---- tren NKO ---- */
+  const nkoData = mode => {
+    const base = mode === 'all'
+      ? kinUnits().map((x, i) => lineDs(x.label, x.nko, KIN_UNIT_COLORS[i % KIN_UNIT_COLORS.length], { fill: false, borderWidth: x.key === u.key ? 3 : 1.75, borderDash: x.isUP3 ? [] : [] }))
+      : [lineDs(u.label, u.nko, C.orange)];
+    base.push({ label: 'Nilai 100', data: months.map(() => 100), borderColor: C.muted, borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0 });
+    return { labels: months.map(x => x.slice(0, 3)), datasets: base };
+  };
+  const nko = mkChart($('#chKinNko'), { type: 'line', data: nkoData(root.dataset.kinTrend || 'unit'), options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { display: (root.dataset.kinTrend || 'unit') === 'all', position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, filter: it => it.text !== 'Nilai 100' } }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)}` }, filter: it => it.dataset.label !== 'Nilai 100' } },
+    scales: { x: scaleX(), y: scaleY(v => v, { beginAtZero: false, suggestedMin: 70, suggestedMax: 110 }) } } });
+  $('[data-chips="kinTrend"]').addEventListener('chipchange', e => { root.dataset.kinTrend = e.detail; nko.data = nkoData(e.detail); nko.options.plugins.legend.display = e.detail === 'all'; nko.update(); });
+
+  /* ---- realisasi vs target ---- */
+  chartKpis.forEach((k, i) => {
+    const rng = k.target.map(kinRange), banded = rng.some(r => r && r.lo !== r.hi);
+    const targetDs = banded
+      ? [{ label: 'Target atas', data: rng.map(r => r ? r.hi : null), borderColor: C.muted, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0 },
+         { label: 'Target bawah', data: rng.map(r => r ? r.lo : null), borderColor: C.muted, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, fill: { target: '-1', above: hexA(C.muted, .14), below: hexA(C.muted, .14) }, tension: 0 }]
+      : [{ label: 'Target', data: rng.map(r => r ? r.hi : null), borderColor: C.muted, borderDash: [6, 4], borderWidth: 1.75, pointRadius: 0, fill: false, tension: 0.35 }];
+    mkChart($(`#chKin${i}`), { type: 'line', data: { labels: months.map(x => x.slice(0, 3)), datasets: [
+      lineDs('Realisasi', k.realisasi, C.orange, { pointRadius: 2.5, pointBackgroundColor: C.orange, cubicInterpolationMode: 'monotone' }), ...targetDs] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${kinVal(c.parsed.y, k.satuan)}${k.satuan && k.satuan !== '%' ? ' ' + k.satuan : ''}` } } },
+      scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } }), y: scaleY(v => kinVal(v), { beginAtZero: false, ticks: { color: C.muted, padding: 6, maxTicksLimit: 4, callback: v => Math.abs(v) >= 10000 ? fmt.num(v) : fmt.dec(v, Number.isInteger(v) ? 0 : 1) } }) } } });
+  });
+
+  /* ---- kontrol ---- */
+  $('#kinUnit').addEventListener('change', e => { KIN.unit = e.target.value; kinSaveUi(); navigate({ soft: true }); });
+  $('#kinBulan').addEventListener('change', e => { KIN.month = Number(e.target.value); kinSaveUi(); navigate({ soft: true }); });
+  const off = kinerjaListener();
+  return { teardown: off, export: () => ({ name: `Kinerja-${u.label.replace(/\s+/g, '-')}-${kinMonthName(m)}`, headers: ['No', 'Indikator', 'Satuan', 'Bobot', 'Target', 'Realisasi', 'Pencapaian %', 'Nilai'],
+    rows: u.kpi.map(k => [k.no, k.name, k.satuan, k.bobot ?? '', k.target[m] ?? '', k.realisasi[m] ?? '', k.pencapaian[m] ?? '', k.nilai100[m] ?? '']) }) };
+}
+
+/* ======================= MATERIAL MDU ======================= */
+function pageMaterial(root) {
+  const Mt = DATA.material, items = state.material, sum = materialSummary();
+  let st = 'all', gd = 'all', q = '', filtered = items;
+  const byGudang = Mt.gudang.map(g => ({ g, nilai: items.filter(i => i.gudang === g).reduce((s, i) => s + i.stok * i.harga, 0), n: items.filter(i => i.gudang === g).length }));
+  const keluarBulanIni = Mt.pergerakan.keluar[11], masukBulanIni = Mt.pergerakan.masuk[11];
+  root.innerHTML = `
+    ${pageHead('Monitoring Material MDU', 'Ketersediaan Material Distribusi Utama di seluruh gudang wilayah.', `<button class="btn btn-outline" type="button" data-action="tx-material">${icon('plus')} Transaksi Material</button>`)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'package', color: 'blue', label: 'Total SKU Dipantau', value: fmt.num(items.length), unit: 'item', delta: { val: `${Mt.gudang.length} gudang`, good: true, label: 'aktif' } })}
+      ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Nilai Persediaan', value: fmt.rp(sum.nilai), delta: { val: '+3,1%', good: true, label: 'vs bulan lalu' }, spark: Mt.pergerakan.masuk.slice(0, 11).map((m, i) => m - Mt.pergerakan.keluar[i] + 1500) })}
+      ${kpiCard({ icon: 'alert', color: 'red', label: 'Item Kritis', value: fmt.num(sum.Kritis), unit: 'item', delta: { val: `${sum.Menipis} menipis`, good: false, label: '· butuh pengadaan' } })}
+      ${kpiCard({ icon: 'truck', color: 'green', label: 'Pergerakan Bulan Ini', value: fmt.num(masukBulanIni + keluarBulanIni), unit: 'transaksi', delta: { val: `${fmt.num(masukBulanIni)} masuk`, good: true, label: `· ${fmt.num(keluarBulanIni)} keluar` }, spark: Mt.pergerakan.keluar })}
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Pergerakan Material 12 Bulan', 'Jumlah unit masuk (penerimaan) vs keluar (pemakaian)')}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.green}"></i>Masuk</span><span><i style="background:${C.orange}"></i>Keluar</span></div>
+        <div class="chart-box h-260"><canvas id="chMatMove" role="img" aria-label="Pergerakan material masuk dan keluar per bulan"></canvas></div>
+        <div class="stat-strip">
+          ${byGudang.map(b => `<div><span class="ico">${icon('box')}</span><div><small>${esc(b.g)}</small><b>${fmt.rp(b.nilai)} · ${b.n} SKU</b></div></div>`).join('')}
+        </div>
+      </section>
+      <section class="card">
+        ${cardHead('Status Stok', 'Terhadap stok minimum')}
+        <div class="donut-wrap"><canvas id="chMatStatus" role="img" aria-label="Status stok material"></canvas><div class="donut-center"><b>${fmt.pct(sum.Aman / items.length * 100, 0)}</b><span>Aman</span></div></div>
+        <div class="legend mt-4">
+          ${legendItem(C.green, 'Aman', '≥ 100% stok minimum', `${sum.Aman} item`)}
+          ${legendItem(C.amber, 'Menipis', '65–99% stok minimum', `${sum.Menipis} item`)}
+          ${legendItem(C.red, 'Kritis', '< 65% stok minimum', `${sum.Kritis} item`)}
+        </div>
+        <div class="note mt-4"><span class="ico">${icon('truck')}</span><div><b>Rekomendasi</b>Ajukan PO untuk ${esc(items.filter(i => materialStatus(i) !== 'Aman').slice(0, 2).map(i => i.nama).join(' dan '))} sebelum musim hujan puncak.</div></div>
+      </section>
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Stok Material', `${items.length} SKU`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari kode / nama material…" aria-label="Cari material">${selectHtml('matGudang', [{ v: 'all', label: 'Semua Gudang' }, ...Mt.gudang.map(g => ({ v: g, label: g }))], 'all')}${chips('matStatus', [{ v: 'all', label: 'Semua' }, { v: 'Aman', label: 'Aman' }, { v: 'Menipis', label: 'Menipis' }, { v: 'Kritis', label: 'Kritis' }], 'all')}</div>`)}
+        <div class="table-wrap"><table><thead><tr><th>Material</th><th>Gudang</th><th class="num">Stok / Min</th><th style="min-width:120px">Level</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="matTbody"></tbody></table></div>
+      </section>
+      <section class="card">
+        ${cardHead('Riwayat Transaksi', 'Terbaru di atas')}
+        <div class="outage-list">${state.riwayat.slice(0, 8).map(r => `<div class="outage"><span class="bar" style="background:${r.jenis === 'Masuk' ? C.green : C.orange}"></span><div><b>${esc(r.nama)}</b><span>${esc(r.tgl)} · ${esc(r.gudang)} · ${esc(r.ref)}</span></div><div class="dur ${r.jenis === 'Masuk' ? 'c-green' : 'c-orange'}">${r.jenis === 'Masuk' ? '+' : '−'}${fmt.num(r.qty)}<small>${esc(r.jenis)}</small></div></div>`).join('')}</div>
+      </section>
+    </div>`;
+  const tbody = $('#matTbody');
+  const draw = () => {
+    filtered = items.filter(i => (st === 'all' || materialStatus(i) === st) && (gd === 'all' || i.gudang === gd) && (!q || (i.kode + ' ' + i.nama + ' ' + i.kategori).toLowerCase().includes(q)));
+    tbody.innerHTML = filtered.length ? filtered.map(i => { const s = materialStatus(i); const lvl = Math.min(100, i.stok / i.min * 100); return `<tr><td><b>${esc(i.nama)}</b><span class="sub">${esc(i.kode)} · ${esc(i.kategori)}</span></td><td>${esc(i.gudang)}</td><td class="num"><b>${fmt.num(i.stok)}</b> <span class="small muted">${esc(i.satuan)}</span><span class="sub">min ${fmt.num(i.min)}</span></td><td>${progressRow(lvl, s === 'Aman' ? C.green : s === 'Menipis' ? C.amber : C.red)}</td><td>${badge(s)}</td><td style="white-space:nowrap"><button class="btn btn-xs btn-outline" type="button" data-action="tx-material" data-kode="${esc(i.kode)}">${icon('plus')} Transaksi</button></td></tr>`; }).join('') : `<tr><td colspan="6" class="empty">Tidak ada material yang cocok.</td></tr>`;
+  };
+  draw();
+  $('[data-table-search]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
+  $('#matGudang').addEventListener('change', e => { gd = e.target.value; draw(); });
+  $('[data-chips="matStatus"]').addEventListener('chipchange', e => { st = e.detail; draw(); });
+  mkChart($('#chMatMove'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs('Masuk', Mt.pergerakan.masuk, C.green), barDs('Keluar', Mt.pergerakan.keluar, C.orange)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.y)} unit` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v)) } } });
+  donut($('#chMatStatus'), ['Aman', 'Menipis', 'Kritis'], [sum.Aman, sum.Menipis, sum.Kritis], [C.green, C.amber, C.red]);
+  return { export: () => ({ name: 'Material-MDU', headers: ['Kode', 'Material', 'Kategori', 'Gudang', 'Stok', 'Satuan', 'Min', 'Maks', 'Status', 'Nilai'], rows: filtered.map(i => [i.kode, i.nama, i.kategori, i.gudang, i.stok, i.satuan, i.min, i.max, materialStatus(i), i.stok * i.harga]) }) };
+}
+
+/* ======================= ROUTES & BOOT ======================= */
+const ROUTES = {
+  dashboard: { title: 'Dashboard', icon: 'grid', render: pageDashboard },
+  anggaran: { title: 'Anggaran', icon: 'wallet', render: pageAnggaran },
+  lisdes: { title: 'Lisdes', icon: 'home', render: pageLisdes },
+  padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
+  kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },
+  material: { title: 'Material MDU', icon: 'package', render: pageMaterial },
+};
+renderNav();
+navigate();
