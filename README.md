@@ -18,6 +18,8 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 | Landing (halaman utama) | `index.html` | Navbar pil gelap, hero dengan judul beranimasi per kata, mockup dashboard (sparkline menggambar sendiri, batang tumbuh, angka berjalan) dan kartu melayang yang mengikuti kursor, bagian fitur, cakupan, data live, ajakan, footer |
 | Masuk / Daftar | `login.html` (`?mode=daftar` untuk daftar) | Tata letak dua kolom: ilustrasi laptop + elemen melayang, formulir dua langkah (e-mail → kata sandi) dengan validasi, tombol Google/Microsoft (placeholder), mode daftar dengan persetujuan |
 
+Tautan ke dashboard melewati gerbang sesi: belum masuk → `login.html?next=app.html`, sudah masuk → langsung ke `app.html`, dan navbar landing menampilkan chip profil + tombol Keluar. `app.html` sendiri mengalihkan ke login bila tidak ada sesi.
+
 Login masih **demo tanpa server**: e-mail valid + sandi ≥ 6 karakter dianggap berhasil, sesi disimpan di
 `localStorage` (`wilayah-session-v1`) lalu diarahkan ke `app.html` (dashboard); nama dan e-mail tampil di menu akun,
 tombol **Keluar** ada di Pengaturan. Gaya dan animasi ada di `css/site.css` dan `js/site.js`

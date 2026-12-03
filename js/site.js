@@ -6,6 +6,33 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SESSION_KEY = 'wilayah-session-v1';
 
+  /* ---------- Sesi (demo, localStorage) ---------- */
+  const readSession = () => { try { const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return s && s.email ? s : null; } catch (_) { return null; } };
+  const prettyName = s => (s.name || s.email.split('@')[0]).replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const initialsOf = n => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+  const safeNext = v => (v && /^app\.html(#.*)?$/.test(v)) ? v : 'app.html';
+  const session = readSession();
+
+  /* Gerbang tautan dashboard: belum masuk → login dulu, sudah masuk → langsung */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-gate],[data-gate-login]');
+    if (!a) return;
+    e.preventDefault();
+    const target = a.hasAttribute('data-gate') ? a.getAttribute('href') : 'app.html';
+    if (readSession()) location.href = target;
+    else location.href = 'login.html?next=' + encodeURIComponent(target);
+  });
+
+  /* Navbar landing: tampilkan profil bila sudah masuk */
+  const navCta = $('#navCta');
+  if (navCta && session) {
+    const nm = prettyName(session);
+    navCta.innerHTML = `<a class="btn btn-ghost-orange" href="index.html" data-logout>Keluar</a>
+      <a class="nav-user" href="app.html" title="Buka dashboard sebagai ${nm}"><span class="av" aria-hidden="true">${initialsOf(nm)}</span><span class="nm">${nm}<small>Buka dashboard</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>`;
+    const m = $('.nav-masuk'); if (m) { m.textContent = 'Keluar dari ' + nm; m.setAttribute('href', 'index.html'); m.removeAttribute('data-gate-login'); m.setAttribute('data-logout', ''); }
+    document.addEventListener('click', e => { if (e.target.closest('[data-logout]')) localStorage.removeItem(SESSION_KEY); });
+  }
+
   /* ---------- Judul: pecah per kata agar muncul bergantian ---------- */
   $$('[data-split]').forEach(h => {
     const walk = node => {
@@ -90,7 +117,10 @@
   const toastEl = $('#toast'); let toastT;
   const toast = msg => { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600); };
 
-  let mode = new URLSearchParams(location.search).get('mode') === 'daftar' ? 'daftar' : 'masuk';
+  const params = new URLSearchParams(location.search);
+  const nextUrl = safeNext(params.get('next'));
+  let mode = params.get('mode') === 'daftar' ? 'daftar' : 'masuk';
+  if (session && mode === 'masuk') { location.replace(nextUrl); return; } // sudah masuk: langsung ke dashboard
   const title = $('#authTitle'), foot = $('#authFoot'), fName = $('#fName'), extra = $('#signupExtra'),
     submitLbl = $('#submitLbl'), socialLbl = $('#socialLbl'), orLbl = $('#orLbl'), stepPass = $('#stepPass'), stepDone = $('#stepDone');
 
@@ -123,7 +153,7 @@
     localStorage.setItem(SESSION_KEY, JSON.stringify({ ...user, at: new Date().toISOString() }));
     $('#doneTitle').textContent = label;
     show(stepDone);
-    setTimeout(() => { location.href = 'app.html'; }, reduced ? 200 : 1300);
+    setTimeout(() => { location.href = nextUrl; }, reduced ? 200 : 1300);
   };
 
   stepEmail.addEventListener('submit', e => {
@@ -163,12 +193,6 @@
     const i = e.target.closest('[data-info]');
     if (i) { e.preventDefault(); toast(`${i.dataset.info} akan tersedia saat aplikasi terhubung ke server.`); }
   });
-
-  // Sudah masuk sebelumnya? tawarkan lanjut
-  try {
-    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-    if (s && s.email && mode === 'masuk') { $('#email').value = s.email; }
-  } catch (_) { /* abaikan */ }
 
   applyMode();
 })();

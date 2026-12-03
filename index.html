@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=2">
+  <link rel="stylesheet" href="css/site.css?v=3">
 </head>
 <body>
   <a href="#fitur" class="skip-link">Lewati ke konten</a>
@@ -25,10 +25,10 @@
         <a href="#live">Data Live</a>
         <a href="#angka">Cakupan</a>
         <a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">Bantuan</a>
-        <a class="nav-masuk" href="login.html">Masuk ke akun</a>
+        <a class="nav-masuk" href="login.html" data-gate-login>Masuk ke akun</a>
       </nav>
-      <div class="nav-cta">
-        <a class="btn btn-ghost-orange" href="login.html">Masuk</a>
+      <div class="nav-cta" id="navCta">
+        <a class="btn btn-ghost-orange" href="login.html" data-gate-login>Masuk</a>
         <a class="btn btn-primary" href="login.html?mode=daftar">Buat Akun</a>
       </div>
       <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="siteNav" aria-label="Buka menu">
@@ -42,7 +42,7 @@
       <h1 id="heroTitle" data-split>Pantau wilayah lebih cerdas, putuskan lebih cepat. <span class="accent">Hari ini.</span></h1>
       <p class="lead">Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Material MDU menyatu dalam satu dashboard yang terhubung ke data sumber.</p>
       <div class="hero-cta">
-        <a class="btn btn-dark btn-lg" href="app.html">Buka Dashboard <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        <a class="btn btn-dark btn-lg" href="app.html" data-gate>Buka Dashboard <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
         <a class="btn btn-outline btn-lg" href="#fitur">Pelajari fitur</a>
       </div>
 
@@ -147,8 +147,8 @@
       <h2>Siap melihat wilayah Anda dalam satu layar?</h2>
       <p>Masuk dengan akun Anda atau langsung buka dashboard dengan data demo.</p>
       <div class="hero-cta" style="margin-top:0;animation:none">
-        <a class="btn btn-primary btn-lg" href="login.html">Masuk sekarang</a>
-        <a class="btn btn-outline btn-lg" href="app.html">Lihat demo</a>
+        <a class="btn btn-primary btn-lg" href="login.html" data-gate-login>Masuk sekarang</a>
+        <a class="btn btn-outline btn-lg" href="app.html" data-gate>Buka dashboard</a>
       </div>
     </section>
 
@@ -158,6 +158,6 @@
     </footer>
   </div>
 
-  <script src="js/site.js?v=3"></script>
+  <script src="js/site.js?v=4"></script>
 </body>
 </html>

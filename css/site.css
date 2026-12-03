@@ -117,6 +117,12 @@ img, svg { display: block; }
 .topnav .menu-btn .ic-x { display: none; }
 .topnav.open .menu-btn .ic-x { display: block; }
 .topnav.open .menu-btn .ic-menu { display: none; }
+.nav-user { display: inline-flex; align-items: center; gap: 10px; padding: 4px 16px 4px 4px; min-height: 46px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.14); color: #fff; font-weight: 600; font-size: 14px; transition: background .2s, transform .2s; animation: popIn .5s var(--spring); }
+.nav-user:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+.nav-user .av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #FF8A4C, var(--orange)); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.nav-user .nm { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.nav-user .nm small { font-weight: 400; font-size: 11px; color: rgba(255,255,255,.6); }
+.nav-user svg { width: 16px; height: 16px; color: rgba(255,255,255,.6); }
 @keyframes navIn { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
 
 .topnav nav a.nav-masuk { display: none; }
@@ -281,6 +287,8 @@ footer.site-foot a:hover { color: var(--text); }
   .topnav .menu-btn { display: grid; }
   .topnav .nav-cta { order: 1; }
   .topnav .nav-cta .btn-ghost-orange { display: none; }
+  .topnav .nav-user .nm { display: none; }
+  .topnav .nav-user { padding-right: 10px; }
   .topnav nav {
     order: 3; flex-basis: 100%; flex-direction: column; gap: 2px; margin: 6px 0 2px; padding: 8px 4px 4px; border-top: 1px solid rgba(255,255,255,.12);
     display: none; animation: fadeUp .3s var(--ease);

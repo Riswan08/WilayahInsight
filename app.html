@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Wilayah Insight — Dashboard Operasional Kelistrikan</title>
   <meta name="description" content="Dashboard terpadu Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Monitoring Material MDU.">
+  <script>
+    /* Gerbang sesi: tanpa login, dashboard tidak bisa dibuka langsung */
+    (function () {
+      try { var s = JSON.parse(localStorage.getItem('wilayah-session-v1') || 'null'); if (s && s.email) return; } catch (e) {}
+      location.replace('login.html?next=' + encodeURIComponent('app.html' + location.hash));
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
