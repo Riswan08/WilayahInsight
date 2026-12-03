@@ -184,7 +184,7 @@ function aiRestoreAll() {
     root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
   });
 }
-const aiActBtns = k => `<span class="act-btns"><button class="act-btn" type="button" data-ai-edit="${k.id}" title="Edit pekerjaan" aria-label="Edit ${esc(k.uraian)}">${icon('edit')}</button><button class="act-btn danger" type="button" data-ai-del="${k.id}" title="Hapus pekerjaan" aria-label="Hapus ${esc(k.uraian)}">${icon('trash')}</button></span>`;
+const aiActBtns = k => !AUTH.can('data.edit') ? '<span class="muted small">—</span>' : `<span class="act-btns"><button class="act-btn" type="button" data-ai-edit="${k.id}" title="Edit pekerjaan" aria-label="Edit ${esc(k.uraian)}">${icon('edit')}</button><button class="act-btn danger" type="button" data-ai-del="${k.id}" title="Hapus pekerjaan" aria-label="Hapus ${esc(k.uraian)}">${icon('trash')}</button></span>`;
 const aiBindActions = (el, K) => el.addEventListener('click', e => { const b = e.target.closest('[data-ai-edit],[data-ai-del]'); if (!b) return; e.stopPropagation(); const id = Number(b.dataset.aiEdit || b.dataset.aiDel); const k = K.find(x => x.id === id); if (!k) return; if (b.dataset.aiEdit) aiOpenEdit(k); else aiConfirmDelete(k); });
 const angViewSelect = () => selectHtml('angView', [{ v: 'ringkasan', label: 'Ringkasan (AI + AO)' }, { v: 'ai', label: 'Anggaran Investasi' }, { v: 'ao', label: 'Anggaran Operasi' }], angView, 'select');
 const aiPct = (a, b) => b ? a / b * 100 : 0;
@@ -929,6 +929,163 @@ function pageMaterial(root) {
 }
 
 /* ======================= ROUTES & BOOT ======================= */
+/* ======================= PENGGUNA & ROLE (Superadmin) ======================= */
+let usrTab = 'pengguna'; // pengguna | role
+const ROLE_COLORS = [{ v: 'bg-purple', label: 'Ungu' }, { v: 'bg-orange', label: 'Oranye' }, { v: 'bg-blue', label: 'Biru' }, { v: 'bg-green', label: 'Hijau' }, { v: 'bg-amber', label: 'Kuning' }, { v: 'bg-red', label: 'Merah' }];
+const roleBadge = key => { const r = AUTH.roleOf(key); return `<span class="badge no-dot ${r ? r.color || 'bg-blue' : 'bg-blue'}">${esc(r ? r.label : key)}</span>`; };
+const usrInitials = n => String(n || '?').split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || '?';
+const fmtWaktu = iso => iso ? new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const permChecks = (sel, dis = false) => AUTH.PERMS.map(p => `<label class="perm"><input type="checkbox" name="perm" value="${p.k}"${sel.includes(p.k) ? ' checked' : ''}${dis || p.k === 'dashboard.view' ? ' disabled' : ''}><span><b>${esc(p.k)}</b><small>${esc(p.label)}</small></span></label>`).join('');
+const fieldErr = (root, id, msg) => { const f = root.querySelector('#' + id).closest('.field'); f.classList.toggle('invalid', !!msg); const e = f.querySelector('.error'); if (e) { e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; } };
+
+function usrOpenUser(id) {
+  const me = AUTH.session();
+  const u = id ? AUTH.users().find(x => x.id === id) : null;
+  const roles = AUTH.roles();
+  openModal(`<div class="modal-head"><h3>${u ? 'Edit Pengguna' : 'Tambah Pengguna'}</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <form class="form" id="formUser" novalidate>
+      <div class="form-row">
+        <div class="field"><label for="uNama">Nama lengkap</label><input id="uNama" value="${u ? esc(u.name) : ''}" placeholder="cth. Andi Pratama" required><div class="error"></div></div>
+        <div class="field"><label for="uEmail">E-mail</label><input id="uEmail" type="email" value="${u ? esc(u.email) : ''}" placeholder="nama@wilayah.id" required><div class="error"></div></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="uRole">Role</label><select id="uRole">${roles.map(r => `<option value="${r.key}"${(u ? u.role : 'viewer') === r.key ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select><div class="hint" id="uRoleHint"></div></div>
+        ${u ? `<div class="field"><label for="uAktif">Status</label><select id="uAktif"${me && me.id === u.id ? ' disabled' : ''}><option value="1"${u.active ? ' selected' : ''}>Aktif</option><option value="0"${!u.active ? ' selected' : ''}>Nonaktif</option></select>${me && me.id === u.id ? '<div class="hint">Akun sendiri selalu aktif.</div>' : ''}</div>`
+          : `<div class="field"><label for="uPass">Kata sandi awal</label><input id="uPass" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required><div class="error"></div><div class="hint">Sampaikan ke pengguna, mereka bisa menggantinya nanti.</div></div>`}
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('check')} ${u ? 'Simpan' : 'Buat Pengguna'}</button></div>
+    </form>`, root => {
+    const hint = root.querySelector('#uRoleHint'), sel = root.querySelector('#uRole');
+    const upd = () => { const r = AUTH.roleOf(sel.value); hint.textContent = r ? r.desc : ''; }; sel.addEventListener('change', upd); upd();
+    root.querySelector('#formUser').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = root.querySelector('#uNama').value, email = root.querySelector('#uEmail').value, role = sel.value;
+      let r;
+      if (u) {
+        const aktifEl = root.querySelector('#uAktif');
+        r = AUTH.updateUser(u.id, { name, email, role, active: aktifEl && !aktifEl.disabled ? aktifEl.value === '1' : undefined });
+      } else r = await AUTH.createUser({ name, email, role, pass: root.querySelector('#uPass').value, createdBy: me ? me.id : null });
+      if (!r.ok) { const low = r.error.toLowerCase(); fieldErr(root, low.includes('mail') ? 'uEmail' : low.includes('sandi') ? 'uPass' : 'uNama', r.error); if (low.includes('superadmin') || low.includes('sendiri')) { fieldErr(root, 'uRole', ''); toast(r.error, true); } return; }
+      closeModal(); toast(u ? 'Pengguna diperbarui.' : `Pengguna ${r.user.name} dibuat.`);
+      if (me && u && me.id === u.id) { renderNav(); }
+      navigate({ soft: true });
+    });
+  });
+}
+function usrResetPass(id) {
+  const u = AUTH.users().find(x => x.id === id); if (!u) return;
+  openModal(`<div class="modal-head"><h3>Atur Ulang Kata Sandi</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <form class="form" id="formPass" novalidate>
+      <p class="small" style="color:var(--text-2);margin-bottom:12px">Kata sandi baru untuk <b>${esc(u.name)}</b> (${esc(u.email)}).</p>
+      <div class="form-row">
+        <div class="field"><label for="pNew">Kata sandi baru</label><input id="pNew" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required><div class="error"></div></div>
+        <div class="field"><label for="pNew2">Ulangi</label><input id="pNew2" type="password" autocomplete="new-password" placeholder="Ketik ulang" required><div class="error"></div></div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('check')} Simpan Sandi</button></div>
+    </form>`, root => root.querySelector('#formPass').addEventListener('submit', async e => {
+    e.preventDefault();
+    const a = root.querySelector('#pNew').value, b = root.querySelector('#pNew2').value;
+    if (a !== b) { fieldErr(root, 'pNew2', 'Kata sandi tidak sama.'); return; }
+    const r = await AUTH.setPassword(u.id, a);
+    if (!r.ok) { fieldErr(root, 'pNew', r.error); return; }
+    closeModal(); toast('Kata sandi diperbarui.');
+  }));
+}
+function usrConfirmDelete(id) {
+  const u = AUTH.users().find(x => x.id === id); if (!u) return;
+  openModal(`<div class="modal-head"><h3>Hapus Pengguna</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <p style="color:var(--text-2)">Hapus akun <b>${esc(u.name)}</b> (${esc(u.email)})? Tindakan ini tidak bisa dibatalkan. Untuk sementara, Anda bisa memilih <b>Nonaktifkan</b> saja.</p>
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-outline" type="button" id="btnNonaktif">Nonaktifkan</button><button class="btn btn-danger" type="button" id="btnHapus">${icon('trash')} Hapus</button></div>`, root => {
+    root.querySelector('#btnNonaktif').addEventListener('click', () => { const r = AUTH.updateUser(u.id, { active: false }); closeModal(); toast(r.ok ? 'Akun dinonaktifkan.' : r.error, !r.ok); navigate({ soft: true }); });
+    root.querySelector('#btnHapus').addEventListener('click', () => { const r = AUTH.removeUser(u.id); closeModal(); toast(r.ok ? 'Pengguna dihapus.' : r.error, !r.ok); navigate({ soft: true }); });
+  });
+}
+function usrOpenRole(key) {
+  const r = key ? AUTH.roles().find(x => x.key === key) : null;
+  const locked = !!(r && r.locked);
+  openModal(`<div class="modal-head"><h3>${r ? (locked ? 'Role Superadmin' : 'Edit Role') : 'Tambah Role'}</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <form class="form" id="formRole" novalidate>
+      ${locked ? `<p class="small" style="color:var(--text-2);margin-bottom:12px">Role ini terkunci: selalu memiliki semua hak akses dan tidak bisa diubah atau dihapus.</p>` : ''}
+      <div class="form-row">
+        <div class="field"><label for="rNama">Nama role</label><input id="rNama" value="${r ? esc(r.label) : ''}" placeholder="cth. Analis Anggaran"${locked ? ' disabled' : ''} required><div class="error"></div></div>
+        <div class="field"><label for="rWarna">Warna label</label><select id="rWarna"${locked ? ' disabled' : ''}>${ROLE_COLORS.map(c => `<option value="${c.v}"${(r ? r.color : 'bg-blue') === c.v ? ' selected' : ''}>${c.label}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label for="rDesc">Deskripsi</label><input id="rDesc" value="${r ? esc(r.desc) : ''}" placeholder="Ringkasan tanggung jawab role ini"${locked ? ' disabled' : ''}></div>
+      <div class="field"><label>Hak akses</label><div class="perm-grid">${permChecks(r ? r.perms : ['dashboard.view', 'export'], locked)}</div><div class="hint">Hak <code>dashboard.view</code> selalu melekat pada setiap role.</div></div>
+      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>${locked ? 'Tutup' : 'Batal'}</button>${locked ? '' : `<button class="btn btn-primary" type="submit">${icon('check')} ${r ? 'Simpan' : 'Buat Role'}</button>`}</div>
+    </form>`, root => {
+    if (locked) return;
+    root.querySelector('#formRole').addEventListener('submit', e => {
+      e.preventDefault();
+      const d = { label: root.querySelector('#rNama').value, desc: root.querySelector('#rDesc').value, color: root.querySelector('#rWarna').value, perms: Array.from(root.querySelectorAll('input[name=perm]:checked')).map(i => i.value) };
+      const res = r ? AUTH.updateRole(r.key, d) : AUTH.addRole(d);
+      if (!res.ok) { fieldErr(root, 'rNama', res.error); return; }
+      closeModal(); toast(r ? 'Role diperbarui.' : `Role ${res.role.label} dibuat.`); renderNav(); navigate({ soft: true });
+    });
+  });
+}
+
+function pageUsers(root) {
+  const me = AUTH.session();
+  const U = AUTH.users(), R = AUTH.roles();
+  const aktif = U.filter(u => u.active).length;
+  const tabs = chips('usrTab', [{ v: 'pengguna', label: `Pengguna (${U.length})` }, { v: 'role', label: `Role (${R.length})` }], usrTab);
+  const addBtn = usrTab === 'pengguna'
+    ? `<button class="btn btn-outline" type="button" data-usr="add-user">${icon('plus')} Tambah Pengguna</button>`
+    : `<button class="btn btn-outline" type="button" data-usr="add-role">${icon('plus')} Tambah Role</button>`;
+  root.innerHTML = `
+    ${pageHead('Pengguna & Role', `Kelola siapa yang bisa masuk dan apa yang boleh mereka lakukan · ${U.length} pengguna, ${aktif} aktif · ${R.length} role.`, tabs + addBtn)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'users', color: 'orange', label: 'Total Pengguna', value: U.length, foot: `${aktif} aktif · ${U.length - aktif} nonaktif` })}
+      ${kpiCard({ icon: 'crown', color: 'purple', label: 'Superadmin', value: U.filter(u => u.role === 'superadmin' && u.active).length, foot: 'akses penuh' })}
+      ${kpiCard({ icon: 'layers', color: 'blue', label: 'Role Terdaftar', value: R.length, foot: `${R.filter(r => !r.locked).length} bisa diubah` })}
+      ${kpiCard({ icon: 'clock', color: 'green', label: 'Login Terakhir', value: `<span class="small-val">${esc(fmtWaktu(U.map(u => u.lastLogin).filter(Boolean).sort().pop()))}</span>`, foot: 'aktivitas terbaru' })}
+    </div>
+    ${usrTab === 'pengguna' ? `
+    <section class="card">
+      ${cardHead('Daftar Pengguna', 'Edit nama, e-mail, role, status; atur ulang kata sandi; atau hapus.', `<label class="sr-only" for="usrQ">Cari pengguna</label><input class="input" id="usrQ" placeholder="Cari nama / e-mail…">`)}
+      <div class="table-wrap"><table id="usrTable">
+        <thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th class="num">Aksi</th></tr></thead>
+        <tbody>${U.map(u => `<tr data-row="${esc((u.name + ' ' + u.email).toLowerCase())}">
+          <td><div class="usr-cell"><span class="avatar sm">${esc(usrInitials(u.name))}</span><span><b>${esc(u.name)}${me && me.id === u.id ? ' <span class="tag-edit">Anda</span>' : ''}</b><span class="sub">${esc(u.email)}</span></span></div></td>
+          <td>${roleBadge(u.role)}</td>
+          <td><span class="badge ${u.active ? 'bg-green' : 'bg-red'}">${u.active ? 'Aktif' : 'Nonaktif'}</span></td>
+          <td class="nowrap">${esc(fmtWaktu(u.createdAt))}</td>
+          <td class="nowrap">${esc(fmtWaktu(u.lastLogin))}</td>
+          <td class="num"><span class="act-btns">
+            <button class="act-btn" type="button" data-usr="edit" data-id="${u.id}" title="Edit" aria-label="Edit ${esc(u.name)}">${icon('edit')}</button>
+            <button class="act-btn" type="button" data-usr="pass" data-id="${u.id}" title="Atur ulang kata sandi" aria-label="Atur ulang kata sandi ${esc(u.name)}">${icon('refresh')}</button>
+            ${me && me.id === u.id ? '' : `<button class="act-btn" type="button" data-usr="toggle" data-id="${u.id}" title="${u.active ? 'Nonaktifkan' : 'Aktifkan'}" aria-label="${u.active ? 'Nonaktifkan' : 'Aktifkan'} ${esc(u.name)}">${icon(u.active ? 'x' : 'check')}</button>
+            <button class="act-btn danger" type="button" data-usr="del" data-id="${u.id}" title="Hapus" aria-label="Hapus ${esc(u.name)}">${icon('trash')}</button>`}
+          </span></td></tr>`).join('')}</tbody>
+      </table></div>
+    </section>` : `
+    <div class="role-grid">${R.map(r => `
+      <section class="card role-card" aria-label="${esc(r.label)}">
+        <div class="role-head"><span class="badge no-dot ${r.color || 'bg-blue'}">${esc(r.label)}</span>${r.locked ? `<span class="role-lock" title="Terkunci">${icon('crown')}</span>` : ''}<span class="role-count">${r.users} pengguna</span></div>
+        <p class="role-desc">${esc(r.desc || '—')}</p>
+        <ul class="perm-list">${AUTH.PERMS.map(p => `<li class="${r.perms.includes(p.k) ? 'on' : ''}">${icon(r.perms.includes(p.k) ? 'check' : 'minus')}<span>${esc(p.label)}</span></li>`).join('')}</ul>
+        <div class="role-foot"><button class="btn btn-outline btn-sm" type="button" data-usr="edit-role" data-key="${r.key}">${icon(r.locked ? 'info' : 'edit')} ${r.locked ? 'Lihat' : 'Edit'}</button>${r.locked ? '' : `<button class="btn btn-sm btn-danger" type="button" data-usr="del-role" data-key="${r.key}"${r.users ? ' disabled title="Masih dipakai pengguna"' : ''}>${icon('trash')} Hapus</button>`}</div>
+      </section>`).join('')}</div>`}`;
+
+  root.querySelector('[data-chips="usrTab"]').addEventListener('chipchange', e => { usrTab = e.detail; navigate({ soft: true }); });
+  const q = root.querySelector('#usrQ');
+  if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); root.querySelectorAll('#usrTable tbody tr').forEach(tr => { tr.style.display = !v || tr.dataset.row.includes(v) ? '' : 'none'; }); });
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-usr]'); if (!b) return;
+    const a = b.dataset.usr, id = b.dataset.id, key = b.dataset.key;
+    if (a === 'add-user') usrOpenUser(null);
+    if (a === 'edit') usrOpenUser(id);
+    if (a === 'pass') usrResetPass(id);
+    if (a === 'del') usrConfirmDelete(id);
+    if (a === 'toggle') { const u = AUTH.users().find(x => x.id === id); const r = AUTH.updateUser(id, { active: !u.active }); toast(r.ok ? (u.active ? 'Akun dinonaktifkan.' : 'Akun diaktifkan.') : r.error, !r.ok); navigate({ soft: true }); }
+    if (a === 'add-role') usrOpenRole(null);
+    if (a === 'edit-role') usrOpenRole(key);
+    if (a === 'del-role') { const r = AUTH.removeRole(key); toast(r.ok ? 'Role dihapus.' : r.error, !r.ok); navigate({ soft: true }); }
+  });
+  return { export: () => ({ name: 'Pengguna-Wilayah-Insight', headers: ['Nama', 'E-mail', 'Role', 'Status', 'Dibuat', 'Login terakhir'], rows: U.map(u => [u.name, u.email, u.role, u.active ? 'Aktif' : 'Nonaktif', u.createdAt, u.lastLogin || '']) }) };
+}
+
 const ROUTES = {
   dashboard: { title: 'Dashboard', icon: 'grid', render: pageDashboard },
   anggaran: {
@@ -941,6 +1098,7 @@ const ROUTES = {
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
   kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },
   material: { title: 'Material MDU', icon: 'package', render: pageMaterial },
+  pengguna: { title: 'Pengguna & Role', icon: 'users', render: pageUsers, hidden: () => !AUTH.can('users.manage'), group: true },
 };
 renderNav();
 navigate();

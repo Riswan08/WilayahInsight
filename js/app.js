@@ -298,6 +298,7 @@ function openNotif() {
 }
 function openSettings() {
   openModal(`<div class="modal-head"><h3>Pengaturan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="kv"><span>Akun</span><b>${(() => { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; const r = s ? AUTH.roleOf(s.role) : null; return s ? `${esc(s.name)} · ${esc(r ? r.label : s.role)}` : 'Belum masuk'; })()}</b></div>
     <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
     <div class="kv"><span>Sumber Pantau Padam</span><b>${isLive() ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Simulasi (demo)'}</b></div>
@@ -319,14 +320,23 @@ function openSettings() {
     if (!s || !s.email) return;
     const nm = (s.name || s.email.split('@')[0]).replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     const el = $('.user-name'); if (el) el.textContent = nm;
-    const role = $('.user-role'); if (role) role.textContent = s.email;
     const ini = nm.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
     const av = $('.user .avatar'); if (av) av.textContent = ini;
     const un = $('.um-name'); if (un) un.textContent = nm;
     const um = $('.um-mail'); if (um) um.textContent = s.email;
     const ua = $('.um-av'); if (ua) ua.textContent = ini;
+    const r = typeof AUTH !== 'undefined' ? AUTH.roleOf(s.role) : null;
+    const role = $('.user-role'); if (role) role.textContent = r ? r.label : s.email;
+    const umRole = $('.um-role'); if (umRole && r) { umRole.textContent = r.label; umRole.className = 'um-role badge no-dot ' + (r.color || 'bg-blue'); umRole.hidden = false; }
+    const umMail = $('.um-mail'); if (umMail) umMail.textContent = s.email;
   } catch (_) { /* abaikan */ }
 })();
+const can = perm => typeof AUTH !== 'undefined' && AUTH.can(perm);
+/* Sembunyikan tombol aksi yang tidak diizinkan untuk role ini */
+function applyPerms(root = document) {
+  if (!can('padam.report')) root.querySelectorAll('[data-action="lapor-padam"]').forEach(b => { b.style.display = 'none'; });
+  if (!can('export')) root.querySelectorAll('[data-action="export"]').forEach(b => { b.style.display = 'none'; });
+}
 
 /* ---------- Menu profil: Pengaturan · Ganti akun · Keluar ---------- */
 (function userMenu() {
@@ -350,7 +360,7 @@ function routeKey() { return (location.hash.replace('#/', '') || 'dashboard').sp
 function routeQuery() { return new URLSearchParams((location.hash.split('?')[1] || '')); }
 function renderNav() {
   const cur = routeKey();
-  $('#nav').innerHTML = Object.entries(ROUTES).map(([k, r]) => {
+  $('#nav').innerHTML = Object.entries(ROUTES).filter(([, r]) => !(r.hidden && r.hidden())).map(([k, r]) => {
     const n = r.count ? r.count() : 0;
     const onPage = cur === k;
     if (!r.children) {
@@ -370,7 +380,8 @@ function renderNav() {
 function navigate(opts) {
   const soft = !!(opts && opts.soft === true); // re-render data tanpa lompat ke atas (polling live)
   const key = routeKey();
-  const route = ROUTES[key] || ROUTES.dashboard;
+  let route = ROUTES[key] || ROUTES.dashboard;
+  if (route.hidden && route.hidden()) { route = ROUTES.dashboard; if (location.hash !== '#/dashboard') { toast('Anda tidak punya hak akses ke halaman itu.', true); location.hash = '#/dashboard'; return; } }
   Object.keys(navOpen).forEach(k => { if (k !== key) delete navOpen[k]; }); // grup lain kembali ikut halaman aktif (tertutup)
   if (route.applyQuery) route.applyQuery(routeQuery()); // mis. #/anggaran?view=ai
   if (current && current.teardown) current.teardown();
@@ -379,6 +390,7 @@ function navigate(opts) {
   const y = window.scrollY;
   root.innerHTML = ''; if (!soft) { root.classList.remove('page-enter'); void root.offsetWidth; root.classList.add('page-enter'); }
   current = route.render(root) || {};
+  applyPerms(root); applyPerms($('#sidebar'));
   initSparks();
   $('#pageTitle').textContent = route.title; document.title = `${route.title} — Wilayah Insight`;
   renderNav(); closeSidebar(); window.scrollTo({ top: soft ? y : 0 });
@@ -389,12 +401,12 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-action]');
   if (a) {
     const act = a.dataset.action;
-    if (act === 'lapor-padam') openLaporPadam();
+    if (act === 'lapor-padam') { if (!can('padam.report')) { toast('Role Anda tidak boleh melapor gangguan.', true); return; } openLaporPadam(); }
     if (act === 'settings') openSettings();
     if (act === 'nav-toggle') { const g = a.closest('.nav-group'); navOpen[a.dataset.k] = !g.classList.contains('open'); g.classList.toggle('open', navOpen[a.dataset.k]); a.setAttribute('aria-expanded', String(navOpen[a.dataset.k])); a.setAttribute('aria-label', (navOpen[a.dataset.k] ? 'Tutup' : 'Buka') + ' submenu ' + ROUTES[a.dataset.k].title); }
-    if (act === 'export') { if (current && current.export) { const x = current.export(); exportCSV(x.name, x.headers, x.rows); } else toast('Tidak ada tabel untuk diunduh.', true); }
-    if (act === 'tx-material') openTransaksiMaterial(a.dataset.kode);
-    if (act === 'outage-status') setOutageStatus(a.dataset.id, a.dataset.status);
+    if (act === 'export') { if (!can('export')) { toast('Role Anda tidak boleh mengunduh laporan.', true); return; } if (current && current.export) { const x = current.export(); exportCSV(x.name, x.headers, x.rows); } else toast('Tidak ada tabel untuk diunduh.', true); }
+    if (act === 'tx-material') { if (!can('data.edit')) { toast('Role Anda tidak boleh mencatat transaksi material.', true); return; } openTransaksiMaterial(a.dataset.kode); }
+    if (act === 'outage-status') { if (!can('data.edit')) { toast('Role Anda tidak boleh mengubah status gangguan.', true); return; } setOutageStatus(a.dataset.id, a.dataset.status); }
     if (act === 'live-source') { liveSetEnabled(a.dataset.v === 'live'); renderNav(); navigate(); if (liveReady()) liveSync(); }
     if (act === 'live-sync') { liveSync().then(() => toast(LIVE.error ? LIVE.error : 'Data live diperbarui.', !!LIVE.error)); }
     if (act === 'live-logout') { liveLogout(); renderNav(); navigate(); toast('Sesi live ditutup.'); }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=3">
+  <link rel="stylesheet" href="css/site.css?v=4">
 </head>
 <body>
   <a href="#authCard" class="skip-link">Lewati ke formulir</a>
@@ -45,6 +45,16 @@
 
       <div class="auth-card" id="authCard">
         <div class="steps">
+          <!-- Langkah 0: penyiapan Superadmin (hanya saat belum ada akun) -->
+          <form class="step" id="stepSetup" novalidate>
+            <p class="setup-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Belum ada akun di browser ini. Buat akun <b>Superadmin</b> pertama untuk mulai.</p>
+            <div class="field" id="fSuName"><label for="suName">Nama lengkap</label><input id="suName" type="text" autocomplete="name" placeholder="Nama Anda" required><div class="hint">Isi nama Anda.</div></div>
+            <div class="field" id="fSuEmail"><label for="suEmail">E-mail</label><input id="suEmail" type="email" autocomplete="email" placeholder="admin@wilayah.id" required><div class="hint">Masukkan alamat e-mail yang valid.</div></div>
+            <div class="field" id="fSuPass"><label for="suPass">Kata sandi</label><input id="suPass" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter" required><button class="eye" type="button" data-eye="suPass" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><div class="hint">Kata sandi Superadmin minimal 8 karakter.</div></div>
+            <div class="field" id="fSuPass2"><label for="suPass2">Ulangi kata sandi</label><input id="suPass2" type="password" autocomplete="new-password" placeholder="Ketik ulang" required><div class="hint">Ulangi kata sandi dengan benar.</div></div>
+            <button class="btn-submit" type="submit"><span class="spin" aria-hidden="true"></span><span class="lbl">Buat Superadmin &amp; Masuk</span></button>
+          </form>
+
           <!-- Langkah 1: e-mail -->
           <form class="step on" id="stepEmail" novalidate>
             <button class="btn-social" type="button" data-social="Google">
@@ -66,6 +76,12 @@
               <input id="email" name="email" type="email" autocomplete="email" placeholder="nama@contoh.id" required>
               <div class="hint">Masukkan alamat e-mail yang valid.</div>
             </div>
+            <div class="field" id="fRegPass" hidden>
+              <label for="regPass">Kata sandi</label>
+              <input id="regPass" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter">
+              <button class="eye" type="button" data-eye="regPass" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <div class="hint">Kata sandi minimal 6 karakter.</div>
+            </div>
             <div id="signupExtra" hidden>
               <label class="check"><input type="checkbox" id="agree"> <span>Saya menyetujui <a href="#" data-info="Syarat &amp; Ketentuan">Syarat &amp; Ketentuan</a> Wilayah Insight.</span></label>
               <label class="check"><input type="checkbox" id="news"> <span>Saya bersedia menerima ringkasan kinerja mingguan lewat e-mail.</span></label>
@@ -75,11 +91,11 @@
 
           <!-- Langkah 2: sandi -->
           <form class="step" id="stepPass" novalidate>
-            <div class="who"><span class="av" id="whoAv">?</span><span id="whoEmail">—</span><button type="button" id="btnChangeEmail">Ganti</button></div>
+            <div class="who"><span class="av" id="whoAv">?</span><span class="who-text"><b id="whoName"></b><span id="whoEmail">—</span></span><button type="button" id="btnChangeEmail">Ganti</button></div>
             <div class="field" id="fPass">
               <label for="password">Kata sandi</label>
               <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" required>
-              <button class="eye" type="button" id="btnEye" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="eye" type="button" data-eye="password" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
               <div class="hint">Kata sandi minimal 6 karakter.</div>
             </div>
             <div class="auth-row"><label class="check" style="margin:0"><input type="checkbox" id="remember" checked> <span>Ingat saya</span></label><a href="#" data-info="Reset kata sandi">Lupa sandi?</a></div>
@@ -103,6 +119,7 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/site.js?v=4"></script>
+  <script src="js/auth.js?v=1"></script>
+  <script src="js/site.js?v=5"></script>
 </body>
 </html>

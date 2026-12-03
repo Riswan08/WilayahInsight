@@ -407,6 +407,13 @@ footer.site-foot a:hover { color: var(--text); }
 .auth-back svg { width: 14px; height: 14px; }
 .auth-back:hover { color: var(--text); }
 
+.setup-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--purple-soft); color: #4C3BA8; font-size: 12.5px; line-height: 1.45; }
+.setup-note svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.who-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.who-text b { font-size: 13px; }
+.who-text span { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-text b:empty { display: none; }
+
 /* Panel langkah (email → sandi / daftar) */
 .steps { position: relative; }
 .step { display: none; }

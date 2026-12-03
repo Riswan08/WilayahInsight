@@ -20,10 +20,22 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 
 Tautan ke dashboard melewati gerbang sesi: belum masuk → `login.html?next=app.html`, sudah masuk → langsung ke `app.html`, dan navbar landing menampilkan chip profil + tombol Keluar. `app.html` sendiri mengalihkan ke login bila tidak ada sesi.
 
-Login masih **demo tanpa server**: e-mail valid + sandi ≥ 6 karakter dianggap berhasil, sesi disimpan di
-`localStorage` (`wilayah-session-v1`) lalu diarahkan ke `app.html` (dashboard); nama dan e-mail tampil di menu akun,
-tombol **Keluar** ada di Pengaturan. Gaya dan animasi ada di `css/site.css` dan `js/site.js`
-(menghormati `prefers-reduced-motion`).
+## Akun, Superadmin & manajemen role
+
+Akun disimpan **lokal di browser** (`localStorage` kunci `wilayah-users-v1`, modul `js/auth.js`), kata sandi
+sebagai hash SHA-256 + salt (Web Crypto). Ini pengaman ringan untuk mode demo/statis; untuk produksi
+gunakan server autentikasi.
+
+- **Pertama kali** membuka `login.html` tanpa akun → wizard **Siapkan Superadmin** (nama, e-mail, sandi ≥ 8).
+  Akun pertama otomatis ber-role Superadmin dan langsung masuk.
+- **Masuk**: e-mail harus terdaftar dan aktif, sandi diverifikasi; **Daftar** mandiri membuat akun ber-role Viewer.
+- Menu **Pengguna & Role** (`app.html#/pengguna`, hanya untuk izin `users.manage`): tambah/edit pengguna
+  (nama, e-mail, role, aktif/nonaktif), atur ulang sandi, hapus; tab Role untuk membuat/mengedit role
+  dengan hak akses per centang. Role Superadmin terkunci; minimal satu Superadmin aktif selalu dipertahankan.
+- Hak akses: `dashboard.view`, `data.edit`, `padam.report`, `export`, `live.config`, `users.manage`, `roles.manage`.
+  Role bawaan: Superadmin (semua), Admin, Operator, Viewer. Tombol yang tidak diizinkan disembunyikan
+  (Lapor Gangguan, Unduh Laporan, edit/hapus rincian, ubah status gangguan, transaksi material).
+- Sesi (`wilayah-session-v1`) menyimpan id, nama, e-mail, role; sesi tanpa role dianggap belum masuk.
 
 ## Deploy (GitHub Pages)
 
