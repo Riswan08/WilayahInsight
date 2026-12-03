@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wilayah Insight — Dashboard Operasional Kelistrikan</title>
+  <meta name="description" content="Dashboard terpadu Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Monitoring Material MDU.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <a href="#content" class="skip-link">Lewati ke konten</a>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <a class="brand" href="#/dashboard">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Wilayah<em>Insight</em></span>
+          <span class="brand-sub">Smart Grid Monitoring</span>
+        </span>
+      </a>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-card">
+        <div class="sidebar-card-art" aria-hidden="true">
+          <svg viewBox="0 0 120 90" fill="none">
+            <circle cx="60" cy="48" r="34" fill="#FFE3D1"/>
+            <path d="M46 58h28M44 48h32M48 38h24" stroke="#F26522" stroke-width="3" stroke-linecap="round"/>
+            <path d="M64 20 52 42h10l-2 16 14-22h-10l0-16z" fill="#F26522"/>
+            <circle cx="22" cy="20" r="5" fill="#1F9D62"/><circle cx="100" cy="72" r="4" fill="#E8960C"/>
+          </svg>
+        </div>
+        <h4>Pusat Komando 24/7</h4>
+        <p>Laporkan gangguan baru agar tim Yantek segera bergerak.</p>
+        <button class="btn btn-primary btn-block" data-action="lapor-padam" type="button">Lapor Gangguan</button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="backdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
+        <div class="topbar-right">
+          <label class="search" for="globalSearch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="globalSearch" type="search" placeholder="Cari program, desa, penyulang, material…" autocomplete="off">
+          </label>
+          <button class="icon-btn" id="notifBtn" type="button" aria-label="Notifikasi, 3 belum dibaca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="badge-dot">3</span>
+          </button>
+          <button class="icon-btn" type="button" aria-label="Pengaturan" data-action="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="user" type="button" aria-label="Menu akun">
+            <span class="avatar" aria-hidden="true">MW</span>
+            <span class="user-text">
+              <span class="user-name">Manajer Wilayah</span>
+              <span class="user-role">Kantor Induk</span>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+      </header>
+      <main class="content" id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modalRoot" aria-hidden="true"></div>
+  <div class="toast-root" id="toastRoot" aria-live="polite"></div>
+
+  <script src="js/data.js?v=3"></script>
+  <script src="js/app.js?v=9"></script>
+  <script src="js/live.js?v=6"></script>
+  <script src="js/lisdes-live.js?v=1"></script>
+  <script src="js/anggaran-ai.js?v=1"></script>
+  <script src="js/kinerja-data.js?v=1"></script>
+  <script src="js/kinerja-live.js?v=2"></script>
+  <script src="js/pages.js?v=15"></script>
+</body>
+</html>

@@ -15,17 +15,17 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 
 | Halaman | File | Isi |
 |---|---|---|
-| Landing | `landing.html` | Navbar pil gelap, hero dengan judul beranimasi per kata, mockup dashboard (sparkline menggambar sendiri, batang tumbuh, angka berjalan) dan kartu melayang yang mengikuti kursor, bagian fitur, cakupan, data live, ajakan, footer |
+| Landing (halaman utama) | `index.html` | Navbar pil gelap, hero dengan judul beranimasi per kata, mockup dashboard (sparkline menggambar sendiri, batang tumbuh, angka berjalan) dan kartu melayang yang mengikuti kursor, bagian fitur, cakupan, data live, ajakan, footer |
 | Masuk / Daftar | `login.html` (`?mode=daftar` untuk daftar) | Tata letak dua kolom: ilustrasi laptop + elemen melayang, formulir dua langkah (e-mail → kata sandi) dengan validasi, tombol Google/Microsoft (placeholder), mode daftar dengan persetujuan |
 
 Login masih **demo tanpa server**: e-mail valid + sandi ≥ 6 karakter dianggap berhasil, sesi disimpan di
-`localStorage` (`wilayah-session-v1`) lalu diarahkan ke `index.html`; nama dan e-mail tampil di menu akun,
+`localStorage` (`wilayah-session-v1`) lalu diarahkan ke `app.html` (dashboard); nama dan e-mail tampil di menu akun,
 tombol **Keluar** ada di Pengaturan. Gaya dan animasi ada di `css/site.css` dan `js/site.js`
 (menghormati `prefers-reduced-motion`).
 
 ## Deploy (GitHub Pages)
 
-Situs publik: **https://riswan08.github.io/WilayahInsight/** (dashboard) · landing: `/landing.html` · login: `/login.html` (repo `Riswan08/WilayahInsight`, branch `main`, root).
+Situs publik: **https://riswan08.github.io/WilayahInsight/** (landing) · dashboard: `/app.html` · login: `/login.html` (repo `Riswan08/WilayahInsight`, branch `main`, root).
 Setiap `git push` ke `main` otomatis membangun ulang halaman dalam 1–2 menit. File `.nojekyll`
 memastikan semua aset disajikan apa adanya. Di Pages, Pantau Padam memanggil API sumber secara
 langsung (CORS diizinkan); proxy `server.py` hanya diperlukan saat berjalan lokal.
@@ -36,7 +36,7 @@ langsung (CORS diizinkan); proxy `server.py` hanya diperlukan saat berjalan loka
 python server.py
 ```
 
-lalu buka `http://localhost:5173`. `server.py` menyajikan file statis sekaligus meneruskan
+lalu buka `http://localhost:5173` (landing) atau `http://localhost:5173/app.html` (dashboard). `server.py` menyajikan file statis sekaligus meneruskan
 `/pp-api/*` ke API Pantau Padam UP3 Masohi (dipakai otomatis bila akses langsung lintas-origin ditolak).
 Server statis lain (mis. `python -m http.server`) juga bisa, selama browser mengizinkan fetch langsung ke sumber.
 
@@ -71,7 +71,7 @@ dan `sharedMaterialData/current` untuk MDU) dengan akses baca publik.
 
 ## Struktur
 
-- `index.html` — kerangka aplikasi (sidebar, topbar, konten)
+- `app.html` — kerangka aplikasi dashboard (sidebar, topbar, konten); `index.html` = landing, `login.html` = masuk/daftar
 - `css/style.css` — token desain & komponen (tema krem hangat, aksen oranye)
 - `js/data.js` — data contoh (simulasi); ganti dengan API/DB saat integrasi
 - `js/app.js` — router, state (localStorage), komponen, helper chart, form

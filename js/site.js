@@ -112,7 +112,7 @@
     localStorage.setItem(SESSION_KEY, JSON.stringify({ ...user, at: new Date().toISOString() }));
     $('#doneTitle').textContent = label;
     show(stepDone);
-    setTimeout(() => { location.href = 'index.html'; }, reduced ? 200 : 1300);
+    setTimeout(() => { location.href = 'app.html'; }, reduced ? 200 : 1300);
   };
 
   stepEmail.addEventListener('submit', e => {
