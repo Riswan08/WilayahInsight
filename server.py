@@ -8,7 +8,7 @@ Jalankan:  python server.py [port]
 import http.server, json, os, sys, urllib.request, urllib.error
 
 REMOTE = os.environ.get("PP_REMOTE", "https://116-212-73-111.sslip.io")
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 5173
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 5173))
 FORWARD_HEADERS = ("Authorization", "Content-Type", "Accept")
 
 
