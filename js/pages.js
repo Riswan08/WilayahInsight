@@ -751,6 +751,100 @@ function kinerjaListener() {
 /* Indikator pada "Grafik Realisasi vs Target" — dicocokkan lewat nama (penomoran UP3 dan ULP berbeda) */
 const KIN_CHART_PICKS = [/^Penjualan Tenaga Listrik/i, /^Susut Distribusi/i, /^SAIDI/i, /^SAIFI/i, /^Jumlah Penambahan Pelanggan/i, /^Penambahan Daya Tersambung/i, /kWh P2TL/i, /^Gangguan TM/i, /Anggaran Investasi/i];
 const KIN_UNIT_COLORS = [C.orange, C.blue, C.green, C.purple, C.amber, C.red];
+/* ---------- Editor data Kinerja (bulanan) ---------- */
+function kinOpenEditor(unitKey, m) {
+  const D = KIN.data, u = kinUnit(unitKey);
+  const numIn = (cls, no, f, v, extra = '') => `<input class="kin-in ${cls}" type="text" inputmode="decimal" data-no="${esc(no)}" data-f="${f}" value="${v == null ? '' : esc(String(v))}"${extra}>`;
+  const rowsHtml = u.kpi.map(k => {
+    const b = kinNumBobot(k), isQ = !k.isGroup && b == null;
+    if (k.isGroup) return `<tr class="kin-grp" data-no="${esc(k.no)}"><td>${esc(k.no)}</td><td colspan="4"><b>${esc(k.name)}</b></td><td class="num muted">${k.bobot ?? ''}</td><td class="num"><b class="kin-gnilai" data-no="${esc(k.no)}">${kinHasVal(k.nilai100[m]) ? fmt.dec(k.nilai100[m], 2) : '—'}</b></td></tr>`;
+    return `<tr data-no="${esc(k.no)}" data-q="${isQ ? 1 : 0}">
+      <td class="muted">${esc(k.no)}</td>
+      <td><b>${esc(k.name)}</b><span class="sub">${esc(k.satuan || '')}${isQ ? ' · nilai diisi manual' : ` · arah: ${kinPolarity(k) === 'min' ? 'lebih kecil lebih baik' : 'lebih besar lebih baik'}`}</span></td>
+      <td>${numIn('w-110', k.no, 'target', k.target[m], ' placeholder="angka / 95-100"')}</td>
+      <td>${numIn('w-110', k.no, 'realisasi', k.realisasi[m])}</td>
+      <td>${numIn('w-90', k.no, 'pencapaian', k.pencapaian[m], ' placeholder="auto"')}</td>
+      <td class="num muted">${esc(String(k.bobot ?? ''))}</td>
+      <td class="num">${isQ ? numIn('w-80 num', k.no, 'nilai100', k.nilai100[m]) : `<b class="kin-nilai" data-no="${esc(k.no)}">${kinHasVal(k.nilai100[m]) ? fmt.dec(k.nilai100[m], 2) : '—'}</b>`}</td>
+    </tr>`;
+  }).join('');
+  openModal(`<div class="modal-head"><div><h3>Edit Data Kinerja</h3><div class="sub">${esc(u.label)} · <b id="kinEdMonth">${esc(D.months[m])} ${D.year}</b> · pencapaian & nilai dihitung otomatis, boleh ditimpa.</div></div><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="kin-ed-tools">
+      ${selectHtml('kinEdUnit', kinUnits().map(x => ({ v: x.key, label: x.label })), u.key, 'select sm')}
+      ${selectHtml('kinEdBulan', D.months.map((nm, i) => ({ v: String(i), label: `${nm} ${D.year}` })), String(m), 'select sm')}
+      <button class="btn btn-outline btn-sm" type="button" id="kinEdAddMonth">${icon('plus')} Tambah bulan</button>
+      <span class="kin-ed-nko">NKO <b id="kinEdNko">${kinHasVal(u.nko[m]) ? fmt.dec(u.nko[m], 2) : '—'}</b></span>
+    </div>
+    <div class="table-wrap kin-ed-wrap"><table class="kin-ed">
+      <thead><tr><th>No</th><th>Indikator</th><th>Target</th><th>Realisasi</th><th>Pencapaian %</th><th class="num">Bobot</th><th class="num">Nilai</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table></div>
+    <div class="modal-foot"><span class="muted small" style="margin-right:auto">Perubahan disimpan di browser ini. Unduh berkas lewat <b>Kelola Data</b> agar dipakai semua perangkat.</span><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" id="kinEdSave">${icon('check')} Simpan ${esc(D.months[m])}</button></div>`, root => {
+    root.querySelector('.modal').classList.add('wide');
+    const parseNum = v => { const t = String(v ?? '').trim().replace(/\s/g, ''); if (t === '') return null; const n = Number(t.replace(',', '.')); return Number.isNaN(n) ? null : n; };
+    const parseTarget = v => { const t = String(v ?? '').trim(); if (t === '') return null; const r = kinRange(t); return r ? (r.lo === r.hi ? r.lo : t.replace(/\s/g, '')) : null; };
+    const rowVals = tr => {
+      const g = f => tr.querySelector(`[data-f="${f}"]`);
+      return { no: tr.dataset.no, target: parseTarget(g('target').value), realisasi: parseNum(g('realisasi').value), pencapaian: parseNum(g('pencapaian').value), nilai100: g('nilai100') ? parseNum(g('nilai100').value) : null };
+    };
+    const recalc = () => {
+      const nil = {};
+      root.querySelectorAll('tbody tr:not(.kin-grp)').forEach(tr => {
+        const k = u.kpi.find(x => x.no === tr.dataset.no), v = rowVals(tr), b = kinNumBobot(k);
+        let n = null;
+        if (b == null) n = v.nilai100; else if (kinHasVal(v.pencapaian)) n = kinRound(b * Math.min(110, Math.max(0, v.pencapaian)) / 100, 2);
+        nil[k.no] = n;
+        const el = tr.querySelector('.kin-nilai'); if (el) el.textContent = n == null ? '—' : fmt.dec(n, 2);
+        tr.querySelector('[data-f="pencapaian"]').classList.toggle('bad', kinHasVal(v.pencapaian) && v.pencapaian < 100);
+      });
+      u.kpi.filter(k => k.isGroup).forEach(g => { const vals = kinChildren(u, g).map(c => nil[c.no]).filter(kinHasVal); nil[g.no] = vals.length ? kinRound(vals.reduce((s, x) => s + x, 0), 2) : null; const el = root.querySelector(`.kin-gnilai[data-no="${CSS.escape(g.no)}"]`); if (el) el.textContent = nil[g.no] == null ? '—' : fmt.dec(nil[g.no], 2); });
+      const tot = kinMains(u).map(k => nil[k.no]).filter(kinHasVal);
+      root.querySelector('#kinEdNko').textContent = tot.length ? fmt.dec(tot.reduce((s, x) => s + x, 0), 2) : '—';
+    };
+    root.querySelector('tbody').addEventListener('input', e => {
+      const inp = e.target.closest('.kin-in'); if (!inp) return;
+      const tr = inp.closest('tr'), k = u.kpi.find(x => x.no === tr.dataset.no);
+      if (inp.dataset.f === 'target' || inp.dataset.f === 'realisasi') {
+        const v = rowVals(tr), p = kinCalcPencapaian(k, v.target, v.realisasi);
+        const pin = tr.querySelector('[data-f="pencapaian"]'); pin.value = p == null ? '' : String(p); pin.classList.add('auto');
+      } else if (inp.dataset.f === 'pencapaian') inp.classList.remove('auto');
+      recalc();
+    });
+    const reopen = (uk, mi) => { closeModal(); kinOpenEditor(uk, mi); };
+    root.querySelector('#kinEdUnit').addEventListener('change', e => reopen(e.target.value, m));
+    root.querySelector('#kinEdBulan').addEventListener('change', e => reopen(u.key, Number(e.target.value)));
+    root.querySelector('#kinEdAddMonth').addEventListener('click', () => { const r = kinAddMonth(); if (!r.ok) { toast(r.error, true); return; } toast(`Bulan ${r.month} ditambahkan. Isi target & realisasinya.`); KIN.month = r.index; kinSaveUi(); reopen(u.key, r.index); });
+    root.querySelector('#kinEdSave').addEventListener('click', () => {
+      const rows = Array.from(root.querySelectorAll('tbody tr:not(.kin-grp)')).map(rowVals);
+      kinApplyEdits(u.key, m, rows);
+      KIN.unit = u.key; KIN.month = m; kinSaveUi();
+      closeModal(); toast(`Data ${u.label} · ${D.months[m]} disimpan. NKO ${fmt.dec(kinUnit(u.key).nko[m], 2)}.`);
+    });
+  });
+}
+function kinOpenManage() {
+  const D = KIN.data;
+  openModal(`<div class="modal-head"><h3>Kelola Data Kinerja</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="kv"><span>Periode</span><b>${esc(D.months[0])} – ${esc(D.months[D.months.length - 1])} ${D.year} (${D.months.length} bulan)</b></div>
+    <div class="kv"><span>Unit</span><b>${kinUnits().map(x => esc(x.label)).join(', ')}</b></div>
+    <div class="kv"><span>Status</span><b>${esc(kinSourceLabel())}${D.lastNote ? ` · ${esc(D.lastNote)}` : ''}</b></div>
+    <div class="kin-manage">
+      <button class="btn btn-outline" type="button" id="kmAdd">${icon('plus')} Tambah bulan berikutnya</button>
+      <button class="btn btn-outline" type="button" id="kmDel">${icon('minus')} Hapus bulan terakhir (${esc(D.months[D.months.length - 1])})</button>
+      <button class="btn btn-outline" type="button" id="kmExport">${icon('download')} Unduh js/kinerja-data.js</button>
+      <label class="btn btn-outline" for="kmImportFile">${icon('arrowUp')} Impor berkas data<input type="file" id="kmImportFile" accept=".js,.json,text/javascript,application/json" hidden></label>
+      <button class="btn btn-danger" type="button" id="kmReset">${icon('undo')} Pulihkan data awal</button>
+    </div>
+    <p class="muted small">Berkas unduhan berisi seluruh data (semua bulan & unit). Ganti <code>js/kinerja-data.js</code> di repo dengan berkas itu, lalu push, agar pembaruan tampil di semua perangkat pengguna.</p>
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button></div>`, root => {
+    root.querySelector('#kmAdd').addEventListener('click', () => { const r = kinAddMonth(); toast(r.ok ? `Bulan ${r.month} ditambahkan.` : r.error, !r.ok); if (r.ok) { KIN.month = r.index; kinSaveUi(); closeModal(); kinOpenEditor(KIN.unit, r.index); } });
+    root.querySelector('#kmDel').addEventListener('click', () => { if (!confirm(`Hapus bulan ${D.months[D.months.length - 1]} beserta datanya untuk semua unit?`)) return; const r = kinRemoveLastMonth(); toast(r.ok ? `Bulan ${r.month} dihapus.` : r.error, !r.ok); closeModal(); });
+    root.querySelector('#kmExport').addEventListener('click', () => { const blob = new Blob([kinExportJs()], { type: 'text/javascript' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kinerja-data.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Berkas kinerja-data.js diunduh.'); });
+    root.querySelector('#kmImportFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { kinImportJs(t); closeModal(); toast('Data kinerja diimpor.'); } catch (err) { toast('Impor gagal: ' + err.message, true); } }); });
+    root.querySelector('#kmReset').addEventListener('click', () => { if (!confirm('Buang semua editan di browser ini dan kembali ke data awal?')) return; kinResetData(); closeModal(); toast('Data kinerja dipulihkan ke data awal.'); });
+  });
+}
+
 function pageKinerja(root) {
   const D = KIN.data, u = kinUnit(), m = kinMonthIdx(), months = D.months;
   const S = kinSummary(u, m);
@@ -767,11 +861,10 @@ function pageKinerja(root) {
   root.innerHTML = `
     ${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) ${esc(u.label)} s.d. ${esc(kinMonthName(m))} ${D.year} · ${S.total} sub-indikator terukur.`,
       selectHtml('kinUnit', unitOpts, u.key, 'select') + selectHtml('kinBulan', monthOpts, String(m), 'select') +
-      `<button class="btn btn-outline" type="button" data-action="kin-sync" title="Tarik ulang data dari situs sumber">${icon('refresh')} Sinkron</button>`)}
+      (AUTH.can('data.edit') ? `<button class="btn btn-outline" type="button" data-kin="edit" title="Perbarui target & realisasi bulan ini">${icon('edit')} Edit Data</button><button class="btn btn-outline" type="button" data-kin="manage" title="Tambah bulan, unduh/impor berkas data, pulihkan">${icon('layers')} Kelola Data</button>` : ''))}
     <div class="live-bar">
       <span class="live"><i></i><span id="kinSourceLabel">${esc(kinSourceLabel())}</span></span>
-      <span class="muted small">Sumber: <a href="${KIN_SOURCE_URL}" target="_blank" rel="noopener">Dashboard Kinerja UP3 &amp; ULP Masohi 2026</a> · nilai dibaca langsung dari halaman sumber, tanpa kredensial.</span>
-      ${KIN.error ? `<span class="small c-red">${icon('alert')} ${esc(KIN.error)}</span>` : ''}
+      <span class="muted small">Data lengkap tersimpan di aplikasi ini (${months.length} bulan, ${kinUnits().length} unit) · data awal dari <a href="${KIN_SOURCE_URL}" target="_blank" rel="noopener">Dashboard Kinerja UP3 &amp; ULP Masohi 2026</a>${KIN.data.lastNote ? ` · terakhir: ${esc(KIN.data.lastNote)}` : ''}.</span>
     </div>
 
     <div class="grid grid-4">
@@ -864,6 +957,7 @@ function pageKinerja(root) {
   /* ---- kontrol ---- */
   $('#kinUnit').addEventListener('change', e => { KIN.unit = e.target.value; kinSaveUi(); navigate({ soft: true }); });
   $('#kinBulan').addEventListener('change', e => { KIN.month = Number(e.target.value); kinSaveUi(); navigate({ soft: true }); });
+  root.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { if (b.dataset.kin === 'edit') kinOpenEditor(u.key, m); else kinOpenManage(); }));
   const off = kinerjaListener();
   return { teardown: off, export: () => ({ name: `Kinerja-${u.label.replace(/\s+/g, '-')}-${kinMonthName(m)}`, headers: ['No', 'Indikator', 'Satuan', 'Bobot', 'Target', 'Realisasi', 'Pencapaian %', 'Nilai'],
     rows: u.kpi.map(k => [k.no, k.name, k.satuan, k.bobot ?? '', k.target[m] ?? '', k.realisasi[m] ?? '', k.pencapaian[m] ?? '', k.nilai100[m] ?? '']) }) };

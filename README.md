@@ -95,17 +95,18 @@ Data gangguan dan transaksi material yang ditambahkan tersimpan di `localStorage
 
 ## Data Kinerja (NKO UP3 & ULP Masohi 2026)
 
-Submenu **Kinerja** membaca *Dashboard Kinerja UP3 & ULP Masohi 2026*
-(`https://riswan08.github.io/KInerjaUP3Masohi-026/`). Situs itu statis dan datanya tertanam
-sebagai literal JavaScript (`kpiData`, `mainKPIs`, `nkoValues`, `ulpData`, `months`), jadi tidak
-perlu kredensial.
+Modul Kinerja memakai **data lengkap yang tersimpan di aplikasi** (tanpa sinkron ke situs sumber):
 
-- `js/kinerja-data.js` adalah snapshot bawaan (`KIN_SNAPSHOT`); perbarui dengan
-  `python tools/sync_kinerja.py` (opsi `--print` hanya mencetak ringkasan).
-- `js/kinerja-live.js` menarik ulang halaman sumber saat aplikasi dibuka, tiap 10 menit, dan lewat tombol
-  **Sinkron**; literalnya dipotong dan diurai menjadi JSON tanpa mengeksekusi kode sumber. Hasil disimpan di
-  `localStorage` (`wilayah-kinerja-cache-v1`) dan dipakai bila lebih baru dari snapshot. Bila sinkron gagal,
-  snapshot/cache tetap ditampilkan dan label sumber menunjukkan statusnya.
-- Pilihan unit (UP3 Masohi, ULP Masohi, Kairatu, Piru, Kobisonta, Bula) dan bulan (Januari–September) diingat per browser.
-- Status pencapaian: ≥100% Tercapai (hijau), 95–100% Perlu Perhatian (kuning), <95% Di Bawah Target (merah). Gauge memakai skala 0–110 sesuai sumber.
-- Dashboard memakai NKO UP3 bulan terakhir, SAIDI/SAIFI/susut, dan ULP dengan NKO tertinggi dari data yang sama.
+- `js/kinerja-data.js` (`KIN_SNAPSHOT`) berisi salinan penuh data awal dari
+  https://riswan08.github.io/KInerjaUP3Masohi-026/ (6 unit, 46/42 indikator, bulan Januari–September 2026).
+  Pembuatan ulang snapshot dari sumber masih bisa lewat `python tools/sync_kinerja.py` bila diperlukan.
+- `js/kinerja.js` membaca snapshot, lalu menimpanya dengan editan lokal di `localStorage`
+  (`wilayah-kinerja-data-v1`) bila ada.
+- **Edit Data** (halaman Kinerja, izin `data.edit`): pilih unit & bulan, isi target/realisasi tiap indikator.
+  Pencapaian dihitung otomatis menurut arah indikator (lebih besar/lebih kecil lebih baik, ditebak dari
+  riwayat), dibatasi 0–110, dan boleh ditimpa; nilai = bobot × pencapaian/100; nilai kelompok = jumlah
+  anak (maks. 110% bobot); NKO = jumlah nilai indikator utama. Hanya bulan yang diedit yang dihitung ulang,
+  bulan historis tetap identik dengan sumber. Indikator berbobot kualitatif (mis. "Max-3") diisi nilainya manual.
+- **Kelola Data**: tambah bulan berikutnya, hapus bulan terakhir, **unduh `kinerja-data.js`** berisi seluruh
+  data, impor berkas, dan pulihkan data awal. Agar pembaruan bulanan tampil di semua perangkat, ganti
+  `js/kinerja-data.js` di repo dengan berkas unduhan lalu push.

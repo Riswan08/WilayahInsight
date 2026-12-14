@@ -580,3 +580,23 @@ input[type="date"].select { padding-right: 14px; background-image: none; }
 .perm small { color: var(--muted); font-size: 11.5px; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 @media (max-width: 640px) { .perm-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Editor data Kinerja ---------- */
+.modal.wide { max-width: 1080px; }
+.modal-head .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.kin-ed-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.kin-ed-nko { margin-left: auto; font-size: 13px; color: var(--muted); }
+.kin-ed-nko b { font-size: 18px; color: var(--text); margin-left: 6px; letter-spacing: -.02em; }
+.kin-ed-wrap { max-height: 56vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+.kin-ed th { position: sticky; top: 0; background: var(--card); z-index: 1; }
+.kin-ed td { padding: 7px 8px; }
+.kin-ed td:first-child { min-width: 0; }
+.kin-ed tr.kin-grp td { background: var(--bg); font-weight: 600; }
+.kin-in { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-size: 12.5px; background: #fff; font-variant-numeric: tabular-nums; }
+.kin-in:focus { outline: 0; border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-soft); }
+.kin-in.w-110 { width: 110px; } .kin-in.w-90 { width: 90px; } .kin-in.w-80 { width: 80px; text-align: right; }
+.kin-in.auto { background: #FFFBF7; }
+.kin-in.bad { border-color: var(--red); color: var(--red); }
+.kin-manage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.kin-manage .btn { justify-content: flex-start; }
+@media (max-width: 640px) { .kin-manage { grid-template-columns: 1fr; } }
