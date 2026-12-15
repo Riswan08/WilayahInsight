@@ -7,6 +7,10 @@
    - GET  /api/master                         -> {ulp,sistem,penyulang,keypoint}
    Jika fetch lintas-origin ditolak (CORS), adapter otomatis
    beralih ke proxy same-origin /pp-api/ yang disediakan server.py.
+   Mode PROXY SERVER: bila /pp-api/status menjawab {configured:true}
+   (Netlify Function netlify/functions/pp.js atau server.py dengan
+   PP_USER/PP_PASS), kredensial sumber dipegang server sehingga semua
+   perangkat langsung terhubung tanpa memasukkan akun sumber.
    ============================================================ */
 'use strict';
 
@@ -22,8 +26,22 @@ const LIVE = Object.assign({
 }, (() => { try { return JSON.parse(localStorage.getItem(LIVE_KEY)) || {}; } catch (e) { return {}; } })(), {
   // runtime (tidak disimpan)
   list: [], range: [], master: null, lastSync: null, error: null, loading: false, sig: '',
+  proxy: false, proxyUser: null, probed: false, // proxy server (kredensial di server) — ditentukan saat boot lewat /pp-api/status
 });
 LIVE.enabled = true; // tidak ada lagi mode demo: Pantau Padam selalu memakai sumber live
+const liveAuthed = () => LIVE.proxy || !!LIVE.token;
+/* Cek apakah proxy server dengan kredensial tersedia (Netlify Function / server.py). */
+async function liveProbeProxy() {
+  try {
+    const res = await fetch(LIVE_PROXY + '/status', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    const ct = res.headers.get('content-type') || '';
+    const body = ct.includes('json') ? await res.json() : null;
+    if (res.ok && body && body.ok && body.configured) { LIVE.proxy = true; LIVE.proxyUser = body.user || null; LIVE.base = LIVE_PROXY; LIVE.error = null; }
+  } catch (e) { /* tidak ada proxy: pakai login manual */ }
+  LIVE.probed = true;
+  document.dispatchEvent(new CustomEvent('live:probe', { detail: { proxy: LIVE.proxy } }));
+  return LIVE.proxy;
+}
 function liveSave() { try { localStorage.setItem(LIVE_KEY, JSON.stringify({ enabled: LIVE.enabled, token: LIVE.token, user: LIVE.user, base: LIVE.base, tanggal: LIVE.tanggal, dari: LIVE.dari })); } catch (e) { /* ignore */ } }
 
 const isoDate = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -49,18 +67,22 @@ const parseJam = (tgl, jam) => { if (!tgl || !jam) return null; const t = new Da
 /* ---------- HTTP ---------- */
 async function liveRequest(path, opt = {}, _retry = true) {
   const headers = { ...(opt.headers || {}) };
-  if (LIVE.token) headers.Authorization = `Bearer ${LIVE.token}`;
+  if (LIVE.token && !LIVE.proxy) headers.Authorization = `Bearer ${LIVE.token}`;
   let res;
   try {
     res = await fetch(LIVE.base + path, { ...opt, headers, cache: 'no-store' });
   } catch (e) {
     // Gagal jaringan / CORS -> coba lewat proxy same-origin (server.py) sekali
     if (_retry && LIVE.base !== LIVE_PROXY) { LIVE.base = LIVE_PROXY; liveSave(); return liveRequest(path, opt, false); }
-    if (LIVE.base === LIVE_PROXY) { LIVE.base = LIVE_DIRECT + '/api'; liveSave(); } // proxy tidak tersedia, kembali ke akses langsung lain kali
+    if (LIVE.base === LIVE_PROXY && !LIVE.proxy) { LIVE.base = LIVE_DIRECT + '/api'; liveSave(); } // proxy tidak tersedia, kembali ke akses langsung lain kali
     throw new Error('Tidak dapat menghubungi server Pantau Padam. Periksa koneksi, atau jalankan aplikasi lewat `python server.py` agar permintaan diteruskan oleh proxy.');
   }
   const body = await res.json().catch(() => ({}));
-  if (res.status === 401) { if (LIVE.token) { LIVE.token = null; LIVE.user = null; liveSave(); } throw new Error(body.error || 'Sesi berakhir, silakan masuk kembali.'); }
+  if (res.status === 401) {
+    if (LIVE.proxy) throw new Error(body.error || 'Kredensial Pantau Padam di server (PP_USER/PP_PASS) ditolak sumber.');
+    if (LIVE.token) { LIVE.token = null; LIVE.user = null; liveSave(); } throw new Error(body.error || 'Sesi berakhir, silakan masuk kembali.');
+  }
+  if (res.status === 503 && LIVE.proxy) throw new Error(body.error || 'Proxy Pantau Padam belum dikonfigurasi.');
   if (!res.ok) throw new Error(body.error || `Kesalahan server (${res.status})`);
   return body;
 }
@@ -93,7 +115,7 @@ function mapLiveRecord(r) {
 
 /* ---------- Sinkronisasi ---------- */
 async function liveSync() {
-  if (!LIVE.enabled || !LIVE.token || LIVE.loading) return false;
+  if (!LIVE.enabled || !liveAuthed() || LIVE.loading) return false;
   LIVE.loading = true;
   try {
     const tgl = liveTanggal(), dari = liveDari();
@@ -115,7 +137,7 @@ async function liveSync() {
     return false;
   } finally { LIVE.loading = false; }
 }
-const liveReady = () => LIVE.enabled && !!LIVE.token;
+const liveReady = () => LIVE.enabled && liveAuthed();
 const liveActive = () => LIVE.list.filter(o => !o.selesai);
 
 /* ---------- Polling global: 20 dtk di halaman Pantau Padam, 60 dtk di halaman lain ---------- */
@@ -129,5 +151,6 @@ const liveActive = () => LIVE.list.filter(o => !o.selesai);
   window.addEventListener('hashchange', schedule);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && liveReady()) liveSync(); });
   schedule();
-  if (liveReady()) liveSync();
+  // cek proxy server dulu; bila ada, langsung sinkron tanpa login manual
+  liveProbeProxy().then(() => { if (liveReady()) liveSync(); });
 })();

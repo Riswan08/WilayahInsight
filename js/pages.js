@@ -36,7 +36,7 @@ function pageDashboard(root) {
       ${lisLive
         ? kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026 · Live', value: fmt.pct(LS.realisasi), delta: { val: `${LS.realisasi - LS.rencana >= 0 ? '+' : ''}${fmt.dec(LS.realisasi - LS.rencana)} pp`, good: LS.realisasi >= LS.rencana, label: `vs rencana · ${LS.status['Selesai'] || 0}/${LS.n} selesai` }, spark: LS.perUp3.map(u => u.realisasi) })
         : kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026', value: '—', delta: { val: lisConfigured() ? 'menghubungkan…' : 'belum terhubung', good: false, label: 'sumber UPPK Maluku' } })}
-      ${kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Berlangsung · Live', value: fmt.num(active.length), unit: 'gangguan', delta: { val: `${fmt.num(LIVE.list.length)} ${liveIsRange() ? 'dalam periode' : 'hari ini'}`, good: active.length === 0, label: LIVE.token ? (LIVE.lastSync ? `UP3 Masohi · ${fmt.time(LIVE.lastSync)}` : 'menyinkronkan…') : 'belum masuk' }, spark: liveHarian7() })}
+      ${kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Berlangsung · Live', value: fmt.num(active.length), unit: 'gangguan', delta: { val: `${fmt.num(LIVE.list.length)} ${liveIsRange() ? 'dalam periode' : 'hari ini'}`, good: active.length === 0, label: liveAuthed() ? (LIVE.lastSync ? `UP3 Masohi · ${fmt.time(LIVE.lastSync)}` : 'menyinkronkan…') : 'belum masuk' }, spark: liveHarian7() })}
       ${kpiCard({ icon: 'activity', color: KS.nko >= 100 ? 'green' : 'amber', label: 'NKO UP3 Masohi', value: fmt.dec(KS.nko, 2), unit: '/ 110', delta: KS.prev != null ? { val: `${KS.nko - KS.prev >= 0 ? '+' : ''}${fmt.dec(KS.nko - KS.prev, 2)}`, good: KS.nko >= KS.prev, label: `vs ${kinMonthName(KM - 1)}` } : null, spark: KU.nko })}
     </div>
 
@@ -68,7 +68,7 @@ function pageDashboard(root) {
     <div class="grid grid-4-4-4">
       <section class="card">
         ${cardHead(live ? 'Padam Berlangsung · Live' : 'Padam Aktif Terbaru', live ? 'Sumber: Pantau Padam UP3 Masohi' : '', `<a class="btn btn-ghost btn-sm" href="#/padam">Lihat Semua</a>`)}
-        ${active.length ? `<div class="ranked">${active.slice(0, 5).map((o, i) => `<div class="ranked-item"><span class="rank ${i < 3 ? 'rank-' + (i + 1) : 'rank-n'}">${i + 1}</span><span class="ranked-thumb ${o.status === 'Penanganan' ? 'bg-orange' : 'bg-amber'}">${icon('zapOff')}</span><div class="ranked-text"><b>${esc(o.penyulang)}</b><span>${esc(o.unit)} · ${o.pelanggan ? fmt.num(o.pelanggan) + ' plg' : esc(o.penyebab)}</span></div><span class="ranked-val" data-dur="${o.id}">${fmt.dur(outageDuration(o))}</span></div>`).join('')}</div>` : `<div class="empty">${live && !LIVE.token ? 'Masuk ke sumber live di menu Pantau Padam.' : live && !LIVE.lastSync ? 'Menyinkronkan data live…' : 'Tidak ada padam berlangsung. Semua penyulang normal.'}</div>`}
+        ${active.length ? `<div class="ranked">${active.slice(0, 5).map((o, i) => `<div class="ranked-item"><span class="rank ${i < 3 ? 'rank-' + (i + 1) : 'rank-n'}">${i + 1}</span><span class="ranked-thumb ${o.status === 'Penanganan' ? 'bg-orange' : 'bg-amber'}">${icon('zapOff')}</span><div class="ranked-text"><b>${esc(o.penyulang)}</b><span>${esc(o.unit)} · ${o.pelanggan ? fmt.num(o.pelanggan) + ' plg' : esc(o.penyebab)}</span></div><span class="ranked-val" data-dur="${o.id}">${fmt.dur(outageDuration(o))}</span></div>`).join('')}</div>` : `<div class="empty">${live && !liveAuthed() ? 'Masuk ke sumber live di menu Pantau Padam.' : live && !LIVE.lastSync ? 'Menyinkronkan data live…' : 'Tidak ada padam berlangsung. Semua penyulang normal.'}</div>`}
       </section>
       <section class="card">
         ${cardHead(lisLive ? 'Progres Lisdes 2026 · Live' : 'Progres Lisdes 2026', lisLive ? 'Sumber: UPPK Maluku' : 'Sumber: UPPK Maluku (live)', `<a class="btn btn-ghost btn-sm" href="#/lisdes">${lisLive ? 'Lihat Semua' : 'Buka Lisdes'}</a>`)}
@@ -489,12 +489,18 @@ function pagePadamLive(root) {
   const periode = isRange ? `${fmt.date(dari + 'T00:00:00')} – ${fmt.date(tgl + 'T00:00:00')}` : tgl === today ? 'hari ini' : fmt.date(tgl + 'T00:00:00');
   const head = (sub) => `<div class="page-head"><div><h2>Pantau Padam</h2><p>${sub}</p></div>
     <div class="page-actions"><div class="range-tools" role="group" aria-label="Rentang tanggal pantauan"><label class="small muted" for="liveDari">Dari</label><input type="date" class="select" id="liveDari" value="${dari}" max="${today}" aria-label="Tanggal awal"><label class="small muted" for="liveTgl">Sampai</label><input type="date" class="select" id="liveTgl" value="${tgl}" max="${today}" aria-label="Tanggal akhir"></div>
-      ${LIVE.token ? `<button class="btn btn-outline" type="button" data-action="live-sync" ${LIVE.loading ? 'disabled' : ''}>${icon('refresh')} Sinkron</button>` : ''}
+      ${liveAuthed() ? `<button class="btn btn-outline" type="button" data-action="live-sync" ${LIVE.loading ? 'disabled' : ''}>${icon('refresh')} Sinkron</button>` : ''}
       <a class="btn btn-outline" href="${LIVE_APP_URL}" target="_blank" rel="noopener">${icon('zap')} Buka Aplikasi Sumber</a>
       <button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
 
-  /* --- belum masuk: kartu login --- */
-  if (!LIVE.token) {
+  /* --- menunggu hasil cek proxy server --- */
+  if (!LIVE.probed) {
+    root.innerHTML = `${head('Sumber data: <b>Pantau Padam UP3 Masohi</b> · memeriksa koneksi…')}<div class="empty">Menghubungkan ke sumber Pantau Padam…</div>`;
+    const onProbe = () => navigate({ soft: true }); document.addEventListener('live:probe', onProbe, { once: true });
+    return { teardown: () => document.removeEventListener('live:probe', onProbe) };
+  }
+  /* --- belum masuk (tanpa proxy server): kartu login --- */
+  if (!liveAuthed()) {
     root.innerHTML = `${head('Sumber data: <b>Pantau Padam UP3 Masohi</b> · masuk dengan akun sistem tersebut untuk mulai memantau.')}
       <section class="card" style="max-width:480px;margin:12px auto;width:100%">
         <div class="row" style="gap:12px;margin-bottom:14px"><span class="kpi-icon bg-orange">${icon('zap')}</span><div><h3 style="font-size:17px">Masuk ke Pantau Padam</h3><div class="small muted">Monitoring Gangguan · UP3 Masohi</div></div></div>
@@ -532,11 +538,11 @@ function pagePadamLive(root) {
   const units = [...new Set(list.map(o => o.unit))].sort();
   const harian = liveHarian7();
   const syncTxt = LIVE.lastSync ? `sinkron <span id="liveSyncTime">${fmt.time(LIVE.lastSync)}</span>` : 'menyinkronkan…';
-  const user = LIVE.user ? (LIVE.user.nama || LIVE.user.username || '') : '';
+  const user = LIVE.proxy ? `terhubung otomatis via server${LIVE.proxyUser ? ' (' + esc(LIVE.proxyUser) + ')' : ''}` : LIVE.user ? esc(LIVE.user.nama || LIVE.user.username || '') : '';
   const SEB_COLORS = [C.green, C.blue, C.orange, C.amber, C.purple, C.muted];
 
   root.innerHTML = `
-    ${head(`<span class="live"><i></i>LIVE</span>&nbsp; Sumber: <b>Pantau Padam UP3 Masohi</b> · ${syncTxt} · pembaruan otomatis tiap 20 dtk${user ? ` · <span class="muted">${esc(user)}</span>` : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="live-logout">Keluar</button>`)}
+    ${head(`<span class="live"><i></i>LIVE</span>&nbsp; Sumber: <b>Pantau Padam UP3 Masohi</b> · ${syncTxt} · pembaruan otomatis tiap 20 dtk${user ? ` · <span class="muted">${user}</span>` : ''}${LIVE.proxy ? '' : ` <button class="btn btn-ghost btn-xs" type="button" data-action="live-logout">Keluar</button>`}`)}
     <div class="live-bar"><span class="small muted">Periode: <b>${periode}</b>${isRange ? ` (${nHari} hari)` : ''}</span>${chips('livePreset', [{ v: '1', label: 'Hari ini' }, { v: '7', label: '7 hari' }, { v: '30', label: '30 hari' }, { v: 'bulan', label: 'Bulan ini' }, { v: 'tahun', label: 'Tahun ini' }], isRange ? (dari === shiftDate(today, -6) && tgl === today ? '7' : dari === shiftDate(today, -29) && tgl === today ? '30' : dari === today.slice(0, 8) + '01' && tgl === today ? 'bulan' : dari === today.slice(0, 4) + '-01-01' && tgl === today ? 'tahun' : '') : (tgl === today ? '1' : ''))}</div>
     ${LIVE.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Sinkronisasi gagal</b>${esc(LIVE.error)} <button class="btn btn-xs btn-outline" type="button" data-action="live-sync" style="margin-left:8px">Coba lagi</button></div></div>` : ''}
     ${!LIVE.lastSync && !LIVE.error ? `<div class="empty">Mengambil data gangguan ${periode} dari server…</div>` : `

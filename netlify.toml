@@ -2,6 +2,17 @@
   publish = "."
   command = ""
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Proxy Pantau Padam: kredensial sumber disimpan di env Netlify (PP_USER, PP_PASS), lihat netlify/functions/pp.js
+[[redirects]]
+  from = "/pp-api/*"
+  to = "/.netlify/functions/pp/:splat"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]

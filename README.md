@@ -84,6 +84,20 @@ Submenu **Pantau Padam** punya saklar **Demo | Live · UP3 Masohi**. Pada mode L
 - Mode Live bersifat baca-saja: pelaporan/penutupan gangguan tetap dilakukan di aplikasi sumber (tombol **Buka Aplikasi Sumber**).
 - Pemetaan field ada di `js/live.js` (`mapLiveRecord`).
 
+### Selalu terhubung tanpa login per perangkat (proxy server)
+
+Kredensial sumber bisa dipegang server sehingga semua perangkat langsung terhubung:
+
+- **Netlify** (situs live): `netlify/functions/pp.js` dipetakan ke `/pp-api/*` (lihat `netlify.toml`). Atur variabel
+  lingkungan di Netlify → *Site configuration → Environment variables*: `PP_USER` dan `PP_PASS` (akun Pantau Padam
+  UP3 Masohi), opsional `PP_BASE` (default `https://116-212-73-111.sslip.io/api`). Setelah itu deploy ulang.
+  Fungsi hanya meneruskan GET `gangguan`, `gangguan/rentang`, `master`; token sumber di-cache di memori fungsi dan
+  diperbarui otomatis bila 401; permintaan dari situs lain ditolak (cek Referer).
+- **Lokal**: `PP_USER=... PP_PASS=... python server.py` memberi perilaku yang sama lewat `server.py`.
+- Aplikasi memeriksa `/pp-api/status` saat dibuka. Bila `configured: true`, Pantau Padam langsung sinkron
+  ("terhubung otomatis via server"); bila tidak, kartu login manual seperti biasa (token per browser).
+- Kredensial **tidak pernah** ada di kode sumber atau di browser pengunjung.
+
 ## Mode Live Lisdes (UPPK Maluku)
 
 Submenu **Lisdes** selalu memakai sumber live (data demo sudah dihapus). Sumbernya adalah aplikasi

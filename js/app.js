@@ -203,9 +203,9 @@ function openLaporPadam() {
 function notifItems() {
   const items = [];
   try {
-    if (typeof LIVE !== 'undefined' && LIVE.token) {
+    if (typeof LIVE !== 'undefined' && liveAuthed()) {
       liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
-    } else if (typeof LIVE !== 'undefined') items.push({ ic: 'zap', c: 'bg-orange', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
+    } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ ic: 'zap', c: 'bg-orange', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
     if (typeof LIS !== 'undefined' && !lisConfigured()) items.push({ ic: 'home', c: 'bg-green', t: 'Lisdes & Material MDU belum tersambung', s: 'Isi Project ID dan Web API Key sumber UPPK Maluku', h: '#/lisdes' });
     if (typeof kinUnit === 'function') {
       const u = kinUnit('up3'); const m = u.nko.length - 1;
@@ -227,12 +227,12 @@ function openSettings() {
     <div class="kv"><span>Akun</span><b>${(() => { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; const r = s ? AUTH.roleOf(s.role) : null; return s ? `${esc(s.name)} · ${esc(r ? r.label : s.role)}` : 'Belum masuk'; })()}</b></div>
     <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
-    <div class="kv"><span>Sumber Pantau Padam</span><b>${LIVE.token ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Belum masuk (UP3 Masohi)'}</b></div>
+    <div class="kv"><span>Sumber Pantau Padam</span><b>${LIVE.proxy ? `Live · UP3 Masohi via proxy server${LIVE.proxyUser ? ' (' + esc(LIVE.proxyUser) + ')' : ''}` : LIVE.token ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Belum masuk (UP3 Masohi)'}</b></div>
     <div class="kv"><span>Endpoint</span><b class="small">${isLive() ? esc(LIVE.base) : '—'}</b></div>
     <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && lisConfigured() ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Belum terhubung (UPPK Maluku)'}</b></div>
     <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · tersimpan di aplikasi' : '—'}</b></div>
     <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
-    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Perubahan Lokal</button></div>`, root => {
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token && !LIVE.proxy ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Perubahan Lokal</button></div>`, root => {
     root.querySelector('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wilayah-session-v1'); });
     root.querySelector('#btnReset').addEventListener('click', () => { localStorage.removeItem(LEGACY_STORE_KEY); localStorage.removeItem('wilayah-ai-edit-v1'); if (typeof AI_EDIT !== 'undefined') AI_EDIT = { edits: {}, deleted: [] }; closeModal(); renderNav(); navigate(); toast('Perubahan lokal rincian Anggaran Investasi direset.'); });
     const lo = root.querySelector('#btnLiveLogout'); if (lo) lo.addEventListener('click', () => { liveLogout(); closeModal(); renderNav(); navigate(); toast('Sesi live ditutup.'); });
