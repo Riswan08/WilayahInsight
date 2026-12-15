@@ -30,9 +30,11 @@ function pageDashboard(root) {
   const LS = lisLive ? lisSummary() : null;
   const lisdesPct = lisLive ? (LS.status['Selesai'] || 0) / (LS.n || 1) * 100 : L.selesai / L.target * 100;
   const saidi = kFind('3a'), saifi = kFind('3b'), susut = kFind('2');
+  const sess = AUTH.session(), sessRole = sess && AUTH.roleOf(sess.role);
+  const who = { name: (sess && sess.name) || 'Manajer Wilayah', role: sessRole ? sessRole.label : (sess && sess.role) || 'Pengguna' };
 
   root.innerHTML = `
-    ${pageHead(`${greeting()}, Manajer Wilayah 👋`, 'Berikut ringkasan operasional kelistrikan wilayah hari ini.', `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
+    ${pageHead(`${greeting()}, ${esc(who.name)} 👋`, `Anda masuk sebagai <b>${esc(who.role)}</b>. Berikut ringkasan operasional kelistrikan wilayah hari ini.`, `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
     <div class="grid grid-4">
       ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Realisasi Anggaran', value: fmt.rp(A.realisasi), delta: { val: `+${fmt.pct(realPct)}`, good: true, label: 'dari pagu ' + fmt.rp(A.pagu) }, spark: A.bulanan.realisasi.slice(0, 11) })}
       ${lisLive
