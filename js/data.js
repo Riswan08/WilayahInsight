@@ -10,40 +10,7 @@ const TODAY = new Date(2026, 11, 3, 9, 30); // 3 Des 2026, 09:30
 const M = 1e9; // Rp Miliar
 
 const DATA = {
-  /* ---------------- ANGGARAN ---------------- */
-  anggaran: {
-    tahun: 2026,
-    pagu: 1840 * M,
-    realisasi: 1211 * M,
-    komitmen: 342 * M,
-    ai: { pagu: 1120 * M, realisasi: 702 * M },
-    ao: { pagu: 720 * M, realisasi: 509 * M },
-    bulanan: {
-      rencana:   [96, 112, 131, 142, 152, 166, 171, 176, 181, 186, 192, 135],
-      realisasi: [48, 71, 86, 97, 108, 117, 122, 128, 133, 136, 142, 23],
-    },
-    perUnit: [
-      { unit: UNITS[0], pagu: 420 * M, realisasi: 291 * M },
-      { unit: UNITS[1], pagu: 395 * M, realisasi: 268 * M },
-      { unit: UNITS[2], pagu: 360 * M, realisasi: 229 * M },
-      { unit: UNITS[3], pagu: 380 * M, realisasi: 243 * M },
-      { unit: UNITS[4], pagu: 285 * M, realisasi: 180 * M },
-    ],
-    program: [
-      { kode: 'SKKI-26-001', nama: 'Listrik Desa Tahap III', unit: UNITS[3], jenis: 'AI', pagu: 185 * M, realisasi: 121 * M, status: 'Berjalan' },
-      { kode: 'SKKI-26-004', nama: 'Penggantian Trafo Overload', unit: UNITS[0], jenis: 'AI', pagu: 96 * M, realisasi: 88 * M, status: 'Hampir Selesai' },
-      { kode: 'SKKO-26-012', nama: 'Pemeliharaan JTM Preventif', unit: UNITS[1], jenis: 'AO', pagu: 74 * M, realisasi: 61 * M, status: 'Berjalan' },
-      { kode: 'SKKI-26-009', nama: 'Uprating Penyulang Pesisir', unit: UNITS[2], jenis: 'AI', pagu: 132 * M, realisasi: 54 * M, status: 'Terlambat' },
-      { kode: 'SKKO-26-021', nama: 'Pemangkasan ROW Jaringan', unit: UNITS[3], jenis: 'AO', pagu: 28 * M, realisasi: 27.5 * M, status: 'Selesai' },
-      { kode: 'SKKI-26-015', nama: 'Digitalisasi Gardu (SCADA)', unit: UNITS[0], jenis: 'AI', pagu: 110 * M, realisasi: 43 * M, status: 'Terlambat' },
-      { kode: 'SKKI-26-018', nama: 'Kabel Laut Interkoneksi Pulau', unit: UNITS[4], jenis: 'AI', pagu: 240 * M, realisasi: 158 * M, status: 'Berjalan' },
-      { kode: 'SKKO-26-030', nama: 'Penggantian kWh Meter Prabayar', unit: UNITS[1], jenis: 'AO', pagu: 52 * M, realisasi: 49 * M, status: 'Hampir Selesai' },
-      { kode: 'SKKI-26-022', nama: 'PLTS Komunal Pulau Terluar', unit: UNITS[4], jenis: 'AI', pagu: 88 * M, realisasi: 31 * M, status: 'Berjalan' },
-      { kode: 'SKKO-26-035', nama: 'Operasi Pelayanan Teknik (Yantek)', unit: 'Semua Unit', jenis: 'AO', pagu: 160 * M, realisasi: 151 * M, status: 'Berjalan' },
-      { kode: 'SKKI-26-027', nama: 'Pembangunan GI Mobile 30 MVA', unit: UNITS[2], jenis: 'AI', pagu: 145 * M, realisasi: 97 * M, status: 'Berjalan' },
-      { kode: 'SKKO-26-041', nama: 'Kalibrasi & Tera Ulang Meter', unit: UNITS[0], jenis: 'AO', pagu: 18 * M, realisasi: 18 * M, status: 'Selesai' },
-    ],
-  },
+  /* anggaran: data demo dihapus — Anggaran Investasi dari js/anggaran-ai.js (LKAI), Anggaran Operasi menunggu unggahan */
 
   /* ---------------- LISDES ---------------- */
   /* lisdes: data demo dihapus — modul Lisdes memakai sumber live UPPK Maluku (js/lisdes-live.js) */

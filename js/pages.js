@@ -16,14 +16,14 @@ const liveHarian7 = () => { if (!isLive()) return null; const tgl = liveTanggal(
 
 /* ======================= DASHBOARD ======================= */
 function pageDashboard(root) {
-  const A = DATA.anggaran, P = DATA.padam;
+  const P = DATA.padam, AI = aiTotals(), AT = AI.T;
   const KU = kinUnit('up3'), KM = KU.nko.length - 1, KS = kinSummary(KU, KM), KR = kinRanking(KM).filter(r => !r.isUP3);
   const kFind = no => KU.kpi.find(k => k.no === no);
   const active = activeOutages();
   const terdampak = active.reduce((s, o) => s + (o.pelanggan || 0), 0);
   const live = isLive();
   const mat = materialSummary();
-  const realPct = A.realisasi / A.pagu * 100;
+  const realPct = aiPct(AT.terbayar, AT.nilaiAKI);
   const kritisItems = state.material.filter(i => materialStatus(i) === 'Kritis');
   const lisLive = typeof LIS !== 'undefined' && LIS.enabled && lisHasData();
   const LS = lisLive ? lisSummary() : null;
@@ -35,7 +35,7 @@ function pageDashboard(root) {
   root.innerHTML = `
     ${pageHead(`${greeting()}, ${esc(who.name)} 👋`, `Anda masuk sebagai <b>${esc(who.role)}</b>. Berikut ringkasan operasional kelistrikan wilayah hari ini.`, `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
     <div class="grid grid-4">
-      ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Realisasi Anggaran', value: fmt.rp(A.realisasi), delta: { val: `+${fmt.pct(realPct)}`, good: true, label: 'dari pagu ' + fmt.rp(A.pagu) }, spark: A.bulanan.realisasi.slice(0, 11) })}
+      ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Terbayar Anggaran Investasi', value: fmt.rp(AT.terbayar), delta: { val: fmt.pct(realPct), good: realPct >= 75, label: 'dari AKI ' + fmt.rp(AT.nilaiAKI) }, spark: AI.fungsi.map(f => f.terbayar / M) })}
       ${lisLive
         ? kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026 · Live', value: fmt.pct(LS.realisasi), delta: { val: `${LS.realisasi - LS.rencana >= 0 ? '+' : ''}${fmt.dec(LS.realisasi - LS.rencana)} pp`, good: LS.realisasi >= LS.rencana, label: `vs rencana · ${LS.status['Selesai'] || 0}/${LS.n} selesai` }, spark: LS.perUp3.map(u => u.realisasi) })
         : kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026', value: '—', delta: { val: lisConfigured() ? 'menghubungkan…' : 'belum terhubung', good: false, label: 'sumber UPPK Maluku' } })}
@@ -47,14 +47,14 @@ function pageDashboard(root) {
 
     <div class="grid grid-8-4">
       <section class="card">
-        ${cardHead('Tren Realisasi Anggaran & Gangguan', 'Realisasi anggaran (Rp Miliar) dibandingkan jumlah gangguan per bulan', chips('dashTrend', [{ v: '12', label: '12 Bulan' }, { v: '6', label: '6 Bulan' }, { v: '3', label: '3 Bulan' }], '12'))}
-        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.orange}"></i>Realisasi (Rp M)</span><span><i style="background:${C.green}"></i>Jumlah gangguan</span></div>
-        <div class="chart-box h-260"><canvas id="chDashTrend" role="img" aria-label="Grafik tren realisasi anggaran dan gangguan per bulan"></canvas></div>
+        ${cardHead('Anggaran Investasi 2026 per Fungsi', `Nilai AI, terkontrak, dan terbayar · Rp Miliar · ${esc(AI_LKAI.unit)}`, `<a class="btn btn-ghost btn-sm" href="#/anggaran">Ringkasan Anggaran</a>`)}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.orangeLight}"></i>Nilai AI</span><span><i style="background:${C.orange}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span></div>
+        <div class="chart-box h-260"><canvas id="chDashAI" role="img" aria-label="Grafik anggaran investasi per fungsi"></canvas></div>
         <div class="stat-strip">
-          <div><span class="ico">${icon('wallet')}</span><div><small>Realisasi Bulan Ini</small><b>${fmt.rp(A.bulanan.realisasi[11] * 1e9)}</b></div></div>
-          <div><span class="ico">${icon('zapOff')}</span><div><small>Gangguan Bulan Ini</small><b>${fmt.num(P.gangguanBulanan[11])} kejadian</b></div></div>
-          <div><span class="ico">${icon('trendUp')}</span><div><small>Puncak Realisasi</small><b>${fmt.rp(Math.max(...A.bulanan.realisasi) * 1e9)} | Nov</b></div></div>
-          <div><span class="ico">${icon('alert')}</span><div><small>Puncak Gangguan</small><b>${fmt.num(Math.max(...P.gangguanBulanan))} | Mar</b></div></div>
+          <div><span class="ico">${icon('layers')}</span><div><small>Nilai AI</small><b>${fmt.rp(AT.nilaiAI)}</b></div></div>
+          <div><span class="ico">${icon('flag')}</span><div><small>Terkontrak</small><b>${fmt.rp(AT.terkontrak)} · ${fmt.pct(aiPct(AT.terkontrak, AT.nilaiAI), 0)}</b></div></div>
+          <div><span class="ico">${icon('wallet')}</span><div><small>Nilai AKI</small><b>${fmt.rp(AT.nilaiAKI)}</b></div></div>
+          <div><span class="ico">${icon('check')}</span><div><small>Terbayar</small><b>${fmt.rp(AT.terbayar)} · ${fmt.pct(realPct, 0)}</b></div></div>
         </div>
       </section>
       <section class="card">
@@ -99,26 +99,18 @@ function pageDashboard(root) {
     </div>`;
 
   // charts
-  const trendCtx = $('#chDashTrend');
-  const buildTrend = n => {
-    const lbl = MONTHS.slice(12 - n), rl = A.bulanan.realisasi.slice(12 - n), gg = P.gangguanBulanan.slice(12 - n);
-    return { labels: lbl, datasets: [lineDs('Realisasi (Rp M)', rl, C.orange, { yAxisID: 'y' }), lineDs('Gangguan', gg, C.green, { yAxisID: 'y1' })] };
-  };
-  const trend = mkChart(trendCtx, { type: 'line', data: buildTrend(12), options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-    plugins: { tooltip: { callbacks: { label: c => c.datasetIndex === 0 ? ` Realisasi: ${fmt.rp(c.parsed.y * 1e9)}` : ` Gangguan: ${fmt.num(c.parsed.y)} kejadian` } } },
-    scales: { x: scaleX(), y: scaleY(v => v + ' M'), y1: scaleY(v => v, { position: 'right', grid: { display: false } }) } } });
-  $('[data-chips="dashTrend"]').addEventListener('chipchange', e => { trend.data = buildTrend(Number(e.detail)); trend.update(); });
+  mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.orangeLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.orange), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
   donut($('#chDashMat'), ['Aman', 'Menipis', 'Kritis'], [mat.Aman, mat.Menipis, mat.Kritis], [C.green, C.amber, C.red]);
   if (lisLive) gauge($('#chDashGauge'), [{ label: 'Selesai', value: LS.status['Selesai'] || 0 }, { label: 'On Progress', value: LS.status['On Progress'] || 0 }, { label: 'Belum Mulai', value: LS.status['Belum Mulai'] || 0 }], [C.green, C.orange, C.amber]);
   const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = (live ? LIVE.list : state.padam).find(x => x.id === el.dataset.dur); if (o) el.textContent = fmt.dur(outageDuration(o)); }), 30000);
   const offLive = live ? liveListener() : () => {};
   const offLis = typeof LIS !== 'undefined' ? lisdesListener() : () => {};
   const offKin = kinerjaListener();
-  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [['Realisasi Anggaran', fmt.rp(A.realisasi)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material Kritis', mat.Kritis]] }) };
+  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material Kritis', mat.Kritis]] }) };
 }
 
 /* ======================= ANGGARAN ======================= */
-let angUnit = 'all';
 let angView = 'ringkasan'; // ringkasan | ai | ao
 /* ======================= ANGGARAN INVESTASI (LKAI UP3 Masohi 2026) ======================= */
 Object.assign(BADGE, { 'Lanjutan': 'bg-blue', 'Murni': 'bg-purple', 'Luncuran': 'bg-amber', 'Terbayar': 'bg-green', 'Fisik 0%': 'bg-red', 'Fisik 1–25%': 'bg-amber', 'Fisik 26–50%': 'bg-amber', 'Fisik 51–75%': 'bg-blue', 'Fisik 76–99%': 'bg-blue', 'Pemberkasan': 'bg-blue', 'Meluncur 2027': 'bg-amber' });
@@ -184,6 +176,14 @@ const aiActBtns = k => !AUTH.can('data.edit') ? '<span class="muted small">—</
 const aiBindActions = (el, K) => el.addEventListener('click', e => { const b = e.target.closest('[data-ai-edit],[data-ai-del]'); if (!b) return; e.stopPropagation(); const id = Number(b.dataset.aiEdit || b.dataset.aiDel); const k = K.find(x => x.id === id); if (!k) return; if (b.dataset.aiEdit) aiOpenEdit(k); else aiConfirmDelete(k); });
 const angViewSelect = () => selectHtml('angView', [{ v: 'ringkasan', label: 'Ringkasan (AI + AO)' }, { v: 'ai', label: 'Anggaran Investasi' }, { v: 'ao', label: 'Anggaran Operasi' }], angView, 'select');
 const aiPct = (a, b) => b ? a / b * 100 : 0;
+const AI_FCOL = { 'Pemasaran': C.orange, 'Keandalan': C.blue, 'Peningkatan Keandalan Jaringan': C.purple, 'Efisiensi': C.green };
+function aiTotals() { // ringkasan LKAI (data riil) untuk dashboard & ringkasan anggaran
+  const P = AI_LKAI.prk, K = aiKontrakAll();
+  const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'sisaAI', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
+  const agg = {}; P.forEach(r => { const f = agg[r.fungsi] || (agg[r.fungsi] = { nilaiAI: 0, terkontrak: 0, terbayar: 0, n: 0 }); f.nilaiAI += r.nilaiAI; f.terkontrak += r.terkontrak; f.terbayar += r.terbayar; f.n++; });
+  const fungsi = Object.entries(agg).sort((a, b) => b[1].nilaiAI - a[1].nilaiAI).map(([nama, v]) => ({ nama, ...v }));
+  return { P, T, fungsi, kerja: K.filter(k => !k.pajak).length };
+}
 const aiProgColor = p => p == null ? C.muted : p >= 100 ? C.green : p >= 50 ? C.blue : p > 0 ? C.amber : C.red;
 let aiOpen = {}; // PRK yang dibuka rinciannya
 let aiQ = '', aiFungsi = 'all', aiProg = 'all', aiStatus = 'all';
@@ -298,7 +298,7 @@ function pageAnggaranAI(root) {
 }
 
 function pageAnggaranAO(root) {
-  const A = DATA.anggaran;
+  const A = { tahun: AI_LKAI.tahun };
   root.innerHTML = `
     ${pageHead('Anggaran', `Anggaran Operasi (AO) tahun ${A.tahun}.`, angViewSelect())}
     <section class="card" style="max-width:640px;margin:12px auto;width:100%">
@@ -312,83 +312,57 @@ function pageAnggaranAO(root) {
 function pageAnggaran(root) {
   if (angView === 'ai') return pageAnggaranAI(root);
   if (angView === 'ao') return pageAnggaranAO(root);
-  const A = DATA.anggaran;
-  const unitRow = angUnit === 'all' ? null : A.perUnit.find(u => u.unit === angUnit);
-  const share = 1;
-  const pagu = unitRow ? unitRow.pagu : A.pagu, real = unitRow ? unitRow.realisasi : A.realisasi;
-  const komit = unitRow ? Math.round(A.komitmen * unitRow.pagu / A.pagu) : A.komitmen;
-  const sisa = pagu - real - komit;
-  const ytdRencana = A.bulanan.rencana.slice(0, 11).reduce((a, b) => a + b, 0), ytdReal = A.bulanan.realisasi.slice(0, 11).reduce((a, b) => a + b, 0);
-  const programs = A.program.filter(p => angUnit === 'all' || p.unit === angUnit || p.unit === 'Semua Unit');
-  let filtered = programs, q = '', st = 'all';
-
+  const D = AI_LKAI, { P, T, fungsi, kerja } = aiTotals();
+  const pctBayar = aiPct(T.terbayar, T.nilaiAKI);
+  let filtered = P, q = '', fg = 'all';
   root.innerHTML = `
-    ${pageHead('Anggaran', `Pagu, realisasi, dan komitmen anggaran tahun ${A.tahun} (Anggaran Investasi & Operasi).`, angViewSelect() + selectHtml('angUnit', [{ v: 'all', label: 'Semua Unit' }, ...UNITS.map(u => ({ v: u, label: u }))], angUnit, 'select'))}
+    ${pageHead('Anggaran', `Ringkasan anggaran tahun ${D.tahun} · ${esc(D.unit)} · Anggaran Investasi dari ${esc(D.sumber)}; Anggaran Operasi belum diunggah.`, angViewSelect())}
     <div class="grid grid-4">
-      ${kpiCard({ icon: 'layers', color: 'blue', label: 'Total Pagu ' + A.tahun, value: fmt.rp(pagu), delta: { val: '+6,4%', good: true, label: 'vs pagu 2025' } })}
-      ${kpiCard({ icon: 'wallet', color: 'orange', label: 'Realisasi (YTD)', value: fmt.rp(real), delta: { val: `${fmt.pct(real / pagu * 100)}`, good: true, label: 'dari pagu' }, spark: A.bulanan.realisasi.slice(0, 11) })}
-      ${kpiCard({ icon: 'flag', color: 'purple', label: 'Komitmen Kontrak', value: fmt.rp(komit), delta: { val: fmt.pct(komit / pagu * 100), good: true, label: 'kontrak berjalan' } })}
-      ${kpiCard({ icon: 'box', color: sisa / pagu > 0.2 ? 'amber' : 'green', label: 'Sisa Anggaran Bebas', value: fmt.rp(sisa), delta: { val: fmt.pct(sisa / pagu * 100), good: sisa / pagu < 0.2, label: 'belum terikat' } })}
+      ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.length} PRK`, good: true, label: `· ${kerja} pekerjaan terkontrak` } })}
+      ${kpiCard({ icon: 'flag', color: 'orange', label: 'Terkontrak', value: fmt.rp(T.terkontrak), delta: { val: fmt.pct(aiPct(T.terkontrak, T.nilaiAI), 2), good: true, label: `· sisa AI ${fmt.rp(T.sisaAI)}` } })}
+      ${kpiCard({ icon: 'wallet', color: 'blue', label: 'Nilai AKI', value: fmt.rp(T.nilaiAKI), delta: { val: fmt.pct(aiPct(T.nilaiAKI, T.nilaiAI)), good: true, label: 'dari nilai AI' } })}
+      ${kpiCard({ icon: 'check', color: 'green', label: 'Terbayar', value: fmt.rp(T.terbayar), delta: { val: fmt.pct(pctBayar), good: pctBayar >= 75, label: `dari AKI · sisa ${fmt.rp(T.sisaAKI)}` } })}
     </div>
     <div class="grid grid-8-4">
       <section class="card">
-        ${cardHead('Rencana vs Realisasi Bulanan', 'Dalam Rp Miliar · disbursement plan vs aktual', chips('angMode', [{ v: 'bulanan', label: 'Bulanan' }, { v: 'kumulatif', label: 'Kumulatif' }], 'bulanan'))}
-        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.orangeLight}"></i>Rencana</span><span><i style="background:${C.orange}"></i>Realisasi</span></div>
-        <div class="chart-box h-260"><canvas id="chAngBulanan" role="img" aria-label="Grafik rencana vs realisasi anggaran bulanan"></canvas></div>
+        ${cardHead('Anggaran Investasi per Fungsi', 'Nilai AI, terkontrak, dan terbayar · Rp Miliar', `<a class="btn btn-ghost btn-sm" href="#/anggaran?view=ai">Rincian AI</a>`)}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.orangeLight}"></i>Nilai AI</span><span><i style="background:${C.orange}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span></div>
+        <div class="chart-box h-260"><canvas id="chAngFungsi" role="img" aria-label="Grafik anggaran investasi per fungsi"></canvas></div>
         <div class="stat-strip">
-          <div><span class="ico">${icon('calendar')}</span><div><small>Rencana YTD (Nov)</small><b>${fmt.rp(ytdRencana * 1e9)}</b></div></div>
-          <div><span class="ico">${icon('wallet')}</span><div><small>Realisasi YTD (Nov)</small><b>${fmt.rp(ytdReal * 1e9)}</b></div></div>
-          <div><span class="ico">${icon('trendDown')}</span><div><small>Deviasi YTD</small><b class="c-red">${fmt.pct((ytdReal - ytdRencana) / ytdRencana * 100)}</b></div></div>
-          <div><span class="ico">${icon('target')}</span><div><small>Proyeksi Akhir Tahun</small><b>${fmt.pct((ytdReal + 120) / 1840 * 100, 0)} dari pagu</b></div></div>
+          ${fungsi.map(f => `<div><span class="ico" style="color:${AI_FCOL[f.nama] || C.muted}">${icon('layers')}</span><div><small>${esc(f.nama)}</small><b>${fmt.rp(f.terbayar)} · ${fmt.pct(aiPct(f.terbayar, f.nilaiAI), 0)}</b></div></div>`).join('')}
         </div>
       </section>
       <section class="card">
         ${cardHead('Komposisi AI vs AO', 'Investasi vs Operasi')}
-        <div class="donut-wrap"><canvas id="chAngAIAO" role="img" aria-label="Komposisi anggaran investasi dan operasi"></canvas><div class="donut-center"><b>${fmt.pct(A.realisasi / A.pagu * 100, 0)}</b><span>Realisasi</span></div></div>
+        <div class="donut-wrap"><canvas id="chAngAIAO" role="img" aria-label="Komposisi anggaran investasi"></canvas><div class="donut-center"><b>${fmt.pct(pctBayar, 0)}</b><span>AI terbayar</span></div></div>
         <div class="legend mt-4">
-          ${legendItem(C.purple, 'Anggaran Investasi (AI)', `Pagu ${fmt.rp(A.ai.pagu)}`, fmt.rp(A.ai.realisasi))}
-          ${progress(A.ai.realisasi / A.ai.pagu * 100, C.purple, true)}
-          ${legendItem(C.blue, 'Anggaran Operasi (AO)', `Pagu ${fmt.rp(A.ao.pagu)}`, fmt.rp(A.ao.realisasi))}
-          ${progress(A.ao.realisasi / A.ao.pagu * 100, C.blue, true)}
+          ${legendItem(C.purple, 'Anggaran Investasi (AI)', `AKI ${fmt.rp(T.nilaiAKI)}`, fmt.rp(T.terbayar))}
+          ${progress(pctBayar, C.purple, true)}
+          ${legendItem(C.muted, 'Anggaran Operasi (AO)', 'Belum ada data', '—')}
+          ${progress(0, C.muted, true)}
         </div>
-        <div class="note mt-4"><span class="ico">${icon('bulb')}</span><div><b>Catatan</b>Serapan AO (${fmt.pct(A.ao.realisasi / A.ao.pagu * 100)}) lebih cepat dari AI (${fmt.pct(A.ai.realisasi / A.ai.pagu * 100)}); percepat progres fisik proyek SCADA & uprating.</div></div>
+        <div class="note mt-4"><span class="ico">${icon('info')}</span><div><b>Anggaran Operasi</b>Laporan AO ${D.tahun} belum diunggah, sehingga komposisi hanya menampilkan AI. <a href="#/anggaran?view=ao">Buka Anggaran Operasi</a>.</div></div>
       </section>
     </div>
-    <div class="grid grid-4-8">
-      <section class="card">
-        ${cardHead('Realisasi per Unit', 'Persentase serapan terhadap pagu unit')}
-        <div class="chart-box h-260"><canvas id="chAngUnit" role="img" aria-label="Realisasi anggaran per unit"></canvas></div>
-      </section>
-      <section class="card">
-        ${cardHead('Daftar Program (SKKI / SKKO)', `${programs.length} program`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari kode / program…" aria-label="Cari program">${selectHtml('angStatus', [{ v: 'all', label: 'Semua Status' }, { v: 'Berjalan', label: 'Berjalan' }, { v: 'Hampir Selesai', label: 'Hampir Selesai' }, { v: 'Terlambat', label: 'Terlambat' }, { v: 'Selesai', label: 'Selesai' }], 'all')}</div>`)}
-        <div class="table-wrap"><table><thead><tr><th>Program</th><th>Unit</th><th class="num">Pagu</th><th class="num">Realisasi</th><th style="min-width:130px">Serapan</th><th>Status</th></tr></thead><tbody id="angTbody"></tbody></table></div>
-      </section>
-    </div>`;
+    <section class="card">
+      ${cardHead('Ringkasan per PRK', `${P.length} PRK · sumber ${esc(D.sumber)}`, `<div class="table-tools"><input class="input" data-table-search placeholder="Cari PRK / uraian…" aria-label="Cari PRK">${selectHtml('angFungsi', [{ v: 'all', label: 'Semua Fungsi' }, ...fungsi.map(f => ({ v: f.nama, label: f.nama }))], 'all')}</div>`)}
+      <div class="table-wrap"><table><thead><tr><th>PRK</th><th>Fungsi</th><th class="num">Nilai AI</th><th class="num">Terkontrak</th><th class="num">Terbayar</th><th style="min-width:130px">Serapan AKI</th><th>Status</th></tr></thead><tbody id="angTbody"></tbody></table></div>
+    </section>`;
 
   const tbody = $('#angTbody');
   const draw = () => {
-    filtered = programs.filter(p => (st === 'all' || p.status === st) && (!q || (p.kode + ' ' + p.nama + ' ' + p.unit).toLowerCase().includes(q)));
-    tbody.innerHTML = filtered.length ? filtered.map(p => { const pc = p.realisasi / p.pagu * 100; return `<tr><td><b>${esc(p.nama)}</b><span class="sub">${esc(p.kode)} · ${esc(p.jenis === 'AI' ? 'Investasi' : 'Operasi')}</span></td><td>${esc(p.unit)}</td><td class="num">${fmt.rp(p.pagu)}</td><td class="num">${fmt.rp(p.realisasi)}</td><td>${progressRow(pc, pc >= 90 ? C.green : p.status === 'Terlambat' ? C.red : C.orange)}</td><td>${badge(p.status)}</td></tr>`; }).join('') : `<tr><td colspan="6" class="empty">Tidak ada program yang cocok.</td></tr>`;
+    filtered = P.filter(r => (fg === 'all' || r.fungsi === fg) && (!q || (r.prk + ' ' + r.uraian).toLowerCase().includes(q)));
+    tbody.innerHTML = filtered.length ? filtered.map(r => { const pc = aiPct(r.terbayar, r.nilaiAKI); return `<tr><td><b>${esc(r.uraian)}</b><span class="sub">${esc(r.prk)}</span></td><td>${esc(r.fungsi)}</td><td class="num">${fmt.rp(r.nilaiAI)}</td><td class="num">${fmt.rp(r.terkontrak)}</td><td class="num">${fmt.rp(r.terbayar)}</td><td>${progressRow(pc, pc >= 100 ? C.green : pc >= 50 ? C.orange : C.amber)}</td><td>${badge(r.status)}</td></tr>`; }).join('') : `<tr><td colspan="7" class="empty">Tidak ada PRK yang cocok.</td></tr>`;
   };
   draw();
   $('[data-table-search]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
-  $('#angStatus').addEventListener('change', e => { st = e.target.value; draw(); });
-  $('#angUnit').addEventListener('change', e => { angUnit = e.target.value; navigate(); });
+  $('#angFungsi').addEventListener('change', e => { fg = e.target.value; draw(); });
   $('#angView').addEventListener('change', e => { angView = e.target.value; location.hash = '#/anggaran?view=' + angView; });
 
-  const cum = arr => arr.reduce((acc, v) => { acc.push((acc[acc.length - 1] || 0) + v); return acc; }, []);
-  const bul = mkChart($('#chAngBulanan'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs('Rencana', A.bulanan.rencana.map(v => +(v * share).toFixed(1)), C.orangeLight), barDs('Realisasi', A.bulanan.realisasi.map(v => +(v * share).toFixed(1)), C.orange)] },
-    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * 1e9)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
-  $('[data-chips="angMode"]').addEventListener('chipchange', e => {
-    const k = e.detail === 'kumulatif';
-    bul.config.type = k ? 'line' : 'bar';
-    bul.data.datasets = k ? [lineDs('Rencana', cum(A.bulanan.rencana), C.orangeLight, { borderDash: [6, 4], fill: false }), lineDs('Realisasi', cum(A.bulanan.realisasi), C.orange)] : [barDs('Rencana', A.bulanan.rencana, C.orangeLight), barDs('Realisasi', A.bulanan.realisasi, C.orange)];
-    bul.update();
-  });
-  donut($('#chAngAIAO'), ['AI terealisasi', 'AI sisa', 'AO terealisasi', 'AO sisa'], [A.ai.realisasi / 1e9, (A.ai.pagu - A.ai.realisasi) / 1e9, A.ao.realisasi / 1e9, (A.ao.pagu - A.ao.realisasi) / 1e9], [C.purple, '#E7E0FA', C.blue, '#DCE6FB']);
-  mkChart($('#chAngUnit'), { type: 'bar', data: { labels: A.perUnit.map(u => u.unit.replace('UP3 ', '')), datasets: [barDs('Serapan', A.perUnit.map(u => u.realisasi / u.pagu * 100), A.perUnit.map(u => angUnit === 'all' || angUnit === u.unit ? C.orange : C.orangeLight), { maxBarThickness: 22 })] },
-    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => { const u = A.perUnit[c.dataIndex]; return ` ${fmt.rp(u.realisasi)} dari ${fmt.rp(u.pagu)} (${fmt.pct(c.parsed.x)})`; } } } }, scales: { x: scaleY(v => v + '%', { max: 100 }), y: scaleX() } } });
-  return { export: () => ({ name: 'Anggaran', headers: ['Kode', 'Program', 'Unit', 'Jenis', 'Pagu', 'Realisasi', 'Serapan %', 'Status'], rows: filtered.map(p => [p.kode, p.nama, p.unit, p.jenis, p.pagu, p.realisasi, (p.realisasi / p.pagu * 100).toFixed(1), p.status]) }) };
+  mkChart($('#chAngFungsi'), { type: 'bar', data: { labels: fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.orangeLight), barDs('Terkontrak', fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.orange), barDs('Terbayar', fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
+  donut($('#chAngAIAO'), ['AI terbayar', 'AI sisa AKI'], [T.terbayar / M, Math.max(0, T.nilaiAKI - T.terbayar) / M], [C.purple, '#E7E0FA']);
+  return { export: () => ({ name: 'Ringkasan-Anggaran-' + D.tahun, headers: ['PRK', 'Fungsi', 'Uraian', 'Status', 'Nilai AI', 'Terkontrak', 'Sisa AI', 'Nilai AKI', 'Terbayar', 'Sisa AKI', 'Lanjutan 2027'], rows: filtered.map(r => [r.prk, r.fungsi, r.uraian, r.status, r.nilaiAI, r.terkontrak, r.sisaAI, r.nilaiAKI, r.terbayar, r.sisaAKI, r.lanjutan2027]) }) };
 }
 
 /* ======================= LISDES ======================= */

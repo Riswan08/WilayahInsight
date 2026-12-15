@@ -5,7 +5,7 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 | Modul | Rute | Isi |
 |---|---|---|
 | Dashboard | `#/dashboard` | Ringkasan semua modul, tren anggaran vs gangguan, status material, padam aktif, progres Lisdes |
-| Anggaran | `#/anggaran` | Pilihan Ringkasan / **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan disimpan di browser `wilayah-ai-edit-v1`) / Anggaran Operasi (simulasi) |
+| Anggaran | `#/anggaran` | **Ringkasan** (KPI AI, per fungsi, komposisi AI vs AO, tabel PRK; semua dari LKAI riil, tanpa simulasi), **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan tersimpan lokal), **Anggaran Operasi** (kosong sampai laporan AO diunggah) |
 | Lisdes | `#/lisdes` | Progres Lisdes 2026 live dari UPPK Maluku: status lokasi, progres per UP3, realisasi fisik, MDU, daftar lokasi (tanpa data demo) |
 | Pantau Padam | `#/padam` | Padam aktif real-time, gangguan per jam, penyebab, daftar gangguan + form lapor & ubah status |
 | Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
