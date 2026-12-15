@@ -23,15 +23,38 @@ const AUTH = (() => {
     { key: 'superadmin', label: 'Superadmin', desc: 'Akses penuh, termasuk manajemen pengguna dan role.', perms: ALL.slice(), locked: true, color: 'bg-purple' },
     { key: 'admin', label: 'Admin', desc: 'Mengelola data dan sumber live, tanpa manajemen pengguna.', perms: ['dashboard.view', 'data.edit', 'padam.report', 'export', 'live.config'], color: 'bg-orange' },
     { key: 'operator', label: 'Operator', desc: 'Melapor gangguan dan mengedit data operasional.', perms: ['dashboard.view', 'data.edit', 'padam.report', 'export'], color: 'bg-blue' },
+    { key: 'manajemen', label: 'Manajemen', desc: 'Melihat seluruh dashboard dan mengunduh laporan untuk kebutuhan manajerial.', perms: ['dashboard.view', 'export'], color: 'bg-green' },
     { key: 'viewer', label: 'Viewer', desc: 'Hanya melihat dashboard dan mengunduh laporan.', perms: ['dashboard.view', 'export'], color: 'bg-green' },
+    { key: 'tamu', label: 'Tamu', desc: 'Hanya melihat dashboard, tanpa mengunduh atau mengubah apa pun.', perms: ['dashboard.view'], color: 'bg-amber' },
   ];
+  /* Akun bawaan agar dashboard bisa langsung diakses (lihat README "Akun bawaan").
+     Hash = SHA-256(salt + ':' + sandi); hashFnv = cadangan untuk origin tanpa Web Crypto.
+     Ganti sandi lewat menu Pengguna & Role setelah masuk pertama kali. */
+  const DEFAULT_USERS = [
+    { id: 'seed-superadmin', name: 'Superadmin', email: 'superadmin@wilayahinsight.id', role: 'superadmin', salt: 'ee3533767b153f8687972ca1', hash: '0951c1578bfc386ae9df736903960f7188311325e0cb4a6e499bb3b7cd736f9b', hashFnv: 'fnv:6928ca456319b553' },
+    { id: 'seed-admin', name: 'Admin', email: 'admin@wilayahinsight.id', role: 'admin', salt: 'ca9475d1f50a2cb280622440', hash: 'd78c029c1ca275c5c5c6ec3f34f65cb9e227d5ce8ff284d7671619e60d9bf945', hashFnv: 'fnv:26656205aeaa333' },
+    { id: 'seed-manajemen', name: 'Manajemen', email: 'manajemen@wilayahinsight.id', role: 'manajemen', salt: 'b2675a2b7440ce4bd624ea24', hash: '51db6b0df865933a5f730a7972e41432681ba9d2660513156c4b93b764722192', hashFnv: 'fnv:c74ffd05e20b7a33' },
+    { id: 'seed-tamu', name: 'Tamu', email: 'tamu@wilayahinsight.id', role: 'tamu', salt: '94cb9d18039eef68106c5566', hash: 'b183605f9959eb5eccf0acfc310af3289178088e6753d648b174e1f26214e0e4', hashFnv: 'fnv:43f605c5d8b6c0d3' },
+  ];
+  const seedUser = u => ({ ...u, active: true, seed: true, createdAt: '2026-12-15T00:00:00.000Z', createdBy: null });
 
   let store = null;
   const load = () => {
     if (store) return store;
     try { store = JSON.parse(localStorage.getItem(USERS_KEY) || 'null'); } catch (_) { store = null; }
-    if (!store || !Array.isArray(store.users)) store = { users: [], roles: DEFAULT_ROLES.map(r => ({ ...r, perms: r.perms.slice() })) };
-    if (!Array.isArray(store.roles) || !store.roles.length) store.roles = DEFAULT_ROLES.map(r => ({ ...r, perms: r.perms.slice() }));
+    let dirty = false;
+    if (!store || !Array.isArray(store.users)) { store = { users: [], roles: [] }; dirty = true; }
+    if (!Array.isArray(store.roles)) { store.roles = []; dirty = true; }
+    // lengkapi role & akun bawaan yang belum ada (idempoten, tidak menimpa data yang sudah ada)
+    DEFAULT_ROLES.forEach(r => { if (!store.roles.some(x => x.key === r.key)) { store.roles.push({ ...r, perms: r.perms.slice() }); dirty = true; } });
+    // akun bawaan ditanam sekali saja (dicatat di store.seeded) agar yang sudah dihapus admin tidak muncul lagi
+    if (!Array.isArray(store.seeded)) store.seeded = [];
+    DEFAULT_USERS.forEach(u => {
+      if (store.seeded.includes(u.id)) return;
+      if (!store.users.some(x => x.email === u.email || x.id === u.id)) store.users.push(seedUser(u));
+      store.seeded.push(u.id); dirty = true;
+    });
+    if (dirty) { try { localStorage.setItem(USERS_KEY, JSON.stringify(store)); } catch (_) {} }
     return store;
   };
   const save = () => localStorage.setItem(USERS_KEY, JSON.stringify(load()));
@@ -59,7 +82,7 @@ const AUTH = (() => {
   const can = perm => { const s = session(); if (!s) return false; const r = roleOf(s.role); return !!(r && r.perms.includes(perm)); };
 
   /* ---- pengguna ---- */
-  const publicUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, active: u.active !== false, createdAt: u.createdAt, lastLogin: u.lastLogin || null, createdBy: u.createdBy || null });
+  const publicUser = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, active: u.active !== false, createdAt: u.createdAt, lastLogin: u.lastLogin || null, createdBy: u.createdBy || null, seed: !!u.seed });
   const users = () => load().users.map(publicUser);
   const findByEmail = email => load().users.find(u => u.email === norm(email)) || null;
   const isSetup = () => load().users.some(u => u.role === 'superadmin');
@@ -84,7 +107,8 @@ const AUTH = (() => {
     const u = findByEmail(email);
     if (!u) return { ok: false, error: 'E-mail belum terdaftar.', code: 'nouser' };
     if (u.active === false) return { ok: false, error: 'Akun dinonaktifkan. Hubungi superadmin.', code: 'inactive' };
-    if (await hash(pass, u.salt) !== u.hash) return { ok: false, error: 'Kata sandi salah.', code: 'badpass' };
+    const h = await hash(pass, u.salt);
+    if (h !== u.hash && !(u.hashFnv && h === u.hashFnv)) return { ok: false, error: 'Kata sandi salah.', code: 'badpass' };
     u.lastLogin = new Date().toISOString(); save();
     return { ok: true, user: publicUser(u), session: setSession(u) };
   }
@@ -117,7 +141,7 @@ const AUTH = (() => {
   async function setPassword(id, pass) {
     const u = load().users.find(x => x.id === id); if (!u) return { ok: false, error: 'Pengguna tidak ditemukan.' };
     if (!pass || pass.length < 6) return { ok: false, error: 'Kata sandi minimal 6 karakter.' };
-    u.salt = salt(); u.hash = await hash(pass, u.salt); save(); return { ok: true };
+    u.salt = salt(); u.hash = await hash(pass, u.salt); delete u.hashFnv; save(); return { ok: true };
   }
   function removeUser(id, actor) {
     const me = actor || session();

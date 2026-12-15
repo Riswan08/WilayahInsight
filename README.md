@@ -26,14 +26,25 @@ Akun disimpan **lokal di browser** (`localStorage` kunci `wilayah-users-v1`, mod
 sebagai hash SHA-256 + salt (Web Crypto). Ini pengaman ringan untuk mode demo/statis; untuk produksi
 gunakan server autentikasi.
 
-- **Pertama kali** membuka `login.html` tanpa akun → wizard **Siapkan Superadmin** (nama, e-mail, sandi ≥ 8).
-  Akun pertama otomatis ber-role Superadmin dan langsung masuk.
+- **Akun bawaan** (ditanam otomatis oleh `js/auth.js` saat pertama dibuka, hash sandi tersimpan di kode):
+
+  | Role       | E-mail                        | Kata sandi        |
+  |------------|-------------------------------|-------------------|
+  | Superadmin | superadmin@wilayahinsight.id  | `Superadmin#2026` |
+  | Admin      | admin@wilayahinsight.id       | `Admin#2026`      |
+  | Manajemen  | manajemen@wilayahinsight.id   | `Manajemen#2026`  |
+  | Tamu       | tamu@wilayahinsight.id        | `Tamu#2026`       |
+
+  Situs ini publik, jadi **ganti sandi** lewat menu Pengguna & Role setelah masuk pertama kali (sandi baru
+  tersimpan di browser tersebut). Akun bawaan yang dihapus admin tidak ditanam ulang (dicatat di `store.seeded`).
+- Wizard **Siapkan Superadmin** hanya muncul bila tidak ada Superadmin sama sekali (mis. setelah Reset Data Demo
+  pada versi lama); dengan akun bawaan wizard ini normalnya tidak tampil.
 - **Masuk**: e-mail harus terdaftar dan aktif, sandi diverifikasi; **Daftar** mandiri membuat akun ber-role Viewer.
 - Menu **Pengguna & Role** (`app.html#/pengguna`, hanya untuk izin `users.manage`): tambah/edit pengguna
   (nama, e-mail, role, aktif/nonaktif), atur ulang sandi, hapus; tab Role untuk membuat/mengedit role
   dengan hak akses per centang. Role Superadmin terkunci; minimal satu Superadmin aktif selalu dipertahankan.
 - Hak akses: `dashboard.view`, `data.edit`, `padam.report`, `export`, `live.config`, `users.manage`, `roles.manage`.
-  Role bawaan: Superadmin (semua), Admin, Operator, Viewer. Tombol yang tidak diizinkan disembunyikan
+  Role bawaan: Superadmin (semua), Admin, Operator, Manajemen (lihat + unduh), Viewer, Tamu (hanya lihat). Tombol yang tidak diizinkan disembunyikan
   (Lapor Gangguan, Unduh Laporan, edit/hapus rincian, ubah status gangguan, transaksi material).
 - Sesi (`wilayah-session-v1`) menyimpan id, nama, e-mail, role; sesi tanpa role dianggap belum masuk.
 
