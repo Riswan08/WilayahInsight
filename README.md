@@ -37,6 +37,14 @@ gunakan server autentikasi.
   (Lapor Gangguan, Unduh Laporan, edit/hapus rincian, ubah status gangguan, transaksi material).
 - Sesi (`wilayah-session-v1`) menyimpan id, nama, e-mail, role; sesi tanpa role dianggap belum masuk.
 
+## Deploy (Netlify)
+
+Situs publik utama: **https://wilayah-insight.netlify.app/** (proyek `wilayah-insight`, tim riswan-anwar,
+panel: https://app.netlify.com/projects/wilayah-insight). Konfigurasi di `netlify.toml` (publish `.`, tanpa build).
+Deploy saat ini berupa unggahan manual lewat konektor/CLI Netlify; untuk otomatis tiap push, hubungkan
+repo GitHub `Riswan08/WilayahInsight` di panel Netlify (Project configuration → Continuous deployment).
+Folder `.netlify/` diabaikan git.
+
 ## Deploy (GitHub Pages)
 
 Situs publik: **https://riswan08.github.io/WilayahInsight/** (landing) · dashboard: `/app.html` · login: `/login.html` (repo `Riswan08/WilayahInsight`, branch `main`, root).
