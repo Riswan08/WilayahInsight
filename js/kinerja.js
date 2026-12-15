@@ -9,6 +9,15 @@
 'use strict';
 
 const KIN_SOURCE_URL = 'https://riswan08.github.io/KInerjaUP3Masohi-026/';
+/* Titik koordinat & foto kantor tiap unit (untuk peta infografis NKO). Foto: img/kantor/<key>.jpg */
+const KIN_UNIT_GEO = {
+  up3:       { lat: -3.3069445837113105, lng: 128.94673460551638, foto: 'img/kantor/up3.jpg',       alamat: 'Masohi, Maluku Tengah', labelDir: 'top' },
+  masohi:    { lat: -3.3066314088852238, lng: 128.9462155377861,  foto: 'img/kantor/masohi.jpg',    alamat: 'Masohi, Maluku Tengah', labelDir: 'bottom' },
+  kairatu:   { lat: -3.3729179581088435, lng: 128.37791421686194, foto: 'img/kantor/kairatu.jpg',   alamat: 'Kairatu, Seram Bagian Barat', labelDir: 'bottom' },
+  piru:      { lat: -3.0769512028163177, lng: 128.2050633263875,  foto: 'img/kantor/piru.jpg',      alamat: 'Piru, Seram Bagian Barat', labelDir: 'top' },
+  kobisonta: { lat: -2.9903046555624435, lng: 129.92382588220687, foto: 'img/kantor/kobisonta.jpg', alamat: 'Kobisonta, Maluku Tengah', labelDir: 'top' },
+  bula:      { lat: -3.1046819077887733, lng: 130.4895439047105,  foto: 'img/kantor/bula.jpg',      alamat: 'Bula, Seram Bagian Timur', labelDir: 'bottom' },
+};
 const KIN_DATA_KEY = 'wilayah-kinerja-data-v1';
 const KIN_UI_KEY = 'wilayah-kinerja-ui-v1';
 const KIN_MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];

@@ -114,6 +114,11 @@ Tidak ada lagi data demo. Perubahan lokal (rincian Anggaran Investasi, data Kine
 
 ## Data Kinerja (NKO UP3 & ULP Masohi 2026)
 
+**Peta infografis NKO** (kartu pertama di halaman Kinerja): peta Leaflet (basemap Esri Light Gray) dengan titik
+UP3 Masohi dan 5 ULP; label menampilkan NKO bulan terpilih dengan warna status (hijau ≥ 100, kuning ≥ 95, merah < 95,
+abu-abu N/A). Klik titik → popup foto kantor, alamat, koordinat, NKO, status, dan tombol pindah unit. Koordinat & foto
+ada di `KIN_UNIT_GEO` (`js/kinerja.js`) dan `img/kantor/<unit>.jpg`; tombol Sembunyikan/Tampilkan menyembunyikan peta.
+
 Modul Kinerja memakai **data lengkap yang tersimpan di aplikasi**; pembaruan bulanan cukup dengan
 **mengunggah Excel "Laporan Pencapaian Kinerja"** (satu sheet per unit: UP3 MASOHI, MASOHI, KAIRATU,
 PIRU, KOBISONTA, BULA).

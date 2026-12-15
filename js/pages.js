@@ -777,6 +777,14 @@ function pageKinerja(root) {
       ${S.worst ? kpiCard({ icon: 'alert', color: kinStatus(S.worst.pencapaian[m]).zone === 'green' ? 'green' : 'red', label: 'Pencapaian Terendah', value: fmt.pct(S.worst.pencapaian[m]), foot: `<span title="${esc(S.worst.name)}">${esc(shortName(S.worst.name))}</span>`, spark: S.worst.pencapaian.slice(0, m + 1).map(v => kinHasVal(v) ? Math.max(0, v) : 0) }) : ''}
     </div>
 
+    <section class="card">
+      ${cardHead('Infografis NKO · Peta Unit', `Klik titik unit untuk melihat foto kantor & NKO ${esc(kinMonthName(m))} ${D.year}`, `<button class="btn btn-outline btn-sm" type="button" id="kinMapToggle">${root.dataset.kinMap === 'hide' ? icon('eye') + ' Tampilkan' : icon('eyeOff') + ' Sembunyikan'}</button>`)}
+      <div id="kinMapWrap"${root.dataset.kinMap === 'hide' ? ' hidden' : ''}>
+        <div class="kin-map" id="kinMap" role="region" aria-label="Peta NKO unit UP3 & ULP Masohi"></div>
+        <div class="kin-map-legend"><span><i style="background:${C.green}"></i>≥ 100 · Tercapai</span><span><i style="background:${C.amber}"></i>≥ 95 · Perlu perhatian</span><span><i style="background:${C.red}"></i>&lt; 95 · Di bawah target</span><span><i style="background:${C.muted}"></i>N/A</span></div>
+      </div>
+    </section>
+
     <div class="grid grid-8-4">
       <section class="card">
         ${cardHead('Tren NKO Bulanan', `Skala maksimum 110 · garis putus-putus = nilai 100`, chips('kinTrend', [{ v: 'unit', label: u.label }, { v: 'all', label: 'Semua unit' }], root.dataset.kinTrend || 'unit'))}
@@ -856,12 +864,41 @@ function pageKinerja(root) {
       scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } }), y: scaleY(v => kinVal(v), { beginAtZero: false, ticks: { color: C.muted, padding: 6, maxTicksLimit: 4, callback: v => Math.abs(v) >= 10000 ? fmt.num(v) : fmt.dec(v, Number.isInteger(v) ? 0 : 1) } }) } } });
   });
 
+  /* ---- peta infografis NKO (Leaflet) ---- */
+  let kinMap = null;
+  const buildMap = () => {
+    if (kinMap || typeof L === 'undefined' || !$('#kinMap')) return;
+    kinMap = L.map('kinMap', { scrollWheelZoom: false, attributionControl: true });
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Peta dasar &copy; Esri, HERE, Garmin, OpenStreetMap contributors' }).addTo(kinMap);
+    const pts = [];
+    kinUnits().forEach(x => {
+      const g = KIN_UNIT_GEO[x.key]; if (!g) return;
+      const val = x.nko[m], st = kinStatus(val);
+      const mk = L.circleMarker([g.lat, g.lng], { radius: x.isUP3 ? 11 : 9, color: '#fff', weight: 2.5, fillColor: st.color, fillOpacity: 1 }).addTo(kinMap);
+      mk.bindTooltip(`<b>${esc(x.label.toUpperCase())}</b><span>NKO: ${kinHasVal(val) ? fmt.dec(val, 2) : 'N/A'}</span>`, { permanent: true, direction: g.labelDir || 'top', offset: [0, g.labelDir === 'bottom' ? 10 : -10], className: 'kin-map-label', opacity: 1 });
+      mk.bindPopup(`<div class="kin-pop"><img src="${g.foto}" alt="Kantor ${esc(x.label)}" loading="lazy" onerror="this.style.display='none'"><b>${esc(x.label)}</b><div class="small muted">${esc(g.alamat || '')} · ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}</div>
+        <div class="kin-pop-row"><span>NKO ${esc(kinMonthName(m))} ${D.year}</span><b style="color:${st.color}">${kinHasVal(val) ? fmt.dec(val, 2) : 'N/A'}</b></div>
+        <div class="kin-pop-row"><span>Status</span><span class="badge ${st.cls}">${esc(st.label)}</span></div>
+        ${x.key !== u.key ? `<button class="btn btn-sm btn-primary" type="button" data-kin-unit="${esc(x.key)}">${icon('arrowRight')} Lihat kinerja ${esc(x.label)}</button>` : ''}</div>`, { maxWidth: 300, className: 'kin-popup' });
+      pts.push([g.lat, g.lng]);
+    });
+    if (pts.length) kinMap.fitBounds(pts, { padding: [40, 40] });
+    kinMap.on('popupopen', e => { const b = e.popup.getElement().querySelector('[data-kin-unit]'); if (b) b.addEventListener('click', () => { KIN.unit = b.dataset.kinUnit; kinSaveUi(); navigate({ soft: true }); }); });
+    setTimeout(() => kinMap && kinMap.invalidateSize(), 50);
+  };
+  if (root.dataset.kinMap !== 'hide') buildMap();
+  $('#kinMapToggle').addEventListener('click', () => {
+    const wrap = $('#kinMapWrap'); const hide = !wrap.hidden; wrap.hidden = hide; root.dataset.kinMap = hide ? 'hide' : 'show';
+    $('#kinMapToggle').innerHTML = hide ? icon('eye') + ' Tampilkan' : icon('eyeOff') + ' Sembunyikan';
+    if (!hide) { buildMap(); setTimeout(() => kinMap && kinMap.invalidateSize(), 50); }
+  });
+
   /* ---- kontrol ---- */
   $('#kinUnit').addEventListener('change', e => { KIN.unit = e.target.value; kinSaveUi(); navigate({ soft: true }); });
   $('#kinBulan').addEventListener('change', e => { KIN.month = Number(e.target.value); kinSaveUi(); navigate({ soft: true }); });
   root.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { if (b.dataset.kin === 'edit') kinOpenEditor(u.key, m); else if (b.dataset.kin === 'upload') kinPickExcel(); else kinOpenManage(); }));
   const off = kinerjaListener();
-  return { teardown: off, export: () => ({ name: `Kinerja-${u.label.replace(/\s+/g, '-')}-${kinMonthName(m)}`, headers: ['No', 'Indikator', 'Satuan', 'Bobot', 'Target', 'Realisasi', 'Pencapaian %', 'Nilai'],
+  return { teardown: () => { off(); if (kinMap) { try { kinMap.remove(); } catch (e) { /* ignore */ } kinMap = null; } }, export: () => ({ name: `Kinerja-${u.label.replace(/\s+/g, '-')}-${kinMonthName(m)}`, headers: ['No', 'Indikator', 'Satuan', 'Bobot', 'Target', 'Realisasi', 'Pencapaian %', 'Nilai'],
     rows: u.kpi.map(k => [k.no, k.name, k.satuan, k.bobot ?? '', k.target[m] ?? '', k.realisasi[m] ?? '', k.pencapaian[m] ?? '', k.nilai100[m] ?? '']) }) };
 }
 
