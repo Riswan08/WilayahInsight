@@ -95,18 +95,27 @@ Data gangguan dan transaksi material yang ditambahkan tersimpan di `localStorage
 
 ## Data Kinerja (NKO UP3 & ULP Masohi 2026)
 
-Modul Kinerja memakai **data lengkap yang tersimpan di aplikasi** (tanpa sinkron ke situs sumber):
+Modul Kinerja memakai **data lengkap yang tersimpan di aplikasi**; pembaruan bulanan cukup dengan
+**mengunggah Excel "Laporan Pencapaian Kinerja"** (satu sheet per unit: UP3 MASOHI, MASOHI, KAIRATU,
+PIRU, KOBISONTA, BULA).
 
-- `js/kinerja-data.js` (`KIN_SNAPSHOT`) berisi salinan penuh data awal dari
-  https://riswan08.github.io/KInerjaUP3Masohi-026/ (6 unit, 46/42 indikator, bulan Januari–September 2026).
-  Pembuatan ulang snapshot dari sumber masih bisa lewat `python tools/sync_kinerja.py` bila diperlukan.
-- `js/kinerja.js` membaca snapshot, lalu menimpanya dengan editan lokal di `localStorage`
-  (`wilayah-kinerja-data-v1`) bila ada.
-- **Edit Data** (halaman Kinerja, izin `data.edit`): pilih unit & bulan, isi target/realisasi tiap indikator.
-  Pencapaian dihitung otomatis menurut arah indikator (lebih besar/lebih kecil lebih baik, ditebak dari
-  riwayat), dibatasi 0–110, dan boleh ditimpa; nilai = bobot × pencapaian/100; nilai kelompok = jumlah
-  anak (maks. 110% bobot); NKO = jumlah nilai indikator utama. Hanya bulan yang diedit yang dihitung ulang,
-  bulan historis tetap identik dengan sumber. Indikator berbobot kualitatif (mis. "Max-3") diisi nilainya manual.
-- **Kelola Data**: tambah bulan berikutnya, hapus bulan terakhir, **unduh `kinerja-data.js`** berisi seluruh
-  data, impor berkas, dan pulihkan data awal. Agar pembaruan bulanan tampil di semua perangkat, ganti
-  `js/kinerja-data.js` di repo dengan berkas unduhan lalu push.
+- **Unggah Excel** (halaman Kinerja → tombol *Unggah Excel*, atau *Kelola Data*; izin `data.edit`):
+  `js/kinerja-xlsx.js` membaca berkas di browser dengan SheetJS. Yang dibaca: baris judul blok
+  (NO, INDIKATOR, POLARITAS, SATUAN, BOBOT, TARGET, REALISASI, PENCAPAIAN, NILAI 100, NILAI 110) dan
+  12 kolom bulan tiap blok menurut posisi (toleran terhadap label "SEMESTER 1/2"); nomor indikator
+  utama dari kolom NO, sub-indikator dari awalan "a.", "b.", …, sub-sub dari awalan "-"; polaritas
+  3 = makin besar makin baik, 1 = makin kecil, 2 = rentang; bobot "Max-3" = pengurang; target rentang
+  seperti "95-100" dipertahankan; sel error (`#REF!`) dibaca kosong. Bulan terakhir dideteksi dari nama
+  file ("s.d November") atau jumlah realisasi terisi, dan bisa diubah di pratinjau. Nilai aplikasi
+  diambil dari blok **NILAI 110**; NKO = jumlah nilai indikator utama (sama dengan baris TOTAL sheet).
+  Pratinjau menampilkan NKO 3 bulan terakhir per unit sebelum diterapkan; penerapan mengganti seluruh
+  data (semua bulan & unit) dan tersimpan di `localStorage` (`wilayah-kinerja-data-v1`).
+- `js/kinerja-data.js` (`KIN_SNAPSHOT`) = data bawaan untuk semua perangkat, saat ini dari
+  *Laporan Kinerja UP3 Masohi s.d November 2026.xlsx*. Perbarui dengan
+  `python tools/kinerja_from_xlsx.py "<berkas.xlsx>"` (logika sama dengan pembaca di browser) atau
+  unduh dari *Kelola Data* lalu ganti berkasnya, kemudian push.
+- **Edit Data**: koreksi manual target/realisasi per unit & bulan; pencapaian otomatis menurut polaritas
+  (dibatasi 0–110), nilai = bobot × pencapaian/100, nilai kelompok = jumlah anak, NKO = jumlah indikator
+  utama; hanya bulan yang diedit yang dihitung ulang.
+- **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
+- `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
