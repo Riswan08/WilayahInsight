@@ -303,7 +303,7 @@ function openSettings() {
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
     <div class="kv"><span>Sumber Pantau Padam</span><b>${isLive() ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Simulasi (demo)'}</b></div>
     <div class="kv"><span>Endpoint</span><b class="small">${isLive() ? esc(LIVE.base) : '—'}</b></div>
-    <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && LIS.enabled ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Simulasi (demo)'}</b></div>
+    <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && lisConfigured() ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Belum terhubung (UPPK Maluku)'}</b></div>
     <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · tersimpan di aplikasi' : '—'}</b></div>
     <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Data Demo</button></div>`, root => {
@@ -410,7 +410,6 @@ document.addEventListener('click', e => {
     if (act === 'live-source') { liveSetEnabled(a.dataset.v === 'live'); renderNav(); navigate(); if (liveReady()) liveSync(); }
     if (act === 'live-sync') { liveSync().then(() => toast(LIVE.error ? LIVE.error : 'Data live diperbarui.', !!LIVE.error)); }
     if (act === 'live-logout') { liveLogout(); renderNav(); navigate(); toast('Sesi live ditutup.'); }
-    if (act === 'lisdes-source') { lisSetEnabled(a.dataset.v === 'live'); navigate(); }
     if (act === 'lisdes-sync') { lisRefresh().then(() => toast(LIS.error ? LIS.error : 'Data Lisdes diperbarui.', !!LIS.error)); }
     if (act === 'lisdes-reconfig') { lisDisconnect(); LIS.apiKey = ''; lisSave(); navigate(); }
   }

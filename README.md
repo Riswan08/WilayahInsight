@@ -6,7 +6,7 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 |---|---|---|
 | Dashboard | `#/dashboard` | Ringkasan semua modul, tren anggaran vs gangguan, status material, padam aktif, progres Lisdes |
 | Anggaran | `#/anggaran` | Pilihan Ringkasan / **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan disimpan di browser `wilayah-ai-edit-v1`) / Anggaran Operasi (simulasi) |
-| Lisdes | `#/lisdes` | Rasio desa berlistrik, target vs realisasi per kabupaten, status desa, daftar desa program |
+| Lisdes | `#/lisdes` | Progres Lisdes 2026 live dari UPPK Maluku: status lokasi, progres per UP3, realisasi fisik, MDU, daftar lokasi (tanpa data demo) |
 | Pantau Padam | `#/padam` | Padam aktif real-time, gangguan per jam, penyebab, daftar gangguan + form lapor & ubah status |
 | Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
 | Material MDU | `#/material` | Stok vs minimum per gudang, pergerakan 12 bulan, status stok, transaksi masuk/keluar |
@@ -86,7 +86,7 @@ Submenu **Pantau Padam** punya saklar **Demo | Live · UP3 Masohi**. Pada mode L
 
 ## Mode Live Lisdes (UPPK Maluku)
 
-Submenu **Lisdes** punya saklar **Demo | Live · UPPK Maluku**. Sumbernya adalah aplikasi
+Submenu **Lisdes** selalu memakai sumber live (data demo sudah dihapus). Sumbernya adalah aplikasi
 *Dashboard Monitoring Progres & MDU Lisdes 2026* (`https://gen-lang-client-0062614285.web.app`),
 yang mempublikasikan data ke Cloud Firestore (dokumen `sharedData/current` untuk progres 56 lokasi
 dan `sharedMaterialData/current` untuk MDU) dengan akses baca publik.

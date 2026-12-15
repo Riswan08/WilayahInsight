@@ -46,36 +46,7 @@ const DATA = {
   },
 
   /* ---------------- LISDES ---------------- */
-  lisdes: {
-    desaTotal: 2340,
-    desaBerlistrik: 2303,
-    desaBelum: 37,
-    target: 52, selesai: 31, konstruksi: 14, survey: 7,
-    kkBaru: 6842,
-    jtmKm: 184.6, jtrKm: 212.3, gardu: 61,
-    kumulatif: [2, 4, 7, 10, 13, 16, 19, 22, 25, 27, 29, 31],
-    perKabupaten: [
-      { nama: 'Kab. Hulu Raya', target: 14, selesai: 9 },
-      { nama: 'Kab. Pesisir Timur', target: 11, selesai: 8 },
-      { nama: 'Kab. Kepulauan Dua', target: 12, selesai: 5 },
-      { nama: 'Kab. Lembah Hijau', target: 9, selesai: 6 },
-      { nama: 'Kab. Tanjung Baru', target: 6, selesai: 3 },
-    ],
-    desa: [
-      { nama: 'Desa Sungai Lilin', kecamatan: 'Hulu Sungai', kabupaten: 'Kab. Hulu Raya', kk: 212, jtm: 6.4, jtr: 4.1, gardu: 2, status: 'Energize', progress: 100, unit: UNITS[3] },
-      { nama: 'Desa Bukit Kemuning', kecamatan: 'Hulu Sungai', kabupaten: 'Kab. Hulu Raya', kk: 148, jtm: 4.8, jtr: 3.2, gardu: 1, status: 'Energize', progress: 100, unit: UNITS[3] },
-      { nama: 'Desa Tanjung Lesung', kecamatan: 'Pantai Timur', kabupaten: 'Kab. Pesisir Timur', kk: 305, jtm: 8.9, jtr: 6.7, gardu: 3, status: 'Konstruksi', progress: 72, unit: UNITS[2] },
-      { nama: 'Desa Pulau Bungin', kecamatan: 'Kep. Selatan', kabupaten: 'Kab. Kepulauan Dua', kk: 96, jtm: 2.1, jtr: 2.6, gardu: 1, status: 'Konstruksi', progress: 48, unit: UNITS[4] },
-      { nama: 'Desa Rantau Panjang', kecamatan: 'Lembah Atas', kabupaten: 'Kab. Lembah Hijau', kk: 184, jtm: 5.2, jtr: 3.9, gardu: 2, status: 'Energize', progress: 100, unit: UNITS[3] },
-      { nama: 'Desa Mekar Jaya', kecamatan: 'Tanjung Utara', kabupaten: 'Kab. Tanjung Baru', kk: 127, jtm: 3.7, jtr: 2.4, gardu: 1, status: 'Survey', progress: 15, unit: UNITS[2] },
-      { nama: 'Desa Pulau Sembilan', kecamatan: 'Kep. Utara', kabupaten: 'Kab. Kepulauan Dua', kk: 142, jtm: 0, jtr: 3.8, gardu: 1, status: 'Survey', progress: 10, unit: UNITS[4] },
-      { nama: 'Desa Air Terjun', kecamatan: 'Hulu Sungai', kabupaten: 'Kab. Hulu Raya', kk: 88, jtm: 3.1, jtr: 1.9, gardu: 1, status: 'Konstruksi', progress: 61, unit: UNITS[3] },
-      { nama: 'Desa Teluk Dalam', kecamatan: 'Pantai Timur', kabupaten: 'Kab. Pesisir Timur', kk: 231, jtm: 7.2, jtr: 5.1, gardu: 2, status: 'Energize', progress: 100, unit: UNITS[2] },
-      { nama: 'Desa Batu Gantung', kecamatan: 'Lembah Bawah', kabupaten: 'Kab. Lembah Hijau', kk: 165, jtm: 4.4, jtr: 3.0, gardu: 1, status: 'Konstruksi', progress: 83, unit: UNITS[3] },
-      { nama: 'Desa Karang Indah', kecamatan: 'Tanjung Selatan', kabupaten: 'Kab. Tanjung Baru', kk: 119, jtm: 3.9, jtr: 2.2, gardu: 1, status: 'Konstruksi', progress: 35, unit: UNITS[2] },
-      { nama: 'Desa Pulau Kecil', kecamatan: 'Kep. Selatan', kabupaten: 'Kab. Kepulauan Dua', kk: 74, jtm: 0, jtr: 1.6, gardu: 1, status: 'Survey', progress: 20, unit: UNITS[4] },
-    ],
-  },
+  /* lisdes: data demo dihapus — modul Lisdes memakai sumber live UPPK Maluku (js/lisdes-live.js) */
 
   /* ---------------- PANTAU PADAM ---------------- */
   padam: {

@@ -20,6 +20,7 @@ const LIS_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const LIS = Object.assign({ enabled: false, projectId: LIS_DEFAULT_PROJECT, apiKey: '' }, (() => { try { return JSON.parse(localStorage.getItem(LIS_KEY)) || {}; } catch (e) { return {}; } })(), {
   data: null, material: null, lastSync: null, error: null, mode: null, loading: false, unsub: [], timer: null,
 });
+LIS.enabled = true; // tidak ada lagi mode demo: Lisdes selalu memakai sumber live
 function lisSave() { try { localStorage.setItem(LIS_KEY, JSON.stringify({ enabled: LIS.enabled, projectId: LIS.projectId, apiKey: LIS.apiKey })); } catch (e) { /* ignore */ } }
 const lisConfigured = () => !!(LIS.projectId && LIS.apiKey);
 const lisReady = () => LIS.enabled && lisConfigured();
