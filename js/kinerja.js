@@ -50,7 +50,9 @@ const kinHasVal = v => v !== null && v !== undefined && v !== '' && !Number.isNa
 const kinSubs = (u, m) => u.kpi.filter(k => !k.isGroup && kinHasVal(k.pencapaian[m]));
 /* KPI utama: nomor tanpa akhiran huruf (1, 2 non-kelompok; 3..13 kelompok) */
 const kinMains = u => u.kpi.filter(k => /^\d+$/.test(k.no));
-const kinChildren = (u, g) => u.kpi.filter(k => k.no !== g.no && k.no.startsWith(g.no) && !/^\d/.test(k.no.slice(g.no.length)));
+const kinChildren = (u, g) => u.kpi.some(k => k.parent !== undefined)
+  ? u.kpi.filter(k => k.parent === g.no)
+  : u.kpi.filter(k => k.no !== g.no && k.no.startsWith(g.no) && !/^\d/.test(k.no.slice(g.no.length)));
 function kinStatus(p) {
   if (!kinHasVal(p)) return { label: 'Belum ada data', color: C.muted, cls: 'bg-blue', zone: 'none' };
   if (p >= 100) return { label: 'Tercapai', color: C.green, cls: 'bg-green', zone: 'green' };
@@ -88,6 +90,7 @@ const kinRound = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 /* Arah indikator: 'max' (realisasi lebih besar lebih baik) / 'min' (lebih kecil lebih baik), ditebak dari riwayat */
 function kinPolarity(k) {
   if (k.polarity === 'max' || k.polarity === 'min') return k.polarity;
+  if (k.polarity === 'range') return 'max'; // rentang: dihitung terhadap batas bawah
   let vmax = 0, vmin = 0;
   k.target.forEach((t, i) => {
     const r = kinRange(t), x = k.realisasi[i], p = k.pencapaian[i];
@@ -161,6 +164,12 @@ function kinApplyEdits(unitKey, m, rows) {
   });
   kinRecalcUnit(u, [m]);
   kinSaveData(`${u.label} · ${KIN.data.months[m]}`);
+}
+/* Ganti seluruh data dengan hasil baca Excel (semua bulan & unit) */
+function kinReplaceData(data, note) {
+  KIN.data = data; KIN.month = null; kinSaveUi();
+  if (!kinUnits().some(u => u.key === KIN.unit)) KIN.unit = kinUnits()[0].key;
+  kinSaveData(note || 'Unggah Excel');
 }
 /* Berkas js/kinerja-data.js baru (agar editan permanen di repo / semua perangkat) */
 function kinExportJs() {

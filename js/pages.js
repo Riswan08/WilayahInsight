@@ -822,6 +822,40 @@ function kinOpenEditor(unitKey, m) {
     });
   });
 }
+/* ---------- Unggah Excel laporan kinerja ---------- */
+function kinPickExcel() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  inp.addEventListener('change', () => { const f = inp.files[0]; if (f) kinOpenExcelPreview(f); });
+  inp.click();
+}
+async function kinOpenExcelPreview(file) {
+  let parsed;
+  try { parsed = kxParseWorkbook(await file.arrayBuffer(), file.name); }
+  catch (e) { openModal(`<div class="modal-head"><h3>Excel tidak bisa dibaca</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div><p class="c-red" style="white-space:pre-wrap">${esc(e.message)}</p><div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button></div>`); return; }
+  const render = last => {
+    const months = KX_MONTHS.slice(0, last + 1).map(m => m[0].toUpperCase() + m.slice(1));
+    const show = months.slice(-3);
+    const idx = show.map(nm => months.indexOf(nm));
+    return `<div class="table-wrap"><table class="kx-prev"><thead><tr><th>Unit</th><th class="num">Indikator</th>${show.map(nm => `<th class="num">NKO ${esc(nm)}</th>`).join('')}<th>Catatan</th></tr></thead><tbody>${parsed.units.map(u => {
+      const leaf = u.kpi.filter(k => !k.isGroup).length, miss = u.kpi.filter(k => !k.isGroup && typeof k.bobot === 'number' && k.pencapaian[last] === null).length;
+      return `<tr><td><b>${esc(u.label)}</b><span class="sub">sheet "${esc(u.sheet)}"</span></td><td class="num">${u.kpi.length}<span class="sub">${leaf} sub</span></td>${idx.map(i => `<td class="num"><b>${u.nko[i] == null ? '—' : fmt.dec(u.nko[i], 2)}</b></td>`).join('')}<td class="small ${miss ? 'c-amber' : 'muted'}">${miss ? `${miss} indikator tanpa pencapaian di ${esc(months[last])}` : 'lengkap'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  };
+  let last = parsed.lastMonth;
+  openModal(`<div class="modal-head"><div><h3>Pratinjau Unggahan Excel</h3><div class="sub">${esc(file.name)} · ${parsed.sheets} sheet · ${parsed.units.length} unit terbaca · tahun ${parsed.year}</div></div><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
+    <div class="kin-ed-tools"><label for="kxLast" class="small" style="font-weight:600">Data sampai dengan bulan</label>${selectHtml('kxLast', KX_MONTHS.map((m, i) => ({ v: String(i), label: m[0].toUpperCase() + m.slice(1) + ' ' + parsed.year })), String(last), 'select sm')}<span class="muted small">terdeteksi otomatis dari isi berkas${/s\.?\s*d/i.test(file.name) ? ' & nama file' : ''}; bulan sesudahnya diabaikan.</span></div>
+    <div id="kxPrev">${render(last)}</div>
+    ${parsed.warn.length ? `<details class="kx-warn"><summary>${parsed.warn.length} catatan pembacaan</summary><ul>${parsed.warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+    <p class="muted small" style="margin-top:12px">Menerapkan unggahan akan <b>mengganti seluruh data Kinerja</b> (semua bulan dan unit) dengan isi berkas ini. Nilai dibaca dari blok NILAI 110; NKO = jumlah nilai indikator utama. Data lama bisa dipulihkan lewat Kelola Data.</p>
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" id="kxApply">${icon('check')} Terapkan ke Kinerja</button></div>`, root => {
+    root.querySelector('.modal').classList.add('wide');
+    root.querySelector('#kxLast').addEventListener('change', e => { last = Number(e.target.value); root.querySelector('#kxPrev').innerHTML = render(last); });
+    root.querySelector('#kxApply').addEventListener('click', () => {
+      const data = kxToKinData(parsed, last);
+      kinReplaceData(data, `Unggah ${file.name} (s.d. ${data.months[data.months.length - 1]})`);
+      closeModal(); toast(`Data kinerja diperbarui dari Excel: ${data.units.length} unit, s.d. ${data.months[data.months.length - 1]} ${data.year}.`);
+    });
+  });
+}
 function kinOpenManage() {
   const D = KIN.data;
   openModal(`<div class="modal-head"><h3>Kelola Data Kinerja</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
@@ -829,6 +863,7 @@ function kinOpenManage() {
     <div class="kv"><span>Unit</span><b>${kinUnits().map(x => esc(x.label)).join(', ')}</b></div>
     <div class="kv"><span>Status</span><b>${esc(kinSourceLabel())}${D.lastNote ? ` · ${esc(D.lastNote)}` : ''}</b></div>
     <div class="kin-manage">
+      <button class="btn btn-primary" type="button" id="kmUpload">${icon('arrowUp')} Unggah Excel laporan kinerja</button>
       <button class="btn btn-outline" type="button" id="kmAdd">${icon('plus')} Tambah bulan berikutnya</button>
       <button class="btn btn-outline" type="button" id="kmDel">${icon('minus')} Hapus bulan terakhir (${esc(D.months[D.months.length - 1])})</button>
       <button class="btn btn-outline" type="button" id="kmExport">${icon('download')} Unduh js/kinerja-data.js</button>
@@ -837,6 +872,7 @@ function kinOpenManage() {
     </div>
     <p class="muted small">Berkas unduhan berisi seluruh data (semua bulan & unit). Ganti <code>js/kinerja-data.js</code> di repo dengan berkas itu, lalu push, agar pembaruan tampil di semua perangkat pengguna.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button></div>`, root => {
+    root.querySelector('#kmUpload').addEventListener('click', () => { closeModal(); kinPickExcel(); });
     root.querySelector('#kmAdd').addEventListener('click', () => { const r = kinAddMonth(); toast(r.ok ? `Bulan ${r.month} ditambahkan.` : r.error, !r.ok); if (r.ok) { KIN.month = r.index; kinSaveUi(); closeModal(); kinOpenEditor(KIN.unit, r.index); } });
     root.querySelector('#kmDel').addEventListener('click', () => { if (!confirm(`Hapus bulan ${D.months[D.months.length - 1]} beserta datanya untuk semua unit?`)) return; const r = kinRemoveLastMonth(); toast(r.ok ? `Bulan ${r.month} dihapus.` : r.error, !r.ok); closeModal(); });
     root.querySelector('#kmExport').addEventListener('click', () => { const blob = new Blob([kinExportJs()], { type: 'text/javascript' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kinerja-data.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Berkas kinerja-data.js diunduh.'); });
@@ -861,7 +897,7 @@ function pageKinerja(root) {
   root.innerHTML = `
     ${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) ${esc(u.label)} s.d. ${esc(kinMonthName(m))} ${D.year} · ${S.total} sub-indikator terukur.`,
       selectHtml('kinUnit', unitOpts, u.key, 'select') + selectHtml('kinBulan', monthOpts, String(m), 'select') +
-      (AUTH.can('data.edit') ? `<button class="btn btn-outline" type="button" data-kin="edit" title="Perbarui target & realisasi bulan ini">${icon('edit')} Edit Data</button><button class="btn btn-outline" type="button" data-kin="manage" title="Tambah bulan, unduh/impor berkas data, pulihkan">${icon('layers')} Kelola Data</button>` : ''))}
+      (AUTH.can('data.edit') ? `<button class="btn btn-outline" type="button" data-kin="upload" title="Unggah Laporan Pencapaian Kinerja (.xlsx) untuk memperbarui semua data">${icon('arrowUp')} Unggah Excel</button><button class="btn btn-outline" type="button" data-kin="edit" title="Perbarui target & realisasi bulan ini">${icon('edit')} Edit Data</button><button class="btn btn-outline" type="button" data-kin="manage" title="Tambah bulan, unduh/impor berkas data, pulihkan">${icon('layers')} Kelola Data</button>` : ''))}
     <div class="live-bar">
       <span class="live"><i></i><span id="kinSourceLabel">${esc(kinSourceLabel())}</span></span>
       <span class="muted small">Data lengkap tersimpan di aplikasi ini (${months.length} bulan, ${kinUnits().length} unit) · data awal dari <a href="${KIN_SOURCE_URL}" target="_blank" rel="noopener">Dashboard Kinerja UP3 &amp; ULP Masohi 2026</a>${KIN.data.lastNote ? ` · terakhir: ${esc(KIN.data.lastNote)}` : ''}.</span>
@@ -957,7 +993,7 @@ function pageKinerja(root) {
   /* ---- kontrol ---- */
   $('#kinUnit').addEventListener('change', e => { KIN.unit = e.target.value; kinSaveUi(); navigate({ soft: true }); });
   $('#kinBulan').addEventListener('change', e => { KIN.month = Number(e.target.value); kinSaveUi(); navigate({ soft: true }); });
-  root.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { if (b.dataset.kin === 'edit') kinOpenEditor(u.key, m); else kinOpenManage(); }));
+  root.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { if (b.dataset.kin === 'edit') kinOpenEditor(u.key, m); else if (b.dataset.kin === 'upload') kinPickExcel(); else kinOpenManage(); }));
   const off = kinerjaListener();
   return { teardown: off, export: () => ({ name: `Kinerja-${u.label.replace(/\s+/g, '-')}-${kinMonthName(m)}`, headers: ['No', 'Indikator', 'Satuan', 'Bobot', 'Target', 'Realisasi', 'Pencapaian %', 'Nilai'],
     rows: u.kpi.map(k => [k.no, k.name, k.satuan, k.bobot ?? '', k.target[m] ?? '', k.realisasi[m] ?? '', k.pencapaian[m] ?? '', k.nilai100[m] ?? '']) }) };
