@@ -4,12 +4,12 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 
 | Modul | Rute | Isi |
 |---|---|---|
-| Dashboard | `#/dashboard` | Ringkasan semua modul, tren anggaran vs gangguan, status material, padam aktif, progres Lisdes |
+| Dashboard | `#/dashboard` | Ringkasan semua modul: Anggaran Investasi per fungsi, material MDU Lisdes, padam berlangsung (live), progres Lisdes (live), insight Kinerja |
 | Anggaran | `#/anggaran` | **Ringkasan** (KPI AI, per fungsi, komposisi AI vs AO, tabel PRK; semua dari LKAI riil, tanpa simulasi), **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan tersimpan lokal), **Anggaran Operasi** (kosong sampai laporan AO diunggah) |
 | Lisdes | `#/lisdes` | Progres Lisdes 2026 live dari UPPK Maluku: status lokasi, progres per UP3, realisasi fisik, MDU, daftar lokasi (tanpa data demo) |
-| Pantau Padam | `#/padam` | Padam aktif real-time, gangguan per jam, penyebab, daftar gangguan + form lapor & ubah status |
+| Pantau Padam | `#/padam` | Selalu live dari Pantau Padam UP3 Masohi (masuk dengan akun sistem itu); tanpa data demo |
 | Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
-| Material MDU | `#/material` | Stok vs minimum per gudang, pergerakan 12 bulan, status stok, transaksi masuk/keluar |
+| Material MDU | `#/material` | Material MDU program Lisdes 2026 live (UPPK Maluku): diambil vendor, status KR, gudang, rincian per lokasi; tanpa data demo |
 
 ## Halaman publik: landing & login
 
@@ -110,7 +110,7 @@ dan `sharedMaterialData/current` untuk MDU) dengan akses baca publik.
 - `js/app.js` — router, state (localStorage), komponen, helper chart, form
 - `js/pages.js` — render tiap halaman modul
 
-Data gangguan dan transaksi material yang ditambahkan tersimpan di `localStorage` browser; gunakan **Pengaturan → Reset Data Demo** untuk kembali ke data awal.
+Tidak ada lagi data demo. Perubahan lokal (rincian Anggaran Investasi, data Kinerja) tersimpan di `localStorage` browser; **Pengaturan → Reset Perubahan Lokal** mengembalikan rincian AI ke data asli. Notifikasi dibentuk dari data riil: padam > 2 jam (live), KPI Kinerja di bawah target, dan sumber yang belum tersambung.
 
 ## Data Kinerja (NKO UP3 & ULP Masohi 2026)
 

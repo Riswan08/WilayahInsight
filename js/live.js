@@ -23,6 +23,7 @@ const LIVE = Object.assign({
   // runtime (tidak disimpan)
   list: [], range: [], master: null, lastSync: null, error: null, loading: false, sig: '',
 });
+LIVE.enabled = true; // tidak ada lagi mode demo: Pantau Padam selalu memakai sumber live
 function liveSave() { try { localStorage.setItem(LIVE_KEY, JSON.stringify({ enabled: LIVE.enabled, token: LIVE.token, user: LIVE.user, base: LIVE.base, tanggal: LIVE.tanggal, dari: LIVE.dari })); } catch (e) { /* ignore */ } }
 
 const isoDate = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };

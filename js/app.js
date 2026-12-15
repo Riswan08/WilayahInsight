@@ -76,36 +76,12 @@ const ICON_PATHS = {
 };
 const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 
-/* ---------- Persisted state (demo) ---------- */
-const STORE_KEY = 'wilayah-insight-v1';
-function buildInitialState() {
-  const now = Date.now();
-  return {
-    padam: DATA.padam.list.map(o => ({ ...o, mulai: now - o.mulaiMenit * 60000, selesai: o.selesaiMenit ? now - o.selesaiMenit * 60000 : null })),
-    material: DATA.material.items.map(i => ({ ...i })),
-    riwayat: DATA.material.riwayat.map(r => ({ ...r })),
-    seq: 38,
-  };
-}
-function loadState() {
-  try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.padam && s.material) return s; } catch (e) { /* ignore */ }
-  return buildInitialState();
-}
-function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
-let state = loadState();
-
+/* ---------- Sumber data (tanpa demo) ---------- */
+const LEGACY_STORE_KEY = 'wilayah-insight-v1'; // sisa data demo versi lama; dibersihkan saat boot
+try { localStorage.removeItem(LEGACY_STORE_KEY); } catch (e) { /* ignore */ }
 const isLive = () => typeof LIVE !== 'undefined' && LIVE.enabled;
-const activeOutages = () => isLive() ? (typeof liveActive === 'function' ? liveActive() : []) : state.padam.filter(o => o.status !== 'Pulih');
+const activeOutages = () => (typeof liveActive === 'function' ? liveActive() : []);
 const outageDuration = o => ((o.selesai || Date.now()) - o.mulai) / 60000;
-function materialStatus(item) {
-  const r = item.stok / item.min;
-  return r < 0.65 ? 'Kritis' : r < 1 ? 'Menipis' : 'Aman';
-}
-function materialSummary() {
-  const s = { Aman: 0, Menipis: 0, Kritis: 0, nilai: 0 };
-  state.material.forEach(i => { s[materialStatus(i)]++; s.nilai += i.stok * i.harga; });
-  return s;
-}
 
 /* ---------- Chart helpers ---------- */
 Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
@@ -218,81 +194,29 @@ const kpiStatus = k => { const ach = k.lowerBetter ? k.target / k.realisasi * 10
 
 /* ---------- Lapor padam & transaksi material (forms) ---------- */
 function openLaporPadam() {
-  if (isLive()) {
     openModal(`<div class="modal-head"><h3>Lapor Gangguan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
       <p class="small" style="color:var(--text-2)">Mode <b>Live</b> aktif: data Pantau Padam dibaca langsung dari sistem <b>UP3 Masohi</b>. Pelaporan dan penutupan gangguan dilakukan di aplikasi sumber agar data tetap satu pintu.</p>
       <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button><a class="btn btn-primary" href="${LIVE_APP_URL}" target="_blank" rel="noopener">${icon('zap')} Buka Pantau Padam UP3 Masohi</a></div>`);
-    return;
-  }
-  const opt = (arr) => arr.map(u => `<option>${esc(u)}</option>`).join('');
-  openModal(`
-    <div class="modal-head"><h3>Lapor Gangguan / Padam</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
-    <form class="form" id="formPadam" novalidate>
-      <div class="form-row">
-        <div class="field"><label for="fPenyulang">Penyulang</label><input id="fPenyulang" name="penyulang" placeholder="cth. PY. Mangga 04" required><div class="error">Nama penyulang wajib diisi.</div></div>
-        <div class="field"><label for="fUnit">Unit (UP3)</label><select id="fUnit" name="unit">${opt(UNITS)}</select></div>
-      </div>
-      <div class="form-row">
-        <div class="field"><label for="fPenyebab">Penyebab (dugaan)</label><select id="fPenyebab" name="penyebab">${opt(DATA.padam.penyebab.map(p => p.nama))}</select></div>
-        <div class="field"><label for="fPlg">Pelanggan terdampak</label><input id="fPlg" name="pelanggan" type="number" min="1" placeholder="cth. 1200" required><div class="error">Isi perkiraan jumlah pelanggan (≥ 1).</div></div>
-      </div>
-      <div class="field"><label for="fLokasi">Lokasi / titik gangguan</label><input id="fLokasi" name="lokasi" placeholder="cth. Gardu MG-17, Jl. Raya Timur" required><div class="error">Lokasi wajib diisi.</div></div>
-      <div class="field"><label for="fPetugas">Regu yang ditugaskan</label><input id="fPetugas" name="petugas" placeholder="cth. Regu Yantek A-2" value="Regu Yantek A-1"><div class="hint">Status awal: Investigasi. Waktu mulai dicatat saat laporan disimpan.</div></div>
-      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('zap')} Simpan Laporan</button></div>
-    </form>`, root => {
-    root.querySelector('#formPadam').addEventListener('submit', e => {
-      e.preventDefault();
-      const f = e.target; let ok = true;
-      ['penyulang', 'lokasi'].forEach(n => { const w = f[n].closest('.field'); const bad = !f[n].value.trim(); w.classList.toggle('invalid', bad); ok = ok && !bad; });
-      const plg = Number(f.pelanggan.value); const wp = f.pelanggan.closest('.field'); wp.classList.toggle('invalid', !(plg >= 1)); ok = ok && plg >= 1;
-      if (!ok) return;
-      state.seq++;
-      state.padam.unshift({ id: `GG-2612-0${state.seq}`, penyulang: f.penyulang.value.trim(), unit: f.unit.value, penyebab: f.penyebab.value, mulai: Date.now(), selesai: null, pelanggan: plg, status: 'Investigasi', petugas: f.petugas.value.trim() || '-', lokasi: f.lokasi.value.trim() });
-      saveState(); closeModal(); toast('Laporan gangguan tersimpan. Regu segera ditugaskan.');
-      renderNav(); if (location.hash === '#/padam') navigate(); else location.hash = '#/padam';
-    });
-  });
 }
-function setOutageStatus(id, status) {
-  const o = state.padam.find(x => x.id === id); if (!o) return;
-  o.status = status; if (status === 'Pulih') o.selesai = Date.now();
-  saveState(); renderNav(); navigate();
-  toast(status === 'Pulih' ? `${o.penyulang} dinyatakan pulih.` : `${o.penyulang}: regu dalam penanganan.`);
+function notifItems() {
+  const items = [];
+  try {
+    if (typeof LIVE !== 'undefined' && LIVE.token) {
+      liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
+    } else if (typeof LIVE !== 'undefined') items.push({ ic: 'zap', c: 'bg-orange', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
+    if (typeof LIS !== 'undefined' && !lisConfigured()) items.push({ ic: 'home', c: 'bg-green', t: 'Lisdes & Material MDU belum tersambung', s: 'Isi Project ID dan Web API Key sumber UPPK Maluku', h: '#/lisdes' });
+    if (typeof kinUnit === 'function') {
+      const u = kinUnit('up3'); const m = u.nko.length - 1;
+      u.kpi.filter(k => !k.isGroup && k.pencapaian[m] != null && k.pencapaian[m] < 100).sort((a, b) => a.pencapaian[m] - b.pencapaian[m]).slice(0, 3)
+        .forEach(k => items.push({ ic: 'activity', c: 'bg-amber', t: `${k.name} di bawah target`, s: `Pencapaian ${fmt.dec(k.pencapaian[m])}% · ${kinMonthName(m)} · UP3 Masohi`, h: '#/kinerja' }));
+    }
+  } catch (e) { /* abaikan: sumber belum siap */ }
+  return items;
 }
-function openTransaksiMaterial(kode) {
-  const items = state.material;
-  openModal(`
-    <div class="modal-head"><h3>Transaksi Material</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
-    <form class="form" id="formTx" novalidate>
-      <div class="field"><label for="tItem">Material</label><select id="tItem" name="kode">${items.map(i => `<option value="${esc(i.kode)}"${i.kode === kode ? ' selected' : ''}>${esc(i.kode)} — ${esc(i.nama)} (${esc(i.gudang)})</option>`).join('')}</select></div>
-      <div class="form-row">
-        <div class="field"><label>Jenis transaksi</label><div class="seg" id="tJenis"><button type="button" class="active" data-v="Masuk">Masuk</button><button type="button" data-v="Keluar">Keluar</button></div></div>
-        <div class="field"><label for="tQty">Jumlah</label><input id="tQty" name="qty" type="number" min="1" placeholder="0" required><div class="error" id="tQtyErr">Jumlah harus ≥ 1.</div></div>
-      </div>
-      <div class="field"><label for="tRef">Referensi (PO / WO / Program)</label><input id="tRef" name="ref" placeholder="cth. WO-26-4480 PY. Durian 07" required><div class="error">Referensi wajib diisi.</div></div>
-      <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="submit">${icon('check')} Simpan</button></div>
-    </form>`, root => {
-    let jenis = 'Masuk';
-    root.querySelector('#tJenis').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; jenis = b.dataset.v; $$('#tJenis button', root).forEach(x => x.classList.toggle('active', x === b)); });
-    root.querySelector('#formTx').addEventListener('submit', e => {
-      e.preventDefault(); const f = e.target; const item = items.find(i => i.kode === f.kode.value); const qty = Number(f.qty.value);
-      const wq = f.qty.closest('.field'), wr = f.ref.closest('.field'); let ok = true;
-      if (!(qty >= 1)) { wq.classList.add('invalid'); $('#tQtyErr', root).textContent = 'Jumlah harus ≥ 1.'; ok = false; }
-      else if (jenis === 'Keluar' && qty > item.stok) { wq.classList.add('invalid'); $('#tQtyErr', root).textContent = `Stok hanya ${fmt.num(item.stok)} ${item.satuan}.`; ok = false; } else wq.classList.remove('invalid');
-      wr.classList.toggle('invalid', !f.ref.value.trim()); ok = ok && !!f.ref.value.trim();
-      if (!ok) return;
-      item.stok += jenis === 'Masuk' ? qty : -qty;
-      state.riwayat.unshift({ tgl: fmt.date(TODAY), kode: item.kode, nama: item.nama, jenis, qty, gudang: item.gudang, ref: f.ref.value.trim() });
-      saveState(); closeModal(); toast(`Stok ${item.nama} diperbarui (${jenis} ${fmt.num(qty)} ${item.satuan}).`); navigate();
-    });
-  });
-}
+function updateNotifBadge() { const d = $('#notifDot'); if (!d) return; const n = notifItems().length; d.textContent = n; d.hidden = !n; $('#notifBtn').setAttribute('aria-label', n ? `Notifikasi, ${n} perlu perhatian` : 'Notifikasi'); }
 function openNotif() {
-  const items = [
-    { ic: 'alert', c: 'bg-red', t: 'Stok Lightning Arrester 20 kV kritis', s: 'Gudang Pesisir · 68 dari minimum 120 set', h: '#/material' },
-    { ic: 'zapOff', c: 'bg-orange', t: 'PY. Anggrek 09 padam > 3 jam', s: 'UP3 Kota Selatan · 700 pelanggan terdampak', h: '#/padam' },
-    { ic: 'wallet', c: 'bg-amber', t: 'SKKI-26-015 Digitalisasi Gardu terlambat', s: 'Realisasi 39% dari pagu, target 65%', h: '#/anggaran' },
-  ];
+  const items = notifItems();
+  if (!items.length) { openModal(`<div class="modal-head"><h3>Notifikasi</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div><div class="empty">Tidak ada notifikasi. Semua indikator dalam batas normal.</div>`); return; }
   openModal(`<div class="modal-head"><h3>Notifikasi</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
     <div class="ranked">${items.map(i => `<a class="ranked-item" href="${i.h}" data-close><span class="ranked-thumb ${i.c}">${icon(i.ic)}</span><span class="ranked-text"><b>${i.t}</b><span>${i.s}</span></span>${icon('arrowRight', 'chev')}</a>`).join('')}</div>`);
 }
@@ -301,14 +225,14 @@ function openSettings() {
     <div class="kv"><span>Akun</span><b>${(() => { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; const r = s ? AUTH.roleOf(s.role) : null; return s ? `${esc(s.name)} · ${esc(r ? r.label : s.role)}` : 'Belum masuk'; })()}</b></div>
     <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
-    <div class="kv"><span>Sumber Pantau Padam</span><b>${isLive() ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Simulasi (demo)'}</b></div>
+    <div class="kv"><span>Sumber Pantau Padam</span><b>${LIVE.token ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Belum masuk (UP3 Masohi)'}</b></div>
     <div class="kv"><span>Endpoint</span><b class="small">${isLive() ? esc(LIVE.base) : '—'}</b></div>
     <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && lisConfigured() ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Belum terhubung (UPPK Maluku)'}</b></div>
     <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · tersimpan di aplikasi' : '—'}</b></div>
     <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
-    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Data Demo</button></div>`, root => {
+    <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Perubahan Lokal</button></div>`, root => {
     root.querySelector('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wilayah-session-v1'); });
-    root.querySelector('#btnReset').addEventListener('click', () => { localStorage.removeItem(STORE_KEY); localStorage.removeItem('wilayah-ai-edit-v1'); if (typeof AI_EDIT !== 'undefined') AI_EDIT = { edits: {}, deleted: [] }; state = buildInitialState(); closeModal(); renderNav(); navigate(); toast('Data demo direset.'); });
+    root.querySelector('#btnReset').addEventListener('click', () => { localStorage.removeItem(LEGACY_STORE_KEY); localStorage.removeItem('wilayah-ai-edit-v1'); if (typeof AI_EDIT !== 'undefined') AI_EDIT = { edits: {}, deleted: [] }; closeModal(); renderNav(); navigate(); toast('Perubahan lokal rincian Anggaran Investasi direset.'); });
     const lo = root.querySelector('#btnLiveLogout'); if (lo) lo.addEventListener('click', () => { liveLogout(); closeModal(); renderNav(); navigate(); toast('Sesi live ditutup.'); });
   });
 }
@@ -359,6 +283,7 @@ const navOpen = {}; // status buka/tutup grup menu bertingkat (undefined = ikuti
 function routeKey() { return (location.hash.replace('#/', '') || 'dashboard').split('?')[0]; }
 function routeQuery() { return new URLSearchParams((location.hash.split('?')[1] || '')); }
 function renderNav() {
+  if (typeof updateNotifBadge === 'function') try { updateNotifBadge(); } catch (e) { /* ignore */ }
   const cur = routeKey();
   $('#nav').innerHTML = Object.entries(ROUTES).filter(([, r]) => !(r.hidden && r.hidden())).map(([k, r]) => {
     const n = r.count ? r.count() : 0;
@@ -405,9 +330,6 @@ document.addEventListener('click', e => {
     if (act === 'settings') openSettings();
     if (act === 'nav-toggle') { const g = a.closest('.nav-group'); navOpen[a.dataset.k] = !g.classList.contains('open'); g.classList.toggle('open', navOpen[a.dataset.k]); a.setAttribute('aria-expanded', String(navOpen[a.dataset.k])); a.setAttribute('aria-label', (navOpen[a.dataset.k] ? 'Tutup' : 'Buka') + ' submenu ' + ROUTES[a.dataset.k].title); }
     if (act === 'export') { if (!can('export')) { toast('Role Anda tidak boleh mengunduh laporan.', true); return; } if (current && current.export) { const x = current.export(); exportCSV(x.name, x.headers, x.rows); } else toast('Tidak ada tabel untuk diunduh.', true); }
-    if (act === 'tx-material') { if (!can('data.edit')) { toast('Role Anda tidak boleh mencatat transaksi material.', true); return; } openTransaksiMaterial(a.dataset.kode); }
-    if (act === 'outage-status') { if (!can('data.edit')) { toast('Role Anda tidak boleh mengubah status gangguan.', true); return; } setOutageStatus(a.dataset.id, a.dataset.status); }
-    if (act === 'live-source') { liveSetEnabled(a.dataset.v === 'live'); renderNav(); navigate(); if (liveReady()) liveSync(); }
     if (act === 'live-sync') { liveSync().then(() => toast(LIVE.error ? LIVE.error : 'Data live diperbarui.', !!LIVE.error)); }
     if (act === 'live-logout') { liveLogout(); renderNav(); navigate(); toast('Sesi live ditutup.'); }
     if (act === 'lisdes-sync') { lisRefresh().then(() => toast(LIS.error ? LIS.error : 'Data Lisdes diperbarui.', !!LIS.error)); }
