@@ -652,9 +652,20 @@ input[type="date"].select { padding-right: 14px; background-image: none; }
 
 /* ---------- Ringkasan per PRK: kolom SKKI & form unggah SKKI ---------- */
 .sk-cell { white-space: nowrap; }
+.sk-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer; font: inherit; color: var(--text); text-align: left; }
+.sk-btn:hover { border-color: var(--orange); background: var(--orange-soft); }
+.sk-btn.empty { flex-direction: row; align-items: center; gap: 5px; color: var(--muted); border-style: dashed; font-size: 12px; }
+.sk-btn.empty svg { width: 13px; height: 13px; }
+.sk-file { font-size: 12px; font-weight: 600; word-break: break-all; }
+.sk-pdf { width: 100%; height: 58vh; border: 1px solid var(--border); border-radius: 12px; background: #FAF6F1; }
+/* lebar kolom Ringkasan per PRK: No sempit, PRK · Uraian mendapat ruang, angka tidak terpotong */
+.ai-table th.ai-no, .ai-table td:first-child { width: 1%; min-width: 0; white-space: nowrap; padding-right: 4px; }
+.ai-table th.ai-uraian { min-width: 260px; }
+.ai-table td.num, .ai-table th.num { white-space: nowrap; }
+.ai-table tbody tr.ai-row > td:nth-child(2) { min-width: 260px; }
 .sk-no { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; letter-spacing: -.01em; white-space: nowrap; }
-.sk-cell .sub { display: flex; align-items: center; gap: 3px; color: var(--amber); }
-.sk-cell .sub svg { width: 11px; height: 11px; }
+.sk-btn .sub { display: flex; align-items: center; gap: 3px; color: var(--amber); font-size: 11px; }
+.sk-btn .sub svg { width: 11px; height: 11px; }
 .sk-form { margin-top: 4px; }
 .sk-form .field { margin-bottom: 10px; }
 .sk-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
