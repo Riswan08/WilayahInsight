@@ -119,9 +119,19 @@ const AI_EDIT_KEY = 'wilayah-ai-edit-v1';
 let AI_EDIT = (() => { try { const x = JSON.parse(localStorage.getItem(AI_EDIT_KEY)); return x && x.edits ? x : { edits: {}, deleted: [] }; } catch (e) { return { edits: {}, deleted: [] }; } })();
 function aiEditSave() { try { localStorage.setItem(AI_EDIT_KEY, JSON.stringify(AI_EDIT)); } catch (e) { /* ignore */ } }
 const aiEditCount = () => Object.keys(AI_EDIT.edits).length + AI_EDIT.deleted.length;
-function aiKontrakAll() { return AI_LKAI.kontrak.filter(k => !AI_EDIT.deleted.includes(k.id)).map(k => AI_EDIT.edits[k.id] ? { ...k, ...AI_EDIT.edits[k.id], edited: true } : k); }
+const aiLocalCount = () => aiEditCount() + (typeof AI_IMPORT !== 'undefined' && AI_IMPORT ? 1 : 0);
+/* Ringkasan per PRK: Nilai AI, Terbayar, Lanjutan 2027 dari master; Terkontrak = Σ nilai kontrak, Nilai AKI = Σ terbayar kontrak, sisa dihitung */
+function aiPrkAll() {
+  const K = aiKontrakAll(), sum = {};
+  K.forEach(k => { const t = sum[k.prk] || (sum[k.prk] = { nilai: 0, aki: 0 }); t.nilai += k.nilai || 0; t.aki += k.aki || 0; });
+  const base = aiBase().prk;
+  const rows = base.map(p => { const t = sum[p.prk] || { nilai: 0, aki: 0 }; return { ...p, terkontrak: t.nilai, sisaAI: (p.nilaiAI || 0) - t.nilai, nilaiAKI: t.aki, sisaAKI: t.aki - (p.terbayar || 0), lanjutan2027: p.lanjutan2027 || 0 }; });
+  Object.keys(sum).filter(c => !base.some(b => b.prk === c)).sort().forEach(c => { const t = sum[c], k = K.find(x => x.prk === c); rows.push({ no: rows.length + 1, status: k.status, prk: c, fungsi: k.fungsi, uraian: '(PRK belum ada di Ringkasan PRK)', nilaiAI: 0, terkontrak: t.nilai, sisaAI: -t.nilai, nilaiAKI: t.aki, terbayar: 0, sisaAKI: t.aki, lanjutan2027: 0, baru: true }); });
+  return rows;
+}
+function aiKontrakAll() { return aiBase().kontrak.filter(k => !AI_EDIT.deleted.includes(k.id)).map(k => AI_EDIT.edits[k.id] ? { ...k, ...AI_EDIT.edits[k.id], edited: true } : k); }
 function aiOpenEdit(k) {
-  const rencList = [...new Set(AI_LKAI.kontrak.map(x => x.rencBayar).filter(Boolean))].sort();
+  const rencList = [...new Set(aiBase().kontrak.map(x => x.rencBayar).filter(Boolean))].sort();
   openModal(`
     <div class="modal-head"><h3>Edit Pekerjaan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
     <form class="form" id="formAi" novalidate>
@@ -161,9 +171,9 @@ function aiConfirmDelete(k) {
 function aiRestoreAll() {
   openModal(`
     <div class="modal-head"><h3>Pulihkan Data Asli?</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
-    <p class="small muted" style="margin:0">${aiEditCount()} perubahan (edit/hapus) di browser ini akan dibuang dan daftar kembali ke isi LKAI asli.</p>
+    <p class="small muted" style="margin:0">${AI_IMPORT ? `Data impor <b>${esc(AI_IMPORT.file)}</b> dan ` : ''}${aiEditCount()} perubahan (edit/hapus) di browser ini akan dibuang dan daftar kembali ke isi LKAI asli.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" id="aiRestoreYes">${icon('undo')} Pulihkan</button></div>`, root => {
-    root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
+    root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); aiClearImport(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
   });
 }
 const aiActBtns = k => !AUTH.can('data.edit') ? '<span class="muted small">—</span>' : `<span class="act-btns"><button class="act-btn" type="button" data-ai-edit="${k.id}" title="Edit pekerjaan" aria-label="Edit ${esc(k.uraian)}">${icon('edit')}</button><button class="act-btn danger" type="button" data-ai-del="${k.id}" title="Hapus pekerjaan" aria-label="Hapus ${esc(k.uraian)}">${icon('trash')}</button></span>`;
@@ -172,7 +182,7 @@ const angViewSelect = () => selectHtml('angView', [{ v: 'ringkasan', label: 'Rin
 const aiPct = (a, b) => b ? a / b * 100 : 0;
 const AI_FCOL = { 'Pemasaran': C.orange, 'Keandalan': C.blue, 'Peningkatan Keandalan Jaringan': C.purple, 'Efisiensi': C.green };
 function aiTotals() { // ringkasan LKAI (data riil) untuk dashboard & ringkasan anggaran
-  const P = AI_LKAI.prk, K = aiKontrakAll();
+  const P = aiPrkAll(), K = aiKontrakAll();
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'sisaAI', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
   const agg = {}; P.forEach(r => { const f = agg[r.fungsi] || (agg[r.fungsi] = { nilaiAI: 0, terkontrak: 0, terbayar: 0, n: 0 }); f.nilaiAI += r.nilaiAI; f.terkontrak += r.terkontrak; f.terbayar += r.terbayar; f.n++; });
   const fungsi = Object.entries(agg).sort((a, b) => b[1].nilaiAI - a[1].nilaiAI).map(([nama, v]) => ({ nama, ...v }));
@@ -182,7 +192,7 @@ const aiProgColor = p => p == null ? C.muted : p >= 100 ? C.green : p >= 50 ? C.
 let aiOpen = {}; // PRK yang dibuka rinciannya
 let aiQ = '', aiFungsi = 'all', aiProg = 'all', aiStatus = 'all';
 function pageAnggaranAI(root) {
-  const D = AI_LKAI, P = D.prk, K = aiKontrakAll();
+  const D = aiBase(), P = aiPrkAll(), K = aiKontrakAll();
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'sisaAI', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + r[k]; }); return t; }, {});
   const byPrk = {}; K.forEach(k => (byPrk[k.prk] = byPrk[k.prk] || []).push(k));
   const kerja = K.filter(k => !k.pajak);
@@ -200,7 +210,7 @@ function pageAnggaranAI(root) {
   const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
 
   root.innerHTML = `
-    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak.`, angViewSelect())}
+    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak.`, angViewSelect() + `<button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
     <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}
@@ -235,7 +245,7 @@ function pageAnggaranAI(root) {
         <tfoot><tr><td></td><td><b>TOTAL</b></td><td class="num"><b>${rpFull(T.nilaiAI)}</b></td><td class="num"><b>${rpFull(T.terkontrak)}</b><div class="small muted">${fmt.pct(aiPct(T.terkontrak, T.nilaiAI), 2)}</div></td><td class="num"><b>${rpFull(T.nilaiAKI)}</b></td><td class="num"><b>${rpFull(T.terbayar)}</b></td><td class="num"><b>${rpFull(T.sisaAKI)}</b></td><td class="num"><b>${rpFull(T.lanjutan2027)}</b></td><td>${progressRow(aiPct(T.terbayar, T.nilaiAKI), C.green)}</td></tr></tfoot></table></div>
     </section>
     <section class="card">
-      ${cardHead('Rincian Pekerjaan (Kontrak)', `<span id="aiCount">${kerja.length}</span> pekerjaan${aiEditCount() ? ` · <span class="c-amber">${aiEditCount()} perubahan tersimpan di browser</span>` : ''}`, `<div class="table-tools">${aiEditCount() ? `<button class="btn btn-ghost btn-xs" type="button" id="aiRestore">${icon('undo')} Pulihkan data asli</button>` : ''}<input class="input" data-table-search placeholder="Cari pekerjaan / kontrak / pelaksana…" aria-label="Cari pekerjaan" value="${esc(aiQ)}">${selectHtml('aiFungsi', fungsiOpts, aiFungsi)}${selectHtml('aiProg', progOpts, aiProg)}</div>`)}
+      ${cardHead('Rincian Pekerjaan (Kontrak)', `<span id="aiCount">${kerja.length}</span> pekerjaan${AI_IMPORT ? ` · <span class="c-amber">data impor ${esc(AI_IMPORT.file)}</span>` : ''}${aiEditCount() ? ` · <span class="c-amber">${aiEditCount()} perubahan tersimpan di browser</span>` : ''}`, `<div class="table-tools">${aiLocalCount() ? `<button class="btn btn-ghost btn-xs" type="button" id="aiRestore">${icon('undo')} Pulihkan data asli</button>` : ''}<input class="input" data-table-search placeholder="Cari pekerjaan / kontrak / pelaksana…" aria-label="Cari pekerjaan" value="${esc(aiQ)}">${selectHtml('aiFungsi', fungsiOpts, aiFungsi)}${selectHtml('aiProg', progOpts, aiProg)}</div>`)}
       <div class="table-wrap"><table><thead><tr><th>Uraian Pekerjaan</th><th>PRK</th><th>Pelaksana</th><th class="num">Nilai Kontrak</th><th class="num">AKI</th><th>Kontrak</th><th style="min-width:140px">Progres</th><th>Rencana Bayar</th><th>Aksi</th></tr></thead><tbody id="aiKontrakBody"></tbody></table></div>
     </section>`;
 
@@ -246,7 +256,7 @@ function pageAnggaranAI(root) {
     $('#aiPrkBody').innerHTML = rows.map(r => { const open = !!aiOpen[r.prk]; const ks = byPrk[r.prk] || []; const pctBayar = aiPct(r.terbayar, r.nilaiAKI); return `
       <tr class="ai-row${open ? ' open' : ''}" data-prk="${esc(r.prk)}" tabindex="0" role="button" aria-expanded="${open}">
         <td class="muted">${r.no}</td>
-        <td><b>${esc(r.uraian)}</b><span class="sub">${esc(r.prk)} · ${esc(r.fungsi)} ${badge(r.status)} <span class="muted">${ks.length} kontrak</span></span></td>
+        <td><b>${esc(r.uraian)}</b><span class="sub">${esc(r.prk)} · ${esc(r.fungsi)} ${badge(r.status)} <span class="muted">${ks.length} kontrak</span>${r.baru ? ' <span class="tag-edit">Nilai AI belum diisi</span>' : ''}</span></td>
         <td class="num">${rpFull(r.nilaiAI)}</td><td class="num">${rpFull(r.terkontrak)}<div class="small ${r.sisaAI ? 'c-amber' : 'muted'}">${fmt.pct(aiPct(r.terkontrak, r.nilaiAI), 2)}${r.sisaAI ? ` · sisa ${fmt.num(r.sisaAI)}` : ''}</div></td>
         <td class="num">${rp(r.nilaiAKI)}</td><td class="num">${rp(r.terbayar)}</td><td class="num ${r.sisaAKI > 1000 ? 'c-red' : ''}">${rp(r.sisaAKI)}</td><td class="num">${rp(r.lanjutan2027)}</td>
         <td>${r.nilaiAKI ? progressRow(pctBayar, pctBayar >= 99.9 ? C.green : pctBayar > 0 ? C.amber : C.red) : '<span class="small muted">belum ada AKI</span>'}</td>
@@ -254,6 +264,8 @@ function pageAnggaranAI(root) {
       ${open ? `<tr class="ai-detail"><td colspan="9"><div class="ai-detail-wrap">${ks.length ? `<table><thead><tr><th>Uraian Pekerjaan</th><th>Pelaksana</th><th class="num">Nilai Kontrak</th><th class="num">AKI</th><th>Tgl Kontrak</th><th style="min-width:150px">Progres</th><th>Rencana Bayar</th><th>Aksi</th></tr></thead><tbody>${ks.map(kontrakRow).join('')}</tbody></table>` : '<div class="empty">Belum ada rincian kontrak untuk PRK ini.</div>'}</div></td></tr>` : ''}`; }).join('');
   };
   drawPrk();
+  const bImp = root.querySelector('[data-action="ai-import"]'); if (bImp) bImp.addEventListener('click', aiOpenImport);
+  root.querySelector('[data-action="ai-export"]').addEventListener('click', () => { try { aiExportXlsx(); toast('Data Anggaran Investasi diunduh (XLSX).'); } catch (e) { toast(e.message, true); } });
   aiBindActions($('#aiPrkBody'), K);
   $('#aiPrkBody').addEventListener('click', e => { if (e.target.closest('[data-ai-edit],[data-ai-del]')) return; const tr = e.target.closest('tr.ai-row'); if (!tr) return; const k = tr.dataset.prk; if (aiOpen[k]) delete aiOpen[k]; else aiOpen[k] = true; drawPrk(); });
   $('#aiPrkBody').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest('tr.ai-row'); if (!tr) return; e.preventDefault(); tr.click(); });
@@ -322,7 +334,7 @@ function pageAnggaranAO(root) {
 function pageAnggaran(root) {
   if (angView === 'ai') return pageAnggaranAI(root);
   if (angView === 'ao') return pageAnggaranAO(root);
-  const D = AI_LKAI, { P, T, fungsi, kerja } = aiTotals();
+  const D = aiBase(), { P, T, fungsi, kerja } = aiTotals();
   const pctBayar = aiPct(T.terbayar, T.nilaiAKI);
   let filtered = P, q = '', fg = 'all';
   root.innerHTML = `
@@ -751,7 +763,7 @@ function kinOpenManage() {
     <div class="kv"><span>Unit</span><b>${kinUnits().map(x => esc(x.label)).join(', ')}</b></div>
     <div class="kv"><span>Status</span><b>${esc(kinSourceLabel())}${D.lastNote ? ` · ${esc(D.lastNote)}` : ''}</b></div>
     <div class="kin-manage">
-      <button class="btn btn-primary" type="button" id="kmUpload">${icon('arrowUp')} Unggah Excel laporan kinerja</button>
+      <button class="btn btn-primary" type="button" id="kmUpload">${icon('arrowUp')} Impor Data (Excel laporan kinerja)</button>
       <button class="btn btn-outline" type="button" id="kmAdd">${icon('plus')} Tambah bulan berikutnya</button>
       <button class="btn btn-outline" type="button" id="kmDel">${icon('minus')} Hapus bulan terakhir (${esc(D.months[D.months.length - 1])})</button>
       <button class="btn btn-outline" type="button" id="kmExport">${icon('download')} Unduh js/kinerja-data.js</button>
@@ -760,7 +772,7 @@ function kinOpenManage() {
     </div>
     <p class="muted small">Berkas unduhan berisi seluruh data (semua bulan & unit). Ganti <code>js/kinerja-data.js</code> di repo dengan berkas itu, lalu push, agar pembaruan tampil di semua perangkat pengguna.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button></div>`, root => {
-    root.querySelector('#kmUpload').addEventListener('click', () => { closeModal(); kinPickExcel(); });
+    root.querySelector('#kmUpload').addEventListener('click', () => { closeModal(); kinOpenImport(); });
     root.querySelector('#kmAdd').addEventListener('click', () => { const r = kinAddMonth(); toast(r.ok ? `Bulan ${r.month} ditambahkan.` : r.error, !r.ok); if (r.ok) { KIN.month = r.index; kinSaveUi(); closeModal(); kinOpenEditor(KIN.unit, r.index); } });
     root.querySelector('#kmDel').addEventListener('click', () => { if (!confirm(`Hapus bulan ${D.months[D.months.length - 1]} beserta datanya untuk semua unit?`)) return; const r = kinRemoveLastMonth(); toast(r.ok ? `Bulan ${r.month} dihapus.` : r.error, !r.ok); closeModal(); });
     root.querySelector('#kmExport').addEventListener('click', () => { const blob = new Blob([kinExportJs()], { type: 'text/javascript' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kinerja-data.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Berkas kinerja-data.js diunduh.'); });
@@ -785,7 +797,7 @@ function pageKinerja(root) {
   root.innerHTML = `
     ${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) ${esc(u.label)} s.d. ${esc(kinMonthName(m))} ${D.year} · ${S.total} sub-indikator terukur.`,
       selectHtml('kinUnit', unitOpts, u.key, 'select') + selectHtml('kinBulan', monthOpts, String(m), 'select') +
-      (AUTH.can('data.edit') ? `<button class="btn btn-outline" type="button" data-kin="upload" title="Unggah Laporan Pencapaian Kinerja (.xlsx) untuk memperbarui semua data">${icon('arrowUp')} Unggah Excel</button><button class="btn btn-outline" type="button" data-kin="edit" title="Perbarui target & realisasi bulan ini">${icon('edit')} Edit Data</button><button class="btn btn-outline" type="button" data-kin="manage" title="Tambah bulan, unduh/impor berkas data, pulihkan">${icon('layers')} Kelola Data</button>` : ''))}
+      (AUTH.can('data.edit') ? `<button class="btn btn-outline" type="button" data-kin="export" title="Unduh data kinerja (.xlsx) dalam format laporan">${icon('download')} Ekspor Data</button><button class="btn btn-outline" type="button" data-kin="upload" title="Unggah Laporan Pencapaian Kinerja (CSV/XLSX) untuk memperbarui semua data; template tersedia di dalamnya">${icon('arrowUp')} Impor Data</button><button class="btn btn-outline" type="button" data-kin="edit" title="Perbarui target & realisasi bulan ini">${icon('edit')} Edit Data</button><button class="btn btn-outline" type="button" data-kin="manage" title="Tambah bulan, unduh/impor berkas data, pulihkan">${icon('layers')} Kelola Data</button>` : ''))}
     <div class="live-bar">
       <span class="live"><i></i><span id="kinSourceLabel">${esc(kinSourceLabel())}</span></span>
       <span class="muted small">Data lengkap tersimpan di aplikasi ini (${months.length} bulan, ${kinUnits().length} unit) · data awal dari <a href="${KIN_SOURCE_URL}" target="_blank" rel="noopener">Dashboard Kinerja UP3 &amp; ULP Masohi 2026</a>${KIN.data.lastNote ? ` · terakhir: ${esc(KIN.data.lastNote)}` : ''}.</span>
@@ -918,7 +930,7 @@ function pageKinerja(root) {
   /* ---- kontrol ---- */
   $('#kinUnit').addEventListener('change', e => { KIN.unit = e.target.value; kinSaveUi(); navigate({ soft: true }); });
   $('#kinBulan').addEventListener('change', e => { KIN.month = Number(e.target.value); kinSaveUi(); navigate({ soft: true }); });
-  root.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { if (b.dataset.kin === 'edit') kinOpenEditor(u.key, m); else if (b.dataset.kin === 'upload') kinPickExcel(); else kinOpenManage(); }));
+  root.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { if (b.dataset.kin === 'edit') kinOpenEditor(u.key, m); else if (b.dataset.kin === 'upload') kinOpenImport(); else if (b.dataset.kin === 'export') { try { kxDownloadTemplate(); toast('Data kinerja diunduh (XLSX).'); } catch (e) { toast(e.message, true); } } else kinOpenManage(); }));
   const off = kinerjaListener();
   return { teardown: () => { off(); if (kinMap) { try { kinMap.remove(); } catch (e) { /* ignore */ } kinMap = null; } }, export: () => ({ name: `Kinerja-${u.label.replace(/\s+/g, '-')}-${kinMonthName(m)}`, headers: ['No', 'Indikator', 'Satuan', 'Bobot', 'Target', 'Realisasi', 'Pencapaian %', 'Nilai'],
     rows: u.kpi.map(k => [k.no, k.name, k.satuan, k.bobot ?? '', k.target[m] ?? '', k.realisasi[m] ?? '', k.pencapaian[m] ?? '', k.nilai100[m] ?? '']) }) };

@@ -628,3 +628,24 @@ input[type="date"].select { padding-right: 14px; background-image: none; }
 .kin-pop-row b { font-size: 15px; }
 .kin-pop .btn { margin-top: 4px; justify-content: center; }
 @media (max-width: 640px) { .kin-map { height: 300px; } }
+
+/* ---------- Impor data (modal unggah) ---------- */
+.modal.modal-import { max-width: 680px; }
+.dropzone { border: 2px dashed var(--border-strong); border-radius: 16px; padding: 30px 20px; text-align: center; background: var(--bg); cursor: pointer; transition: border-color .15s, background .15s; }
+.dropzone:hover, .dropzone:focus-visible, .dropzone.drag { border-color: var(--orange); background: var(--orange-soft); outline: 0; }
+.dropzone.has-file { border-style: solid; border-color: var(--green); background: #F2FBF5; }
+.dropzone .dz-art { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: var(--orange-soft); color: var(--orange-600); display: flex; align-items: center; justify-content: center; }
+.dropzone .dz-art svg { width: 28px; height: 28px; }
+.dropzone.has-file .dz-art { background: #DDF4E6; color: var(--green); }
+.dropzone h4 { font-size: 16px; font-weight: 800; margin-bottom: 6px; word-break: break-all; }
+.dropzone p { font-size: 13px; color: var(--text-2); margin: 0 auto; max-width: 420px; }
+.dropzone p + p { margin-top: 6px; }
+.imp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 10px; }
+.imp-kpi { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.imp-kpi small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.imp-kpi b { font-size: 15px; font-weight: 800; }
+.imp-prev { max-height: 260px; overflow: auto; }
+.imp-prev table td, .imp-prev table th { font-size: 12px; }
+.imp-err { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--red-soft, #FDECEC); color: var(--red); font-size: 13px; }
+.imp-err svg { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; }
+@media (max-width: 640px) { .imp-kpis { grid-template-columns: 1fr 1fr; } }

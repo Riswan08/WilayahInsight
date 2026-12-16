@@ -98,6 +98,26 @@ Kredensial sumber bisa dipegang server sehingga semua perangkat langsung terhubu
   ("terhubung otomatis via server"); bila tidak, kartu login manual seperti biasa (token per browser).
 - Kredensial **tidak pernah** ada di kode sumber atau di browser pengunjung.
 
+## Impor & Ekspor Data (template)
+
+Halaman yang datanya bisa diunggah memakai modal **Impor Data** yang sama (`js/impor.js`): area seret-lepas
+berkas CSV/XLS/XLSX (maks. 10 MB), tombol **Unduh Template**, pratinjau hasil baca, lalu **Impor Data**.
+
+- **Anggaran Investasi** (tampilan "Anggaran Investasi", peran dengan izin `data.edit`):
+  - *Ekspor Data* → XLSX dua sheet: `Ringkasan PRK` (semua kolom LKAI) + `Rincian Pekerjaan`.
+  - *Impor Data* → template XLSX berisi seluruh rincian pekerjaan yang sedang tampil
+    (`Rincian Pekerjaan`: Status, No PRK, Fungsi, Uraian Pekerjaan, Nomor Kontrak, Nilai Kontrak, Tgl Kontrak,
+    Tgl Selesai Kontrak, Pelaksana Pekerjaan, Terbayar, Sisa AI/Lanjutan, Progres Fisik, Rencana Selesai,
+    Rencana Bayar, Luncuran/Murni) + `Ringkasan PRK` (No, Status, No PRK, Fungsi, Uraian PRK, Nilai AI, Terbayar,
+    Lanjutan 2027) + `Petunjuk`. Edit lalu impor kembali: rincian pekerjaan diganti seluruhnya dan ringkasan per
+    PRK dihitung ulang (Terkontrak = Σ nilai kontrak, Nilai AKI = Σ terbayar kontrak, sisa otomatis).
+    Angka boleh berpemisah ribuan (`124.320.393,00`), progres boleh teks bebas (`Progres Fisik 26%-50%`,
+    `Pekerjaan Selesai`, `Terbayar`). Data impor tersimpan di browser (`wilayah-ai-import-v1`); tombol
+    *Pulihkan data asli* / *Reset Perubahan Lokal* mengembalikan LKAI bawaan. Contoh template terisi:
+    `template/Template-Anggaran-Investasi-2026.xlsx`.
+- **Kinerja**: *Ekspor Data* dan *Impor Data* memakai format "Laporan Pencapaian Kinerja" (satu sheet per unit,
+  blok TARGET / REALISASI / PENCAPAIAN / NILAI 110); template berisi data yang tersimpan saat ini.
+
 ## Mode Live Lisdes (UPPK Maluku)
 
 Submenu **Lisdes** selalu memakai sumber live (data demo sudah dihapus). Sumbernya adalah aplikasi
