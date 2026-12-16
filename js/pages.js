@@ -288,7 +288,23 @@ function pageAnggaranAI(root) {
   const dF = donut($('#chAiFungsi'), fungsiRows.map(([f]) => f), fungsiRows.map(([, v]) => v.nilaiAI / M), fungsiRows.map(([f]) => FCOL[f] || C.muted), { cutout: '70%' });
   dF.options.plugins.tooltip.callbacks.label = c => ` ${c.label}: ${fmt.rp(c.parsed * M)} (${fmt.pct(c.parsed * M / T.nilaiAI, 0)})`; dF.update();
   donut($('#chAiProg'), progRows.map(r => r.nama), progRows.map(r => r.jumlah), progRows.map(r => PCOL[r.nama]), { cutout: '68%' });
-  return { export: () => ({ name: 'Anggaran-Investasi-UP3-Masohi-2026', headers: ['Status', 'PRK', 'Fungsi', 'Uraian Pekerjaan', 'Nomor Kontrak', 'Nilai Kontrak', 'Tgl Kontrak', 'Tgl Selesai', 'Pelaksana', 'AKI', 'Sisa', 'Progres', 'Rencana Selesai', 'Rencana Bayar', 'Luncuran/Murni'], rows: filtered.map(k => [k.status, k.prk, k.fungsi, k.uraian, k.kontrak, k.nilai, k.tglKontrak, k.tglSelesai, k.pelaksana, k.aki, k.sisa, k.progres, k.rencSelesai, k.rencBayar, k.jenis]) }) };
+  /* Unduhan: bagian 1 ringkasan per PRK (mengikuti filter status tabel PRK), bagian 2 rincian pekerjaan/kontrak (mengikuti filter tabel kontrak) */
+  return { export: () => {
+    const prkRows = P.filter(r => aiStatus === 'all' || r.status === aiStatus);
+    const PT = prkRows.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'sisaAI', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
+    const pctTxt = (a, b) => fmt.pct(aiPct(a, b), 2);
+    const rows = [
+      [`RINGKASAN PER PRK${aiStatus === 'all' ? '' : ' · status ' + aiStatus} (${prkRows.length} PRK)`],
+      ['No', 'Status', 'PRK', 'Fungsi', 'Uraian', 'Nilai AI', 'Terkontrak', '% Terkontrak', 'Sisa AI', 'Nilai AKI', 'Terbayar', '% Terbayar', 'Sisa AKI', 'Lanjutan 2027', 'Jumlah Kontrak'],
+      ...prkRows.map(r => [r.no, r.status, r.prk, r.fungsi, r.uraian, r.nilaiAI, r.terkontrak, pctTxt(r.terkontrak, r.nilaiAI), r.sisaAI, r.nilaiAKI, r.terbayar, pctTxt(r.terbayar, r.nilaiAKI), r.sisaAKI, r.lanjutan2027, kerja.filter(k => k.prk === r.prk).length]),
+      ['', '', 'TOTAL', '', '', PT.nilaiAI || 0, PT.terkontrak || 0, pctTxt(PT.terkontrak, PT.nilaiAI), PT.sisaAI || 0, PT.nilaiAKI || 0, PT.terbayar || 0, pctTxt(PT.terbayar, PT.nilaiAKI), PT.sisaAKI || 0, PT.lanjutan2027 || 0, kerja.length],
+      [],
+      [`RINCIAN PEKERJAAN (KONTRAK) (${filtered.length} dari ${kerja.length} pekerjaan)`],
+      ['Status', 'PRK', 'Fungsi', 'Uraian Pekerjaan', 'Nomor Kontrak', 'Nilai Kontrak', 'Tgl Kontrak', 'Tgl Selesai', 'Pelaksana', 'AKI', 'Sisa', 'Progres', 'Rencana Selesai', 'Rencana Bayar', 'Luncuran/Murni'],
+      ...filtered.map(k => [k.status, k.prk, k.fungsi, k.uraian, k.kontrak, k.nilai, k.tglKontrak, k.tglSelesai, k.pelaksana, k.aki, k.sisa, k.progres, k.rencSelesai, k.rencBayar, k.jenis]),
+    ];
+    return { name: 'Anggaran-Investasi-UP3-Masohi-2026', headers: [`${D.judul} · ${D.unit} · diunduh ${fmt.date(TODAY)}`], rows };
+  } };
 }
 
 function pageAnggaranAO(root) {

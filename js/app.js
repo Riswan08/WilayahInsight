@@ -185,7 +185,7 @@ function toast(msg, err = false) {
   $('#toastRoot').appendChild(el); setTimeout(() => el.remove(), 3200);
 }
 function exportCSV(name, headers, rows) {
-  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}-${fmt.date(TODAY).replace(/ /g, '')}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
