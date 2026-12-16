@@ -118,6 +118,12 @@ berkas CSV/XLS/XLSX (maks. 10 MB), tombol **Unduh Template**, pratinjau hasil ba
 - **Kinerja**: *Ekspor Data* dan *Impor Data* memakai format "Laporan Pencapaian Kinerja" (satu sheet per unit,
   blok TARGET / REALISASI / PENCAPAIAN / NILAI 110); template berisi data yang tersimpan saat ini.
 
+### Ringkasan per PRK: Sumber Anggaran / No SKKI & unggah SKKI (PDF)
+
+- Kolom tambahan di Ringkasan per PRK (website, unduhan CSV, ekspor/template XLSX): **Sumber Anggaran / No SKKI**, **Proyeksi / Rencana Kontrak**, **Sisa AI (Proyeksi / Rencana Kontrak)** = Nilai AI − Terkontrak − Proyeksi.
+- Nomor SKKI dan Proyeksi bisa diisi lewat sheet *Ringkasan PRK* pada template impor (kolom `Sumber Anggaran / No SKKI`, `Proyeksi / Rencana Kontrak`).
+- Tombol **Unggah SKKI (PDF)** (peran dengan izin ubah data) membaca berkas SKKI/SKKAI: nomor surat, "Nilai SKKI Terbit", nomor PRK, fungsi, dan tanggal. PDF teks dibaca dengan pdf.js; PDF hasil pindaian dikenali dengan OCR (tesseract.js) — keduanya dimuat dari CDN saat pertama dipakai dan butuh koneksi internet. Hasil baca ditampilkan sebagai formulir yang bisa dikoreksi sebelum diterapkan; setelah diterapkan No SKKI dan Nilai AI PRK itu diganti dan ringkasan dihitung ulang. Tersimpan di browser (`wilayah-ai-skki-v1`), dapat dibatalkan lewat **Pulihkan data asli**.
+
 ## Mode Live Lisdes (UPPK Maluku)
 
 Submenu **Lisdes** selalu memakai sumber live (data demo sudah dihapus). Sumbernya adalah aplikasi

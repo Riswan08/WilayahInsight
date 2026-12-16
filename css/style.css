@@ -649,3 +649,15 @@ input[type="date"].select { padding-right: 14px; background-image: none; }
 .imp-err { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--red-soft, #FDECEC); color: var(--red); font-size: 13px; }
 .imp-err svg { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; }
 @media (max-width: 640px) { .imp-kpis { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Ringkasan per PRK: kolom SKKI & form unggah SKKI ---------- */
+.sk-cell { white-space: nowrap; }
+.sk-no { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; letter-spacing: -.01em; white-space: nowrap; }
+.sk-cell .sub { display: flex; align-items: center; gap: 3px; color: var(--amber); }
+.sk-cell .sub svg { width: 11px; height: 11px; }
+.sk-form { margin-top: 4px; }
+.sk-form .field { margin-bottom: 10px; }
+.sk-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sk-diff { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--bg-2, #FAF6F1); border: 1px solid var(--border); }
+.sk-text { white-space: pre-wrap; font-size: 11px; line-height: 1.45; max-height: 220px; overflow: auto; margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #FAF6F1; color: var(--text-2); }
+@media (max-width: 640px) { .sk-form .form-row { grid-template-columns: 1fr; } }
