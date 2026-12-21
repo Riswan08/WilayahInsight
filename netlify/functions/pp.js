@@ -1,4 +1,4 @@
-/* Wilayah Insight — proxy Pantau Padam (Netlify Function)
+/* MATA — proxy Pantau Padam (Netlify Function)
    Menyimpan kredensial sumber di variabel lingkungan Netlify (PP_USER, PP_PASS, opsional PP_BASE)
    sehingga setiap perangkat yang membuka aplikasi langsung terhubung tanpa memasukkan akun sumber.
    Jalur: /pp-api/<path>  ->  /.netlify/functions/pp/<path>  (lihat netlify.toml)

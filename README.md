@@ -1,4 +1,8 @@
-# Wilayah Insight — Dashboard Operasional Kelistrikan
+# MATA — Manajemen Aktivitas Terintegrasi & Aktual (UP3 Masohi)
+
+> Sebelumnya bernama **Wilayah Insight**. Nama repo, URL situs, kunci `localStorage`, dan e-mail akun bawaan tidak berubah.
+
+![Logo MATA](img/brand/mata-logo-520.png)
 
 Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima modul:
 
@@ -78,7 +82,7 @@ Server statis lain (mis. `python -m http.server`) juga bisa, selama browser meng
 Submenu **Pantau Padam** punya saklar **Demo | Live · UP3 Masohi**. Pada mode Live:
 
 - Masuk dengan akun sistem Pantau Padam (`https://116-212-73-111.sslip.io`). Kredensial dikirim langsung ke server sumber; token sesi disimpan di `localStorage` browser.
-- Data gangguan periode dipilih plus `GET /api/gangguan/rentang` 7 hari terakhir (untuk sparkline/penyebab mode satu hari) dipetakan ke tampilan Wilayah Insight: KPI, grafik per jam, penyebab, dan tabel.
+- Data gangguan periode dipilih plus `GET /api/gangguan/rentang` 7 hari terakhir (untuk sparkline/penyebab mode satu hari) dipetakan ke tampilan MATA: KPI, grafik per jam, penyebab, dan tabel.
 - Pembaruan otomatis tiap 20 detik di halaman Pantau Padam (60 detik di halaman lain), plus tombol **Sinkron**. Dashboard dan badge sidebar ikut membaca data live.
 - Rentang tanggal **Dari–Sampai** di kepala halaman (plus preset Hari ini / 7 hari / 30 hari / Bulan ini / Tahun ini, maksimal 1 tahun). Satu hari memakai `GET /api/gangguan?tanggal=…`, rentang memakai `GET /api/gangguan/rentang?dari=&sampai=`; seluruh halaman (KPI, grafik per hari, penyebab, tabel, CSV) mengikuti rentang itu dan rentang terakhir diingat per browser.
 - Mode Live bersifat baca-saja: pelaporan/penutupan gangguan tetap dilakukan di aplikasi sumber (tombol **Buka Aplikasi Sumber**).
@@ -136,7 +140,7 @@ dan `sharedMaterialData/current` untuk MDU) dengan akses baca publik.
   proyek Firebase aplikasi sumber (Firebase Console → Project settings → Web API Key, atau minta ke admin).
   Keduanya disimpan hanya di `localStorage` browser; tidak ada kunci di kode sumber.
 - Jalur utama memakai Firebase Web SDK (`onSnapshot`), jadi perubahan yang dipublikasikan admin langsung
-  terdorong ke Wilayah Insight tanpa refresh. Bila SDK gagal dimuat, adapter beralih ke REST Firestore
+  terdorong ke MATA tanpa refresh. Bila SDK gagal dimuat, adapter beralih ke REST Firestore
   dengan polling 30 detik. Snapshot terakhir di-cache agar halaman tampil instan.
 - Yang ditampilkan: progres rata-rata vs rencana, status lokasi, progres per UP3, realisasi fisik akumulasi
   (tiang TM/TR, konduktor JTM/JTR, gardu), ringkasan MDU (material diambil vendor, status KR, per jenis
@@ -184,3 +188,20 @@ PIRU, KOBISONTA, BULA).
   utama; hanya bulan yang diedit yang dihitung ulang.
 - **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
 - `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
+
+## Identitas & palet warna (MATA)
+
+Logo dan ikon ada di `img/brand/` (`mata-logo.png` lockup horizontal, `mata-icon-*.png` ikon aplikasi, favicon & `apple-touch-icon`,
+`manifest.webmanifest`). Palet diambil dari logo dan menjadi token CSS di `css/style.css` dan `css/site.css`:
+
+| Token | Warna | Peran |
+|---|---|---|
+| `--primary` | `#1F6FE0` | biru MATA: tombol utama, menu aktif, progress, fokus |
+| `--green` | `#33A04A` | hijau: tercapai / selesai |
+| `--yellow` / `--amber` | `#F4D23A` / `#E0A312` | kuning: peringatan ringan, belum mulai |
+| `--orange` | `#F28C28` | oranye: status "On Progress", penanganan |
+| `--blue` | `#1A9BD7` | biru muda (iris logo) |
+| `--purple` | `#7A58D9` | ungu: Anggaran Investasi |
+| `--brand-grad` | biru → hijau → kuning → oranye | teks wordmark MATA |
+
+Di JavaScript palet yang sama ada di objek `C` (`js/app.js`), mis. `C.primary`, `C.orange`, `C.green`.

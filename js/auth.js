@@ -1,4 +1,4 @@
-/* Wilayah Insight — akun, role & hak akses (lokal, tanpa server)
+/* MATA — akun, role & hak akses (lokal, tanpa server)
    Dipakai login.html (site.js) dan app.html (app.js / pages.js).
    Data tersimpan di localStorage browser:
      wilayah-users-v1   { users:[...], roles:[...] }

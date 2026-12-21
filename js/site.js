@@ -1,4 +1,4 @@
-/* Wilayah Insight — animasi & interaksi halaman publik (landing + login) */
+/* MATA — animasi & interaksi halaman publik (landing + login) */
 'use strict';
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -27,7 +27,7 @@
   const navCta = $('#navCta');
   if (navCta && session) {
     const nm = prettyName(session);
-    navCta.innerHTML = `<a class="btn btn-ghost-orange" href="index.html" data-logout>Keluar</a>
+    navCta.innerHTML = `<a class="btn btn-ghost-primary" href="index.html" data-logout>Keluar</a>
       <a class="nav-user" href="app.html" title="Buka dashboard sebagai ${nm}"><span class="av" aria-hidden="true">${initialsOf(nm)}</span><span class="nm">${nm}<small>Buka dashboard</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>`;
     const m = $('.nav-masuk'); if (m) { m.textContent = 'Keluar dari ' + nm; m.setAttribute('href', 'index.html'); m.removeAttribute('data-gate-login'); m.setAttribute('data-logout', ''); }
     document.addEventListener('click', e => { if (e.target.closest('[data-logout]')) localStorage.removeItem(SESSION_KEY); });
@@ -139,7 +139,7 @@
 
   const applyMode = () => {
     const daftar = mode === 'daftar';
-    document.title = (daftar ? 'Daftar' : 'Masuk') + ' — Wilayah Insight';
+    document.title = (daftar ? 'Daftar' : 'Masuk') + ' — MATA';
     title.textContent = daftar ? 'Daftar' : 'Masuk';
     socialLbl.textContent = daftar ? 'Daftar dengan Google' : 'Masuk dengan Google';
     orLbl.textContent = daftar ? 'Atau daftar dengan e-mail:' : 'Atau gunakan e-mail:';
@@ -151,7 +151,7 @@
 
   /* --- Pertama kali: belum ada Superadmin → wizard penyiapan --- */
   const applySetup = () => {
-    document.title = 'Siapkan Superadmin — Wilayah Insight';
+    document.title = 'Siapkan Superadmin — MATA';
     title.textContent = 'Siapkan Superadmin';
     foot.innerHTML = 'Akun pertama otomatis menjadi <b>Superadmin</b> dan bisa mengelola pengguna &amp; role.';
     show(stepSetup);

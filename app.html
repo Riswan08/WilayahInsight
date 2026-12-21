@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wilayah Insight — Dashboard Operasional Kelistrikan</title>
-  <meta name="description" content="Dashboard terpadu Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Monitoring Material MDU.">
+  <title>MATA — Manajemen Aktivitas Terintegrasi & Aktual</title>
+  <meta name="description" content="MATA UP3 Masohi: dashboard terpadu Anggaran, Listrik Desa, Pantau Padam, Kinerja, dan Monitoring Material MDU.">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/brand/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1F6FE0">
   <script>
     /* Gerbang sesi: tanpa login, dashboard tidak bisa dibuka langsung */
     (function () {
@@ -17,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=19">
+  <link rel="stylesheet" href="css/style.css?v=20">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
@@ -26,22 +31,20 @@
   <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
       <a class="brand" href="#/dashboard">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>
-        </span>
+        <span class="brand-mark" aria-hidden="true"><img src="img/brand/mata-icon-96.png" alt="" width="44" height="44"></span>
         <span class="brand-text">
-          <span class="brand-name">Wilayah<em>Insight</em></span>
-          <span class="brand-sub">Smart Grid Monitoring</span>
+          <span class="brand-name">MATA</span>
+          <span class="brand-sub">Manajemen Aktivitas Terintegrasi &amp; Aktual<b>UP3 Masohi</b></span>
         </span>
       </a>
       <nav class="nav" id="nav"></nav>
       <div class="sidebar-card">
         <div class="sidebar-card-art" aria-hidden="true">
           <svg viewBox="0 0 120 90" fill="none">
-            <circle cx="60" cy="48" r="34" fill="#FFE3D1"/>
-            <path d="M46 58h28M44 48h32M48 38h24" stroke="#F26522" stroke-width="3" stroke-linecap="round"/>
-            <path d="M64 20 52 42h10l-2 16 14-22h-10l0-16z" fill="#F26522"/>
-            <circle cx="22" cy="20" r="5" fill="#1F9D62"/><circle cx="100" cy="72" r="4" fill="#E8960C"/>
+            <circle cx="60" cy="48" r="34" fill="#DCEBFD"/>
+            <path d="M46 58h28M44 48h32M48 38h24" stroke="#1F6FE0" stroke-width="3" stroke-linecap="round"/>
+            <path d="M64 20 52 42h10l-2 16 14-22h-10l0-16z" fill="#F28C28"/>
+            <circle cx="22" cy="20" r="5" fill="#43B649"/><circle cx="100" cy="72" r="4" fill="#F4D23A"/>
           </svg>
         </div>
         <h4>Pusat Komando 24/7</h4>
@@ -100,7 +103,7 @@
 
   <script src="js/auth.js?v=2"></script>
   <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=20"></script>
+  <script src="js/app.js?v=21"></script>
   <script src="js/live.js?v=8"></script>
   <script src="js/lisdes-live.js?v=2"></script>
   <script src="js/anggaran-ai.js?v=4"></script>
@@ -109,6 +112,6 @@
   <script src="js/kinerja.js?v=3"></script>
   <script src="js/kinerja-xlsx.js?v=1"></script>
   <script src="js/impor.js?v=3"></script>
-  <script src="js/pages.js?v=29"></script>
+  <script src="js/pages.js?v=30"></script>
 </body>
 </html>

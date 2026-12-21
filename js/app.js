@@ -1,17 +1,20 @@
 /* ============================================================
-   Wilayah Insight — App core (router, state, components, charts)
+   MATA — Manajemen Aktivitas Terintegrasi & Aktual
+   App core (router, state, components, charts)
    ============================================================ */
 'use strict';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
+/* Palet mengikuti logo MATA: biru (utama) → hijau → kuning → oranye; selaras dengan token CSS */
 const C = {
-  orange: '#F26522', green: '#1F9D62', amber: '#E8960C', red: '#DF3F3F', blue: '#2F6FED', purple: '#7C5CE6',
-  muted: '#8A7F75', text: '#1E1A16', grid: '#F0E7DE', track: '#F2ECE5',
-  orangeLight: '#FFC7A3', greenLight: '#A9E2C5', amberLight: '#FFE0A6',
+  primary: '#1F6FE0', orange: '#F28C28', green: '#33A04A', amber: '#E0A312', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9',
+  teal: '#17B1B8', lime: '#8CD44A', yellow: '#F4D23A', navy: '#163A7A',
+  muted: '#74819A', text: '#14213D', grid: '#E3E9F2', track: '#E8EDF5',
+  primaryLight: '#BBD4F7', orangeLight: '#FFD3AD', greenLight: '#B9E6C1', amberLight: '#FBE6A8',
 };
-const COLOR_CLASS = { orange: 'bg-orange', green: 'bg-green', amber: 'bg-amber', red: 'bg-red', blue: 'bg-blue', purple: 'bg-purple' };
+const COLOR_CLASS = { primary: 'bg-primary', orange: 'bg-orange', green: 'bg-green', amber: 'bg-amber', red: 'bg-red', blue: 'bg-blue', purple: 'bg-purple' };
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -167,7 +170,7 @@ const BADGE = {
   'AI': 'bg-purple', 'AO': 'bg-blue', 'Masuk': 'bg-green', 'Keluar': 'bg-orange',
 };
 const badge = s => `<span class="badge ${BADGE[s] || 'bg-blue'}">${esc(s)}</span>`;
-const progress = (p, color = C.orange, thin = false) => `<div class="progress${thin ? ' thin' : ''}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, Math.max(0, p))}%;background:${color}"></i></div>`;
+const progress = (p, color = C.primary, thin = false) => `<div class="progress${thin ? ' thin' : ''}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, Math.max(0, p))}%;background:${color}"></i></div>`;
 const progressRow = (p, color) => `<div class="progress-row">${progress(p, color)}<span>${fmt.pct(p, 0)}</span></div>`;
 const legendItem = (color, title, sub, val) => `<div class="legend-item"><span class="legend-dot" style="background:${color}"></span><div class="legend-text"><b>${esc(title)}</b><span>${esc(sub)}</span></div><span class="legend-val">${val}</span></div>`;
 const chips = (name, items, active) => `<div class="chips" data-chips="${name}">${items.map(i => `<button class="chip${i.v === active ? ' active' : ''}" type="button" data-v="${esc(i.v)}">${esc(i.label)}</button>`).join('')}</div>`;
@@ -206,7 +209,7 @@ function notifItems() {
   try {
     if (typeof LIVE !== 'undefined' && liveAuthed()) {
       liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
-    } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ ic: 'zap', c: 'bg-orange', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
+    } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ ic: 'zap', c: 'bg-primary', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
     if (typeof LIS !== 'undefined' && !lisConfigured()) items.push({ ic: 'home', c: 'bg-green', t: 'Lisdes & Material MDU belum tersambung', s: 'Isi Project ID dan Web API Key sumber UPPK Maluku', h: '#/lisdes' });
     if (typeof kinUnit === 'function') {
       const u = kinUnit('up3'); const m = u.nko.length - 1;
@@ -320,7 +323,7 @@ function navigate(opts) {
   current = route.render(root) || {};
   applyPerms(root); applyPerms($('#sidebar'));
   initSparks();
-  $('#pageTitle').textContent = route.title; document.title = `${route.title} — Wilayah Insight`;
+  $('#pageTitle').textContent = route.title; document.title = `${route.title} — MATA`;
   renderNav(); closeSidebar(); window.scrollTo({ top: soft ? y : 0 });
 }
 function closeSidebar() { $('#sidebar').classList.remove('open'); $('#backdrop').classList.remove('show'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }

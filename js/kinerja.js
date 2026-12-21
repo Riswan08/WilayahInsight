@@ -1,5 +1,5 @@
 /* ============================================================
-   Wilayah Insight — Data Kinerja (NKO UP3 & ULP Masohi 2026)
+   MATA — Data Kinerja (NKO UP3 & ULP Masohi 2026)
    Data awal: js/kinerja-data.js (KIN_SNAPSHOT, salinan penuh dari
    https://riswan08.github.io/KInerjaUP3Masohi-026/). Tidak ada sinkron
    runtime: data diperbarui langsung di aplikasi (editor bulanan) dan
@@ -183,7 +183,7 @@ function kinReplaceData(data, note) {
 /* Berkas js/kinerja-data.js baru (agar editan permanen di repo / semua perangkat) */
 function kinExportJs() {
   const d = kinClone(KIN.data);
-  const head = `/* Data Kinerja UP3 & ULP Masohi ${d.year} — diekspor dari editor Wilayah Insight pada ${new Date().toISOString()}.\n   Data awal berasal dari ${KIN_SOURCE_URL}\n   Ganti file js/kinerja-data.js dengan berkas ini agar pembaruan dipakai semua perangkat. */\n'use strict';\nconst KIN_SNAPSHOT = `;
+  const head = `/* Data Kinerja UP3 & ULP Masohi ${d.year} — diekspor dari editor MATA pada ${new Date().toISOString()}.\n   Data awal berasal dari ${KIN_SOURCE_URL}\n   Ganti file js/kinerja-data.js dengan berkas ini agar pembaruan dipakai semua perangkat. */\n'use strict';\nconst KIN_SNAPSHOT = `;
   return head + JSON.stringify(d) + ';\n';
 }
 function kinImportJs(text) {

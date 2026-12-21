@@ -1,5 +1,5 @@
 """
-Server pengembangan Wilayah Insight.
+Server pengembangan MATA (Manajemen Aktivitas Terintegrasi & Aktual).
 - Menyajikan file statis folder ini (tanpa cache).
 - Meneruskan /pp-api/* ke API Pantau Padam UP3 Masohi (same-origin, bebas CORS).
 - Bila PP_USER & PP_PASS diset di lingkungan, server memegang kredensial (mode proxy
@@ -87,5 +87,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    print(f"Wilayah Insight -> http://localhost:{PORT}  (proxy /pp-api -> {REMOTE}/api)")
+    print(f"MATA -> http://localhost:{PORT}  (proxy /pp-api -> {REMOTE}/api)")
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

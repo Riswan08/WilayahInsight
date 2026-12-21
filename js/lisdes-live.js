@@ -1,5 +1,5 @@
 /* ============================================================
-   Wilayah Insight — Adapter data LIVE Lisdes (UPPK Maluku)
+   MATA — Adapter data LIVE Lisdes (UPPK Maluku)
    Sumber: Dashboard Monitoring Progres & MDU Lisdes 2026
            https://gen-lang-client-0062614285.web.app/
    Data dipublikasikan admin ke Cloud Firestore:

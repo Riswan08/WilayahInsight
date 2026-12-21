@@ -1,5 +1,5 @@
 /* ============================================================
-   Wilayah Insight — konstanta bersama.
+   MATA — konstanta bersama.
    Semua data demo/simulasi sudah dihapus: Anggaran Investasi dari
    js/anggaran-ai.js (LKAI), Kinerja dari js/kinerja-data.js (Excel),
    Pantau Padam & Lisdes/Material MDU dari sumber live.

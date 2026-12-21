@@ -1,5 +1,5 @@
 /* ============================================================
-   Wilayah Insight — Adapter data LIVE Pantau Padam (UP3 Masohi)
+   MATA — Adapter data LIVE Pantau Padam (UP3 Masohi)
    Sumber: https://116-212-73-111.sslip.io  (REST, Bearer token)
    - POST /api/auth/login {username,password} -> {token,user}
    - GET  /api/gangguan?tanggal=YYYY-MM-DD    -> {data:[...]}
