@@ -2,6 +2,12 @@
   publish = "."
   command = ""
 
+# Jangan tulis ulang tautan .html menjadi /nama (Pretty URLs) agar tautan tetap profil.html, index.html, dst.
+[build.processing]
+  skip_processing = false
+[build.processing.html]
+  pretty_urls = false
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
