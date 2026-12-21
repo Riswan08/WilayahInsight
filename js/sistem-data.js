@@ -17,7 +17,7 @@ const SIS_PAGE = { neraca: 'p_ndx1ez840d', hop: 'p_w67wmh460d' }; // id halaman 
 /* Kode "tampilan tersimpan" Looker Studio (Bagikan → Dapatkan link laporan → "Tautkan ke tampilan laporan saat ini"
    → https://lookerstudio.google.com/s/<kode>). Menyimpan pilihan filter (mis. Tanggal) agar bingkai langsung terfilter.
    Nilai awal di bawah; editor dapat menimpanya dari halaman Sistem (tersimpan di browser). */
-const SIS_VIEW = { neraca: '', hop: 'iHOqQjQxp28' };
+const SIS_VIEW = { neraca: 'hEGryiFXzg8', hop: 'iHOqQjQxp28' }; // neraca: TANGGAL 19 Des 2026 · hop: Tanggal 20 Des 2026
 const sisViewCode = v => { const m = String(v || '').trim().match(/(?:\/s\/|[?&]s=)([A-Za-z0-9_-]{6,})|^([A-Za-z0-9_-]{6,})$/); return m ? (m[1] || m[2]) : ''; };
 const sisViewOf = view => { const o = (SIS.ui.view || {})[view]; return o === undefined ? SIS_VIEW[view] : o; };
 const SIS_KEY = 'wilayah-sistem-data-v1', SIS_UI_KEY = 'wilayah-sistem-ui-v1';
