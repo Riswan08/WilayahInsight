@@ -689,6 +689,17 @@ const sisViewSelect = () => selectHtml('sisView', [{ v: 'neraca', label: 'Neraca
 const sisBadge = st => { const o = SIS_STATUS[st]; return `<span class="badge ${o ? o.cls : 'bg-purple'}">${esc(st === 'Aman' ? 'Normal' : st)}</span>`; };
 const sisHopBadge = r => r.status ? `<span class="badge ${r.stCls}">${esc(r.status)}</span>` : '<span class="badge bg-purple no-dot">Tidak ada data</span>';
 const sisLooker = view => `${SIS_SOURCE_URL}${SIS_PAGE[view] ? '/page/' + SIS_PAGE[view] : ''}`;
+const sisEmbedUrl = view => `https://lookerstudio.google.com/embed/reporting/${SIS_SOURCE_URL.split('/reporting/')[1]}${SIS_PAGE[view] ? '/page/' + SIS_PAGE[view] : ''}`;
+/* Sematan laporan Looker Studio (iframe). Tampil hanya bila pemilik laporan mengaktifkan File → Embed report;
+   bila belum, Google menampilkan "Melihat di situs lain telah dinonaktifkan" di dalam bingkai (tidak bisa dideteksi lintas-origin). */
+function sisEmbed(view, title) {
+  const show = SIS.ui.embed !== false;
+  return `<section class="card">
+    ${cardHead(`Laporan Looker Studio · ${title}`, `Tampilan langsung halaman sumber (filter tanggal di dalam laporan) · <a href="${sisLooker(view)}" target="_blank" rel="noopener">buka di tab baru</a>`, `<button class="btn btn-outline btn-sm" type="button" data-sis="embed-toggle">${show ? icon('eyeOff') + ' Sembunyikan' : icon('eye') + ' Tampilkan'}</button>`)}
+    ${show ? `<div class="sis-embed"><iframe src="${sisEmbedUrl(view)}" title="Looker Studio · ${esc(title)}" loading="lazy" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+    <div class="note mt-4"><span class="ico">${icon('info')}</span><div><b>Bila bingkai menampilkan "Tidak dapat mengakses laporan · Melihat di situs lain telah dinonaktifkan"</b>Pemilik laporan perlu mengaktifkan sematan sekali: buka laporan di Looker Studio (mode edit) → menu <b>File → Embed report</b> (Sematkan laporan) → centang <b>Enable embedding</b> → simpan. Berbagi laporan sudah publik (siapa pun dengan tautan), jadi setelah itu bingkai ini langsung tampil tanpa login. Angka pada kartu-kartu MATA tetap berasal dari data tersimpan/impor.</div></div>` : ''}
+  </section>`;
+}
 function sistemListener() { const on = () => { if (location.hash.startsWith('#/sistem') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('sistem:update', on); return () => document.removeEventListener('sistem:update', on); }
 function sisHead(title, sub, view, dates, curTgl, onDateId) {
   const edit = AUTH.can('data.edit');
@@ -700,6 +711,7 @@ function sisBind(root, kind) {
   root.querySelectorAll('[data-sis]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.sis === 'import') sisOpenImport(kind);
     if (b.dataset.sis === 'reset' && confirm('Hapus semua data impor Sistem di browser ini dan kembali ke data awal laporan?')) { sisReset(); toast('Data Sistem dikembalikan ke data awal.'); }
+    if (b.dataset.sis === 'embed-toggle') { SIS.ui.embed = SIS.ui.embed === false; sisSaveUi(); navigate({ soft: true }); }
   }));
   const vs = $('#sisView'); if (vs) vs.addEventListener('change', e => { sisView = e.target.value; history.replaceState(null, '', '#/sistem?view=' + sisView); navigate({ soft: true }); });
 }
@@ -723,6 +735,7 @@ function pageSistemNeraca(root) {
       ${kpiCard({ icon: 'activity', color: 'green', label: 'Daya Mampu (DM)', value: fmt.dec(S.dm, 2), unit: 'MW', delta: delta(S.dm, P && P.dm) || { val: `${fmt.pct(S.dm / (S.dp || 1) * 100, 0)} dari DP`, good: true, label: 'derating ' + fmt.dec(S.dp - S.dm, 2) + ' MW' } })}
       ${kpiCard({ icon: 'trendUp', color: S.bebanPct > 90 ? 'red' : S.bebanPct > 75 ? 'amber' : 'primary', label: 'Beban Puncak (BP)', value: fmt.dec(S.bp, 2), unit: 'MW', delta: { val: `CAD ${fmt.dec(S.cad, 2)} MW`, good: S.cad > 0, label: `beban ${fmt.pct(S.bebanPct, 0)} dari DM` } })}
     </div>
+    ${sisEmbed('neraca', 'Dashboard UP3 Masohi (Neraca Daya)')}
     <div class="grid grid-2">
       <section class="card">${cardHead('Neraca Daya per ULP', 'DP, DM, dan BP (MW) per unit layanan')}<div class="chart-box h-260"><canvas id="chSisUlp" role="img" aria-label="Neraca daya per ULP"></canvas></div>
         <div class="status-tiles"><div class="status-tile"><span class="pct c-green">${fmt.pct(S.Aman / (S.n || 1) * 100, 0)}</span><b>${S.Aman}</b><small>Normal</small></div><div class="status-tile"><span class="pct c-amber">${fmt.pct(S.Siaga / (S.n || 1) * 100, 0)}</span><b>${S.Siaga}</b><small>Siaga</small></div><div class="status-tile"><span class="pct c-red">${fmt.pct(S.Defisit / (S.n || 1) * 100, 0)}</span><b>${S.Defisit}</b><small>Defisit</small></div><div class="status-tile"><span class="pct c-muted">${fmt.pct(S.bebanPct, 0)}</span><b>${fmt.dec(S.cad, 2)}</b><small>CAD total (MW)</small></div></div></section>
@@ -768,6 +781,7 @@ function pageSistemHop(root) {
       ${kpiCard({ icon: 'activity', color: 'amber', label: 'Pemakaian Harian', value: fmt.dec(S.avg, 1), unit: 'KL/hari', delta: { val: `HOP agregat ${S.hopAgregat != null ? fmt.dec(S.hopAgregat, 1) : '—'} hari`, good: (S.hopAgregat || 0) >= 15, label: 'stock total ÷ pemakaian total' } })}
       ${S.min ? kpiCard({ icon: 'alert', color: S.min.status === 'Defisit' || S.min.status === 'Kritis' ? 'red' : 'amber', label: 'HOP Terendah', value: fmt.num(S.min.hop), unit: 'hari', foot: `<span>${esc(S.min.pembangkit)} · stock ${fmt.dec(S.min.stock, 1)} KL · ${S.min.avg} KL/hari</span>` }) : ''}
     </div>
+    ${sisEmbed('hop', 'Laporan Monitoring BBM UP3 Masohi (HOP)')}
     <div class="grid grid-2">
       <section class="card">${cardHead('HOP per Pembangkit', `Hari operasi persediaan, urut terendah · ambang: ${SIS_HOP_AMBANG.map(a => `${a.id} ${a.hint}`).join(' · ')}`)}<div class="chart-box" style="height:${Math.max(260, withHop.length * 22 + 40)}px"><canvas id="chSisHop" role="img" aria-label="HOP BBM per pembangkit"></canvas></div>
         <div class="kin-map-legend">${SIS_HOP_AMBANG.map(a => `<span><i style="background:${a.color}"></i>${esc(a.id)} · ${esc(a.hint)} (${S[a.id]})</span>`).join('')}</div></section>

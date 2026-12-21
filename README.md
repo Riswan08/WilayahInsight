@@ -151,7 +151,9 @@ pemilik laporan menonaktifkan penyematan (embed), sehingga MATA menyimpan datany
   = stock ÷ rata-rata pemakaian); ambang HOP: Defisit ≤ 2 hari, Kritis 3–7, Siaga 8–14, Aman ≥ 15 (ubah di `SIS_HOP_AMBANG`).
 - Sistem (neraca) dipadankan dengan pembangkit (HOP) lewat kata pada nama, sehingga kolom HOP BBM tampil di rincian neraca dan
   ULP/sistem tampil di rincian HOP. Notifikasi lonceng menampilkan sistem siaga/defisit dan BBM kritis/defisit.
-- Jika pemilik laporan mengaktifkan *File → Embed report*, halaman sumber bisa disematkan langsung (belum dilakukan).
+- Kedua halaman menyematkan laporan Looker Studio (iframe `lookerstudio.google.com/embed/reporting/…/page/…`, tombol
+  Tampilkan/Sembunyikan). Sematan baru tampil setelah pemilik laporan mengaktifkan **File → Embed report → Enable embedding**;
+  sebelum itu Google menampilkan pesan "Melihat di situs lain telah dinonaktifkan" di dalam bingkai.
 
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 
