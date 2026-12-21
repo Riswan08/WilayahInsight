@@ -19,6 +19,18 @@
   status = 200
   force = true
 
+# REST API Kinerja (hanya-baca, JSON/CSV): netlify/functions/kinerja.js
+[[redirects]]
+  from = "/api/kinerja"
+  to = "/.netlify/functions/kinerja"
+  status = 200
+  force = true
+[[redirects]]
+  from = "/api/kinerja/*"
+  to = "/.netlify/functions/kinerja/:splat"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]

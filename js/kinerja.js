@@ -184,7 +184,7 @@ function kinReplaceData(data, note) {
 function kinExportJs() {
   const d = kinClone(KIN.data);
   const head = `/* Data Kinerja UP3 & ULP Masohi ${d.year} — diekspor dari editor MATA pada ${new Date().toISOString()}.\n   Data awal berasal dari ${KIN_SOURCE_URL}\n   Ganti file js/kinerja-data.js dengan berkas ini agar pembaruan dipakai semua perangkat. */\n'use strict';\nconst KIN_SNAPSHOT = `;
-  return head + JSON.stringify(d) + ';\n';
+  return head + JSON.stringify(d) + ";\n/* Dipakai juga oleh REST API (netlify/functions/kinerja.js) */\nif (typeof module !== 'undefined' && module.exports) module.exports = { KIN_SNAPSHOT };\n";
 }
 function kinImportJs(text) {
   const i = text.indexOf('{'), j = text.lastIndexOf('}');

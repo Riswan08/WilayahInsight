@@ -195,7 +195,9 @@ def main():
     js = ("/* Data Kinerja UP3 & ULP Masohi — dibangun dari Excel laporan kinerja oleh tools/kinerja_from_xlsx.py\n"
           f"   Sumber: {data['source']} pada {data['fetchedAt']}. Perbarui lewat unggah Excel di aplikasi atau skrip ini. */\n"
           "'use strict';\n"
-          "const KIN_SNAPSHOT = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+          "const KIN_SNAPSHOT = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
+          "/* Dipakai juga oleh REST API (netlify/functions/kinerja.js) */\n"
+          "if (typeof module !== 'undefined' && module.exports) module.exports = { KIN_SNAPSHOT };\n")
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(js)
     print(f"ditulis {OUT} ({len(js):,} byte)")

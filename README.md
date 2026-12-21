@@ -270,6 +270,32 @@ PIRU, KOBISONTA, BULA).
 - **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
 - `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
 
+## REST API Kinerja (hanya-baca)
+
+Data modul Kinerja dapat dibaca aplikasi lain lewat REST API publik (JSON, CORS terbuka, GET saja), dilayani Netlify Function `netlify/functions/kinerja.js` dan dipetakan ke `/api/kinerja` di `netlify.toml`. Sumber datanya `js/kinerja-data.js` (snapshot yang sama dengan aplikasi), sehingga API ikut berubah setiap snapshot diganti dan di-deploy; suntingan lokal di browser (localStorage) tidak ikut terbaca API. Basis: `https://mata-up3masohi.netlify.app/api/kinerja`.
+
+| Endpoint | Isi |
+|---|---|
+| `GET /api/kinerja` | Indeks: meta (sumber, tanggal, tahun, bulan terakhir, daftar unit) + daftar endpoint |
+| `GET /api/kinerja/bulan` | Bulan yang tersedia (`index`, `nomor`, `nama`, `kode` YYYY-MM) |
+| `GET /api/kinerja/unit` | Semua unit dengan NKO bulan terpilih, NKO bulan sebelumnya, sub-indikator tercapai |
+| `GET /api/kinerja/unit/{key}` | Detail unit: deret NKO, ringkasan (tercapai/perlu perhatian/di bawah target, rata-rata, terendah/tertinggi, daftar belum tercapai), semua KPI bulan terpilih |
+| `GET /api/kinerja/unit/{key}/kpi` | Tabel KPI unit (no, nama, satuan, bobot, target, realisasi, pencapaian, nilai, status, kelompok, induk); `?format=csv` untuk CSV |
+| `GET /api/kinerja/unit/{key}/kpi/{no}` | Satu KPI dengan deret per bulan + daftar sub-indikator anaknya |
+| `GET /api/kinerja/ranking` | Peringkat NKO semua unit (`?format=csv` tersedia) |
+| `GET /api/kinerja/nko` | Deret NKO per bulan untuk semua unit |
+| `GET /api/kinerja/ringkasan` | Ringkasan lintas unit: UP3, tiap ULP, agregat |
+| `GET /api/kinerja/kpi-utama` | 13 KPI utama (bobot dan nilai per bulan) dari sumber |
+
+Kunci unit: `up3`, `masohi`, `kairatu`, `piru`, `kobisonta`, `bula`. Parameter `bulan` menerima nomor bulan (`11`), nama (`November`/`nov`), atau `2026-11`; tanpa parameter dipakai bulan terakhir. Pencapaian dalam persen (maksimum 110), nilai = bobot × pencapaian; status: ≥ 100 *Tercapai*, ≥ 95 *Perlu Perhatian*, < 95 *Di Bawah Target*. Kesalahan dikembalikan sebagai `{ ok: false, error, detail }` dengan kode 400/404/405/500. Respons di-cache 5 menit. Contoh:
+
+```
+curl https://mata-up3masohi.netlify.app/api/kinerja/unit/up3?bulan=11
+curl "https://mata-up3masohi.netlify.app/api/kinerja/ranking?bulan=2026-10&format=csv"
+```
+
+Pengujian lokal tanpa Netlify: `node -e "require('./netlify/functions/kinerja.js').handler({httpMethod:'GET',path:'/api/kinerja/ranking',queryStringParameters:{},headers:{}}).then(r=>console.log(r.body))"`, atau `npx netlify dev` lalu buka `http://localhost:8888/api/kinerja`.
+
 ## Filter fungsi & tahun di Anggaran Investasi
 
 Di toolbar halaman **Anggaran Investasi** ada pilihan **Semua Fungsi / Pemasaran / Dalefi (Keandalan & Efisiensi)** dan pilihan
