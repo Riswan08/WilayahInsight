@@ -106,6 +106,15 @@ function pageDashboard(root) {
 
 /* ======================= ANGGARAN ======================= */
 let angView = 'ringkasan'; // ringkasan | ai | ao
+/* Filter fungsi di halaman Anggaran Investasi: Pemasaran, atau Dalefi (Keandalan & Efisiensi, termasuk Peningkatan Keandalan Jaringan) */
+const AI_FGRP = {
+  all: { label: 'Semua Fungsi', fungsi: null },
+  pemasaran: { label: 'Pemasaran', fungsi: ['Pemasaran'] },
+  dalefi: { label: 'Dalefi (Keandalan & Efisiensi)', fungsi: ['Keandalan', 'Efisiensi', 'Peningkatan Keandalan Jaringan'] },
+};
+let aiFgrp = 'all';
+const aiFgrpMatch = f => aiFgrp === 'all' || !AI_FGRP[aiFgrp] || AI_FGRP[aiFgrp].fungsi.includes(f);
+const aiFgrpSelect = () => selectHtml('aiFgrp', Object.entries(AI_FGRP).map(([v, g]) => ({ v, label: g.label })), aiFgrp, 'select');
 /* ======================= ANGGARAN INVESTASI (LKAI UP3 Masohi 2026) ======================= */
 Object.assign(BADGE, { 'Lanjutan': 'bg-blue', 'Murni': 'bg-purple', 'Luncuran': 'bg-amber', 'Terbayar': 'bg-green', 'Fisik 0%': 'bg-red', 'Fisik 1–25%': 'bg-amber', 'Fisik 26–50%': 'bg-amber', 'Fisik 51–75%': 'bg-blue', 'Fisik 76–99%': 'bg-blue', 'Pemberkasan': 'bg-blue', 'Meluncur 2027': 'bg-amber' });
 /* Pilihan progres (label sesuai LKAI) -> nilai internal + persen untuk bar */
@@ -193,7 +202,8 @@ const aiProgColor = p => p == null ? C.muted : p >= 100 ? C.green : p >= 50 ? C.
 let aiOpen = {}; // PRK yang dibuka rinciannya
 let aiQ = '', aiFungsi = 'all', aiProg = 'all', aiStatus = 'all';
 function pageAnggaranAI(root) {
-  const D = aiBase(), P = aiPrkAll(), K = aiKontrakAll();
+  const D = aiBase(), P = aiPrkAll().filter(r => aiFgrpMatch(r.fungsi)), K = aiKontrakAll().filter(k => aiFgrpMatch(k.fungsi));
+  const fgrpNote = aiFgrp === 'all' ? '' : ` · <b class="c-primary">Fungsi ${esc(AI_FGRP[aiFgrp].label)}</b>`;
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'proyeksi', 'sisaAI', 'sisaProyeksi', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
   const byPrk = {}; K.forEach(k => (byPrk[k.prk] = byPrk[k.prk] || []).push(k));
   const kerja = K.filter(k => !k.pajak);
@@ -205,13 +215,13 @@ function pageAnggaranAI(root) {
   const progRows = progOrder.filter(p => progAgg[p]).map(p => ({ nama: p, jumlah: progAgg[p] }));
   const PCOL = { 'Terbayar': C.green, 'Pemberkasan': '#3FB0A0', 'Meluncur 2027': '#F0B36B', 'Selesai': '#5BC08C', 'Fisik 76–99%': C.blue, 'Fisik 51–75%': '#7FA6F3', 'Fisik 26–50%': C.amber, 'Fisik 1–25%': '#F3C56B', 'Fisik 0%': C.red, 'Belum ada data': '#D5DDE8' };
   const selesai = kerja.filter(k => k.progresPct === 100).length;
-  const fungsiOpts = [{ v: 'all', label: 'Semua Fungsi' }, ...[...new Set(K.map(k => k.fungsi))].map(f => ({ v: f, label: f }))];
+  const fungsiOpts = [{ v: 'all', label: aiFgrp === 'all' ? 'Semua Fungsi' : 'Semua (' + AI_FGRP[aiFgrp].label.split(' (')[0] + ')' }, ...[...new Set(K.map(k => k.fungsi))].map(f => ({ v: f, label: f }))];
   const progOpts = [{ v: 'all', label: 'Semua Progres' }, ...progOrder.filter(p => progAgg[p]).map(p => ({ v: p, label: p }))];
   const rp = v => v ? fmt.rp(v) : '<span class="muted">–</span>';
   const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
 
   root.innerHTML = `
-    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak.`, angViewSelect() + `<button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
+    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.`, angViewSelect() + aiFgrpSelect() + `<button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
     <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}
@@ -289,6 +299,7 @@ function pageAnggaranAI(root) {
   $('#aiFungsi').addEventListener('change', e => { aiFungsi = e.target.value; drawK(); });
   $('#aiProg').addEventListener('change', e => { aiProg = e.target.value; drawK(); });
   $('#angView').addEventListener('change', e => { angView = e.target.value; location.hash = '#/anggaran?view=' + angView; });
+  $('#aiFgrp').addEventListener('change', e => { aiFgrp = AI_FGRP[e.target.value] ? e.target.value : 'all'; aiOpen = {}; history.replaceState(null, '', '#/anggaran?view=ai' + (aiFgrp === 'all' ? '' : '&fungsi=' + aiFgrp)); navigate({ soft: true }); });
 
   /* ---- grafik ---- */
   const sorted = P.slice().sort((a, b) => b.nilaiAI - a.nilaiAI);
@@ -1173,7 +1184,7 @@ const ROUTES = {
     title: 'Anggaran', icon: 'wallet', render: pageAnggaran, parentQuery: 'view=ringkasan',
     children: [{ v: 'ai', q: 'view=ai', title: 'Anggaran Investasi' }, { v: 'ao', q: 'view=ao', title: 'Anggaran Operasi' }],
     current: () => angView,
-    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'ai', 'ao'].includes(v)) angView = v; },
+    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'ai', 'ao'].includes(v)) angView = v; const f = q.get('fungsi'); if (f !== null) aiFgrp = AI_FGRP[f] ? f : 'all'; },
   },
   lisdes: { title: 'Lisdes', icon: 'home', render: pageLisdes },
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },

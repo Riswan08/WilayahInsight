@@ -190,6 +190,13 @@ PIRU, KOBISONTA, BULA).
 - **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
 - `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
 
+## Filter fungsi di Anggaran Investasi
+
+Di toolbar halaman **Anggaran Investasi** ada pilihan **Semua Fungsi / Pemasaran / Dalefi (Keandalan & Efisiensi)**.
+Dalefi mencakup fungsi Keandalan, Efisiensi, dan Peningkatan Keandalan Jaringan. Pilihan ini menyaring seluruh halaman:
+KPI, grafik, Ringkasan per PRK, dan Rincian Pekerjaan (kontrak) hanya menampilkan fungsi terpilih; URL ikut berubah
+(`#/anggaran?view=ai&fungsi=dalefi`) sehingga bisa dibagikan. Ekspor Data tetap mengeluarkan seluruh PRK dan kontrak.
+
 ## Identitas & palet warna (MATA)
 
 Logo dan ikon ada di `img/brand/` (`mata-logo.png` lockup horizontal, `mata-icon-*.png` ikon aplikasi, favicon & `apple-touch-icon`,
