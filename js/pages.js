@@ -115,6 +115,24 @@ const AI_FGRP = {
 let aiFgrp = 'all';
 const aiFgrpMatch = f => aiFgrp === 'all' || !AI_FGRP[aiFgrp] || AI_FGRP[aiFgrp].fungsi.includes(f);
 const aiFgrpSelect = () => selectHtml('aiFgrp', Object.entries(AI_FGRP).map(([v, g]) => ({ v, label: g.label })), aiFgrp, 'select');
+/* Filter tahun anggaran (awalan nomor PRK: 2024.WMMU…, 2025.WMMU…, 2026.WMMU…): satu tahun atau gabungan, mis. "2025,2026" */
+let aiTahun = 'all';
+const aiPrkTahun = prk => String(prk || '').slice(0, 4);
+const aiTahunList = () => aiTahun === 'all' ? null : aiTahun.split(',');
+const aiTahunMatch = prk => { const L = aiTahunList(); return !L || L.includes(aiPrkTahun(prk)); };
+function aiTahunOpts() { // dari data: 2026 · 2025 & 2026 · 2025 · 2024–2026 · 2024
+  const ys = [...new Set(aiPrkAll().map(r => aiPrkTahun(r.prk)))].filter(y => /^\d{4}$/.test(y)).sort().reverse();
+  const opts = [{ v: 'all', label: ys.length > 1 ? `Semua Tahun (${ys[ys.length - 1]}–${ys[0]})` : 'Semua Tahun' }];
+  ys.forEach((y, i) => {
+    if (i === 1) opts.push({ v: ys.slice(0, 2).sort().join(','), label: `${ys[1]} & ${ys[0]}` });
+    if (i > 1) opts.push({ v: ys.slice(0, i + 1).sort().join(','), label: `${y}–${ys[0]}` });
+    opts.push({ v: y, label: `Tahun ${y}` });
+  });
+  return opts;
+}
+const aiTahunLabel = () => (aiTahunOpts().find(o => o.v === aiTahun) || {}).label || aiTahun;
+const aiTahunSelect = () => selectHtml('aiTahun', aiTahunOpts(), aiTahun, 'select');
+const aiUrl = () => '#/anggaran?view=ai' + (aiFgrp === 'all' ? '' : '&fungsi=' + aiFgrp) + (aiTahun === 'all' ? '' : '&tahun=' + aiTahun);
 /* ======================= ANGGARAN INVESTASI (LKAI UP3 Masohi 2026) ======================= */
 Object.assign(BADGE, { 'Lanjutan': 'bg-blue', 'Murni': 'bg-purple', 'Luncuran': 'bg-amber', 'Terbayar': 'bg-green', 'Fisik 0%': 'bg-red', 'Fisik 1–25%': 'bg-amber', 'Fisik 26–50%': 'bg-amber', 'Fisik 51–75%': 'bg-blue', 'Fisik 76–99%': 'bg-blue', 'Pemberkasan': 'bg-blue', 'Meluncur 2027': 'bg-amber' });
 /* Pilihan progres (label sesuai LKAI) -> nilai internal + persen untuk bar */
@@ -188,7 +206,7 @@ function aiRestoreAll() {
 }
 const aiActBtns = k => !AUTH.can('data.edit') ? '<span class="muted small">—</span>' : `<span class="act-btns"><button class="act-btn" type="button" data-ai-edit="${k.id}" title="Edit pekerjaan" aria-label="Edit ${esc(k.uraian)}">${icon('edit')}</button><button class="act-btn danger" type="button" data-ai-del="${k.id}" title="Hapus pekerjaan" aria-label="Hapus ${esc(k.uraian)}">${icon('trash')}</button></span>`;
 const aiBindActions = (el, K) => el.addEventListener('click', e => { const b = e.target.closest('[data-ai-edit],[data-ai-del]'); if (!b) return; e.stopPropagation(); const id = Number(b.dataset.aiEdit || b.dataset.aiDel); const k = K.find(x => x.id === id); if (!k) return; if (b.dataset.aiEdit) aiOpenEdit(k); else aiConfirmDelete(k); });
-const angViewSelect = () => selectHtml('angView', [{ v: 'ringkasan', label: 'Ringkasan (AI + AO)' }, { v: 'ai', label: 'Anggaran Investasi' }, { v: 'ao', label: 'Anggaran Operasi' }], angView, 'select');
+const angViewSelect = (withRingkasan = true) => selectHtml('angView', [...(withRingkasan ? [{ v: 'ringkasan', label: 'Ringkasan (AI + AO)' }] : []), { v: 'ai', label: 'Anggaran Investasi' }, { v: 'ao', label: 'Anggaran Operasi' }], angView, 'select');
 const aiPct = (a, b) => b ? a / b * 100 : 0;
 const AI_FCOL = { 'Pemasaran': C.primary, 'Keandalan': C.green, 'Peningkatan Keandalan Jaringan': C.purple, 'Efisiensi': C.orange };
 function aiTotals() { // ringkasan LKAI (data riil) untuk dashboard & ringkasan anggaran
@@ -202,8 +220,8 @@ const aiProgColor = p => p == null ? C.muted : p >= 100 ? C.green : p >= 50 ? C.
 let aiOpen = {}; // PRK yang dibuka rinciannya
 let aiQ = '', aiFungsi = 'all', aiProg = 'all', aiStatus = 'all';
 function pageAnggaranAI(root) {
-  const D = aiBase(), P = aiPrkAll().filter(r => aiFgrpMatch(r.fungsi)), K = aiKontrakAll().filter(k => aiFgrpMatch(k.fungsi));
-  const fgrpNote = aiFgrp === 'all' ? '' : ` · <b class="c-primary">Fungsi ${esc(AI_FGRP[aiFgrp].label)}</b>`;
+  const D = aiBase(), P = aiPrkAll().filter(r => aiFgrpMatch(r.fungsi) && aiTahunMatch(r.prk)), K = aiKontrakAll().filter(k => aiFgrpMatch(k.fungsi) && aiTahunMatch(k.prk));
+  const fgrpNote = (aiFgrp === 'all' ? '' : ` · <b class="c-primary">Fungsi ${esc(AI_FGRP[aiFgrp].label)}</b>`) + (aiTahun === 'all' ? '' : ` · <b class="c-primary">${esc(aiTahunLabel())}</b>`);
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'proyeksi', 'sisaAI', 'sisaProyeksi', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
   const byPrk = {}; K.forEach(k => (byPrk[k.prk] = byPrk[k.prk] || []).push(k));
   const kerja = K.filter(k => !k.pajak);
@@ -221,7 +239,7 @@ function pageAnggaranAI(root) {
   const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
 
   root.innerHTML = `
-    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.`, angViewSelect() + aiFgrpSelect() + `<button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
+    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
     <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}
@@ -264,7 +282,7 @@ function pageAnggaranAI(root) {
   const kontrakRow = k => `<tr class="ai-sub"><td><b>${esc(k.uraian)}</b><span class="sub">${esc(k.kontrak || '—')}${k.pajak ? ' · pajak' : ''}${k.edited ? ' <span class="tag-edit">diubah</span>' : ''}</span></td><td class="small">${esc(k.pelaksana || '—')}</td><td class="num">${rpFull(k.nilai)}</td><td class="num">${rp(k.aki)}</td><td class="small nowrap">${esc(k.tglKontrak || '—')}${k.tglSelesai ? ` → ${esc(k.tglSelesai)}` : ''}</td><td>${k.progresPct == null ? badge(k.progres) : `<div class="progress-row">${progress(k.progresPct, aiProgColor(k.progresPct))}<span>${esc(k.progres)}</span></div>`}</td><td class="small">${esc(k.rencBayar || '—')}${k.rencSelesai ? `<br><span class="muted">selesai ${esc(k.rencSelesai)}</span>` : ''}</td><td>${aiActBtns(k)}</td></tr>`;
   const drawPrk = () => {
     const rows = P.filter(r => aiStatus === 'all' || r.status === aiStatus);
-    $('#aiPrkBody').innerHTML = rows.map(r => { const open = !!aiOpen[r.prk]; const ks = byPrk[r.prk] || []; const pctBayar = aiPct(r.terbayar, r.nilaiAKI); return `
+    $('#aiPrkBody').innerHTML = (rows.length ? '' : `<tr><td colspan="13"><div class="empty small muted" style="padding:18px">Tidak ada PRK untuk filter ini.</div></td></tr>`) + rows.map(r => { const open = !!aiOpen[r.prk]; const ks = byPrk[r.prk] || []; const pctBayar = aiPct(r.terbayar, r.nilaiAKI); return `
       <tr class="ai-row${open ? ' open' : ''}" data-prk="${esc(r.prk)}" tabindex="0" role="button" aria-expanded="${open}">
         <td class="muted">${r.no}</td>
         <td><b>${esc(r.uraian)}</b><span class="sub">${esc(r.prk)} · ${esc(r.fungsi)} ${badge(r.status)} <span class="muted">${ks.length} kontrak</span>${r.baru ? ' <span class="tag-edit">Nilai AI belum diisi</span>' : ''}</span></td>
@@ -299,7 +317,8 @@ function pageAnggaranAI(root) {
   $('#aiFungsi').addEventListener('change', e => { aiFungsi = e.target.value; drawK(); });
   $('#aiProg').addEventListener('change', e => { aiProg = e.target.value; drawK(); });
   $('#angView').addEventListener('change', e => { angView = e.target.value; location.hash = '#/anggaran?view=' + angView; });
-  $('#aiFgrp').addEventListener('change', e => { aiFgrp = AI_FGRP[e.target.value] ? e.target.value : 'all'; aiOpen = {}; history.replaceState(null, '', '#/anggaran?view=ai' + (aiFgrp === 'all' ? '' : '&fungsi=' + aiFgrp)); navigate({ soft: true }); });
+  $('#aiFgrp').addEventListener('change', e => { aiFgrp = AI_FGRP[e.target.value] ? e.target.value : 'all'; aiOpen = {}; history.replaceState(null, '', aiUrl()); navigate({ soft: true }); });
+  $('#aiTahun').addEventListener('change', e => { aiTahun = /^(all|\d{4}(,\d{4})*)$/.test(e.target.value) ? e.target.value : 'all'; aiOpen = {}; history.replaceState(null, '', aiUrl()); navigate({ soft: true }); });
 
   /* ---- grafik ---- */
   const sorted = P.slice().sort((a, b) => b.nilaiAI - a.nilaiAI);
@@ -336,7 +355,7 @@ function pageAnggaranAI(root) {
 function pageAnggaranAO(root) {
   const A = { tahun: AI_LKAI.tahun };
   root.innerHTML = `
-    ${pageHead('Anggaran', `Anggaran Operasi (AO) tahun ${A.tahun}.`, angViewSelect())}
+    ${pageHead('Anggaran', `Anggaran Operasi (AO) tahun ${A.tahun}.`, angViewSelect(false))}
     <section class="card" style="max-width:640px;margin:12px auto;width:100%">
       <div class="row" style="gap:12px;margin-bottom:12px"><span class="kpi-icon bg-blue">${icon('wallet')}</span><div><h3 style="font-size:17px">Belum ada data Anggaran Operasi</h3><div class="small muted">Data simulasi sudah dihapus. Halaman ini akan terisi setelah laporan AO ${A.tahun} diunggah.</div></div></div>
       <p class="small muted">Sementara itu, data riil tersedia di <a href="#/anggaran?view=ai">Anggaran Investasi</a> (LKAI UP3 Masohi ${A.tahun}).</p>
@@ -1184,7 +1203,7 @@ const ROUTES = {
     title: 'Anggaran', icon: 'wallet', render: pageAnggaran, parentQuery: 'view=ringkasan',
     children: [{ v: 'ai', q: 'view=ai', title: 'Anggaran Investasi' }, { v: 'ao', q: 'view=ao', title: 'Anggaran Operasi' }],
     current: () => angView,
-    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'ai', 'ao'].includes(v)) angView = v; const f = q.get('fungsi'); if (f !== null) aiFgrp = AI_FGRP[f] ? f : 'all'; },
+    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'ai', 'ao'].includes(v)) angView = v; const f = q.get('fungsi'); if (f !== null) aiFgrp = AI_FGRP[f] ? f : 'all'; const t = q.get('tahun'); if (t !== null) aiTahun = /^(all|\d{4}(,\d{4})*)$/.test(t) ? t : 'all'; },
   },
   lisdes: { title: 'Lisdes', icon: 'home', render: pageLisdes },
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },

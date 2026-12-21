@@ -190,9 +190,11 @@ PIRU, KOBISONTA, BULA).
 - **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
 - `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
 
-## Filter fungsi di Anggaran Investasi
+## Filter fungsi & tahun di Anggaran Investasi
 
-Di toolbar halaman **Anggaran Investasi** ada pilihan **Semua Fungsi / Pemasaran / Dalefi (Keandalan & Efisiensi)**.
+Di toolbar halaman **Anggaran Investasi** ada pilihan **Semua Fungsi / Pemasaran / Dalefi (Keandalan & Efisiensi)** dan pilihan
+**tahun anggaran** (dari awalan nomor PRK: Tahun 2026, 2025 & 2026, Tahun 2025, 2024–2026, Tahun 2024; parameter URL `tahun=2025,2026`).
+Dropdown tampilan di halaman AI/AO hanya berisi Anggaran Investasi dan Anggaran Operasi; Ringkasan (AI + AO) dibuka dari menu induk **Anggaran**.
 Dalefi mencakup fungsi Keandalan, Efisiensi, dan Peningkatan Keandalan Jaringan. Pilihan ini menyaring seluruh halaman:
 KPI, grafik, Ringkasan per PRK, dan Rincian Pekerjaan (kontrak) hanya menampilkan fungsi terpilih; URL ikut berubah
 (`#/anggaran?view=ai&fungsi=dalefi`) sehingga bisa dibagikan. Ekspor Data tetap mengeluarkan seluruh PRK dan kontrak.
