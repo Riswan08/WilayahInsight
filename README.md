@@ -140,14 +140,22 @@ berkas CSV/XLS/XLSX (maks. 10 MB), tombol **Unduh Template**, pratinjau hasil ba
 ## Modul Sistem (Neraca Daya & HOP BBM)
 
 Sumber: laporan Looker Studio [Monitoring Beban Puncak Sistem UP3 Masohi](https://lookerstudio.google.com/reporting/cdaeba7d-f5bd-4e72-b5fd-789d82b78cee)
-(halaman *Dashboard UP3 Masohi* dan *Laporan Monitoring BBM UP3 Masohi*). Looker Studio tidak menyediakan API data publik dan
-pemilik laporan menonaktifkan penyematan (embed), sehingga MATA menyimpan datanya sendiri (`js/sistem-data.js`):
+(halaman *Dashboard UP3 Masohi* dan *Laporan Monitoring BBM UP3 Masohi*). Looker Studio tidak menyediakan API data, maka MATA
+membaca langsung **Google Sheets sumber laporan** (`js/sistem-data.js`, `SIS_GS`), yang dibagikan "siapa pun dengan tautan":
 
-- **Data awal**: transkripsi tabel laporan per 17 Des 2026 (neraca daya, 26 sistem) dan 20 Des 2026 (HOP BBM, 25 pembangkit).
-- **Pembaruan**: tombol **Impor Data** (role dengan hak edit) menerima CSV/XLSX hasil *Ekspor* tabel di Looker Studio (menu ⋮ pada
-  tabel → Ekspor) atau template XLSX dari MATA; kolom dikenali dari judulnya (Tanggal opsional), disimpan di browser per tanggal
-  (`wilayah-sistem-data-v1`), tanggal yang sama ditimpa. Pilihan tanggal di kepala halaman; *Kembalikan data awal* menghapus impor.
-- Rumus: CAD = DM − BP; status neraca dari laporan (bila kosong: CAD < 0 Defisit, CAD < 10% DM Siaga); HOP dari laporan (bila kosong
+- **Tarik langsung (LIVE)**: endpoint gviz CSV `docs.google.com/spreadsheets/d/<id>/gviz/tq?tqx=out:csv&sheet=<tab>` (CORS diizinkan,
+  tanpa kunci API). Neraca daya dari sheet *NeracaDaya 2026 MASOHI*: tab `Table<bulan>` (per mesin per hari; DM & BP malam dijumlahkan
+  per SISTEM, kW → MW) + tab `DB Rekapan UP3` (rekap resmi hari terakhir: nama sistem, ULP, DP, status). PLTMG Masohi–Tehoru dan Kairatu
+  tidak ada di tabel mesin, sehingga pada tanggal lain memakai rekap resmi terakhir (ditandai "rekap", tidak ikut peringkat puncak).
+  HOP BBM dari sheet *Masohi BBM*: tab `<MM>. Masohi <YYYY>` (HOP = kolom *SHO (Hari)*); baris hari mendatang dan hari yang belum diisi
+  (stock & penerimaan persis sama dengan hari sebelumnya) dibuang. Diambil per bulan (pilihan bulan di kepala halaman), cache 10 menit
+  di browser (`wilayah-sistem-live-v1`, 3 bulan terakhir), tombol *Segarkan*. Bila sheet berganti id/nama tab, ubah `SIS_GS`.
+- **Rekap bulanan** di kedua halaman: grafik total per tanggal (BP tertinggi ditandai merah / stock dengan jumlah pembangkit kritis),
+  tanggal beban puncak bulan itu, dan tabel puncak per sistem (BP maks, tanggal, rata-rata, maks/DM) atau HOP terendah per pembangkit.
+- **Data awal & impor** tetap ada sebagai cadangan: transkripsi laporan per 17 Des 2026 (neraca) dan 20 Des 2026 (HOP); tombol
+  **Impor Data** (role dengan hak edit) menerima CSV/XLSX hasil *Ekspor* tabel Looker Studio atau template MATA, disimpan per tanggal
+  (`wilayah-sistem-data-v1`). Data langsung menimpa data impor/awal pada tanggal yang sama.
+- Rumus: CAD = DM − BP; status neraca dari rekap resmi (bila kosong: CAD ≤ 0 Defisit, CAD < 15% DM Siaga); HOP dari sheet (bila kosong
   = stock ÷ rata-rata pemakaian); ambang HOP: Defisit ≤ 2 hari, Kritis 3–7, Siaga 8–14, Aman ≥ 15 (ubah di `SIS_HOP_AMBANG`).
 - Sistem (neraca) dipadankan dengan pembangkit (HOP) lewat kata pada nama, sehingga kolom HOP BBM tampil di rincian neraca dan
   ULP/sistem tampil di rincian HOP. Notifikasi lonceng menampilkan sistem siaga/defisit dan BBM kritis/defisit.
