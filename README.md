@@ -115,7 +115,9 @@ berkas CSV/XLS/XLSX (maks. 10 MB), tombol **Unduh Template**, pratinjau hasil ba
     Tgl Selesai Kontrak, Pelaksana Pekerjaan, Terbayar, Sisa AI/Lanjutan, Progres Fisik, Rencana Selesai,
     Rencana Bayar, Luncuran/Murni) + `Ringkasan PRK` (No, Status, No PRK, Fungsi, Uraian PRK, Nilai AI, Terbayar,
     Lanjutan 2027) + `Petunjuk`. Edit lalu impor kembali: rincian pekerjaan diganti seluruhnya dan ringkasan per
-    PRK dihitung ulang (Terkontrak = Σ nilai kontrak, Nilai AKI = Σ terbayar kontrak, sisa otomatis).
+    PRK dihitung ulang (Terkontrak = Σ nilai kontrak, Nilai AKI = Σ AKI kontrak, Terbayar = Σ AKI kontrak berprogres **Terbayar**
+    dan baris pajak, Sisa AKI = Nilai AKI − Terbayar). Mengubah progres pekerjaan menjadi Terbayar (AKI kosong → otomatis = nilai kontrak)
+    langsung menambah kolom Terbayar PRK; kolom Terbayar pada lembar Ringkasan PRK hanya dipakai bila PRK tidak punya kontrak.
     Angka boleh berpemisah ribuan (`124.320.393,00`), progres boleh teks bebas (`Progres Fisik 26%-50%`,
     `Pekerjaan Selesai`, `Terbayar`). Data impor tersimpan di browser (`wilayah-ai-import-v1`); tombol
     *Pulihkan data asli* / *Reset Perubahan Lokal* mengembalikan LKAI bawaan. Contoh template terisi:

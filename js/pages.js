@@ -147,14 +147,17 @@ let AI_EDIT = (() => { try { const x = JSON.parse(localStorage.getItem(AI_EDIT_K
 function aiEditSave() { try { localStorage.setItem(AI_EDIT_KEY, JSON.stringify(AI_EDIT)); } catch (e) { /* ignore */ } }
 const aiEditCount = () => Object.keys(AI_EDIT.edits).length + AI_EDIT.deleted.length;
 const aiLocalCount = () => aiEditCount() + (typeof AI_IMPORT !== 'undefined' && AI_IMPORT ? 1 : 0) + (typeof aiSkkiCount === 'function' ? aiSkkiCount() : 0);
-/* Ringkasan per PRK: Nilai AI, No SKKI, Proyeksi, Terbayar, Lanjutan 2027 dari master (ditimpa unggahan SKKI PDF per PRK); Terkontrak = Σ nilai kontrak, Nilai AKI = Σ terbayar kontrak, Sisa AI = Nilai AI − Terkontrak, Sisa AI (Proyeksi) = Sisa AI − Proyeksi */
+/* Ringkasan per PRK: Nilai AI, No SKKI, Proyeksi, Lanjutan 2027 dari master (ditimpa unggahan SKKI PDF per PRK); Terkontrak = Σ nilai kontrak, Nilai AKI = Σ AKI kontrak,
+   Terbayar = Σ AKI kontrak berprogres "Terbayar" (dan baris pajak), sehingga mengubah progres pekerjaan menjadi Terbayar langsung menambah Terbayar PRK; Sisa AKI = Nilai AKI − Terbayar,
+   Sisa AI = Nilai AI − Terkontrak, Sisa AI (Proyeksi) = Sisa AI − Proyeksi. Terbayar master hanya dipakai bila PRK tidak punya kontrak sama sekali. */
+const aiKontrakTerbayar = k => !!k && (k.progres === 'Terbayar' || !!k.pajak);
 function aiPrkAll() {
   const K = aiKontrakAll(), sum = {};
-  K.forEach(k => { const t = sum[k.prk] || (sum[k.prk] = { nilai: 0, aki: 0 }); t.nilai += k.nilai || 0; t.aki += k.aki || 0; });
+  K.forEach(k => { const t = sum[k.prk] || (sum[k.prk] = { nilai: 0, aki: 0, bayar: 0 }); t.nilai += k.nilai || 0; t.aki += k.aki || 0; if (aiKontrakTerbayar(k)) t.bayar += k.aki || 0; });
   const base = aiBase().prk;
   const SK = typeof AI_SKKI !== 'undefined' ? AI_SKKI : {};
-  const rows = base.map(p => { const t = sum[p.prk] || { nilai: 0, aki: 0 }, o = SK[p.prk] || null; const nilaiAI = o && o.nilaiAI != null ? o.nilaiAI : (p.nilaiAI || 0), proyeksi = o && o.proyeksi != null ? o.proyeksi : (p.proyeksi || 0); return { ...p, nilaiAI, skki: o && o.skki ? o.skki : (p.skki || ''), skkiFile: o ? o.file || '' : '', skkiTgl: o && o.tanggal ? o.tanggal : (p.skkiTgl || ''), proyeksi, terkontrak: t.nilai, sisaAI: nilaiAI - t.nilai, sisaProyeksi: nilaiAI - t.nilai - proyeksi, nilaiAKI: t.aki, sisaAKI: t.aki - (p.terbayar || 0), lanjutan2027: p.lanjutan2027 || 0 }; });
-  Object.keys(sum).filter(c => !base.some(b => b.prk === c)).sort().forEach(c => { const t = sum[c], k = K.find(x => x.prk === c), o = SK[c] || null; const nilaiAI = o && o.nilaiAI != null ? o.nilaiAI : 0, proyeksi = o && o.proyeksi != null ? o.proyeksi : 0; rows.push({ no: rows.length + 1, status: k.status, prk: c, fungsi: k.fungsi, uraian: '(PRK belum ada di Ringkasan PRK)', skki: o && o.skki ? o.skki : '', skkiFile: o ? o.file || '' : '', skkiTgl: o && o.tanggal ? o.tanggal : '', nilaiAI, proyeksi, terkontrak: t.nilai, sisaAI: nilaiAI - t.nilai, sisaProyeksi: nilaiAI - t.nilai - proyeksi, nilaiAKI: t.aki, terbayar: 0, sisaAKI: t.aki, lanjutan2027: 0, baru: !nilaiAI }); });
+  const rows = base.map(p => { const t = sum[p.prk] || { nilai: 0, aki: 0, bayar: 0 }, o = SK[p.prk] || null; const nilaiAI = o && o.nilaiAI != null ? o.nilaiAI : (p.nilaiAI || 0), proyeksi = o && o.proyeksi != null ? o.proyeksi : (p.proyeksi || 0); const terbayar = sum[p.prk] ? t.bayar : (p.terbayar || 0); return { ...p, nilaiAI, terbayar, skki: o && o.skki ? o.skki : (p.skki || ''), skkiFile: o ? o.file || '' : '', skkiTgl: o && o.tanggal ? o.tanggal : (p.skkiTgl || ''), proyeksi, terkontrak: t.nilai, sisaAI: nilaiAI - t.nilai, sisaProyeksi: nilaiAI - t.nilai - proyeksi, nilaiAKI: t.aki, sisaAKI: t.aki - terbayar, lanjutan2027: p.lanjutan2027 || 0 }; });
+  Object.keys(sum).filter(c => !base.some(b => b.prk === c)).sort().forEach(c => { const t = sum[c], k = K.find(x => x.prk === c), o = SK[c] || null; const nilaiAI = o && o.nilaiAI != null ? o.nilaiAI : 0, proyeksi = o && o.proyeksi != null ? o.proyeksi : 0; rows.push({ no: rows.length + 1, status: k.status, prk: c, fungsi: k.fungsi, uraian: '(PRK belum ada di Ringkasan PRK)', skki: o && o.skki ? o.skki : '', skkiFile: o ? o.file || '' : '', skkiTgl: o && o.tanggal ? o.tanggal : '', nilaiAI, proyeksi, terkontrak: t.nilai, sisaAI: nilaiAI - t.nilai, sisaProyeksi: nilaiAI - t.nilai - proyeksi, nilaiAKI: t.aki, terbayar: t.bayar, sisaAKI: t.aki - t.bayar, lanjutan2027: 0, baru: !nilaiAI }); });
   return rows;
 }
 function aiKontrakAll() { return aiBase().kontrak.filter(k => !AI_EDIT.deleted.includes(k.id)).map(k => AI_EDIT.edits[k.id] ? { ...k, ...AI_EDIT.edits[k.id], edited: true } : k); }
@@ -167,7 +170,7 @@ function aiOpenEdit(k) {
       <div class="field"><label for="aiPelaksana">Pelaksana</label><input id="aiPelaksana" name="pelaksana" value="${esc(k.pelaksana)}" placeholder="cth. PT NIAR INDAH PERSADA"></div>
       <div class="form-row">
         <div class="field"><label for="aiNilai">Nilai kontrak (Rp)</label><input id="aiNilai" name="nilai" type="number" min="0" step="1" value="${k.nilai || ''}" placeholder="0"><div class="error">Nilai harus angka ≥ 0.</div></div>
-        <div class="field"><label for="aiAki">AKI (Rp)</label><input id="aiAki" name="aki" type="number" min="0" step="1" value="${k.aki || ''}" placeholder="0"><div class="error">AKI harus angka ≥ 0.</div></div>
+        <div class="field"><label for="aiAki">AKI (Rp)</label><input id="aiAki" name="aki" type="number" min="0" step="1" value="${k.aki || ''}" placeholder="0"><div class="error">AKI harus angka ≥ 0.</div><div class="hint">Nilai yang dibayar. Bila progres <b>Terbayar</b> dan AKI kosong, AKI otomatis = nilai kontrak dan masuk ke kolom Terbayar PRK.</div></div>
       </div>
       <div class="form-row">
         <div class="field"><label for="aiProgres">Progres</label><select id="aiProgres" name="progres">${AI_PROG_OPTS.map(o => `<option value="${esc(o.v)}"${o.v === k.progres ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}${AI_PROG_OPTS.some(o => o.v === k.progres) ? '' : `<option value="${esc(k.progres)}" selected>${esc(k.progres)}</option>`}</select></div>
@@ -181,10 +184,13 @@ function aiOpenEdit(k) {
       chk('uraian', !f.uraian.value.trim()); chk('nilai', f.nilai.value !== '' && !(Number(f.nilai.value) >= 0)); chk('aki', f.aki.value !== '' && !(Number(f.aki.value) >= 0));
       if (!ok) return;
       const opt = AI_PROG_OPTS.find(o => o.v === f.progres.value);
-      AI_EDIT.edits[k.id] = { uraian: f.uraian.value.trim(), pelaksana: f.pelaksana.value.trim(), nilai: Math.round(Number(f.nilai.value) || 0), aki: Math.round(Number(f.aki.value) || 0), progres: f.progres.value, progresPct: opt ? opt.pct : k.progresPct, rencBayar: f.rencBayar.value.trim() };
+      const nilai = Math.round(Number(f.nilai.value) || 0); let aki = Math.round(Number(f.aki.value) || 0);
+      if (f.progres.value === 'Terbayar' && !aki) aki = nilai; // terbayar penuh bila AKI tidak diisi
+      AI_EDIT.edits[k.id] = { uraian: f.uraian.value.trim(), pelaksana: f.pelaksana.value.trim(), nilai, aki, progres: f.progres.value, progresPct: opt ? opt.pct : k.progresPct, rencBayar: f.rencBayar.value.trim() };
       aiEditSave(); closeModal(); toast('Perubahan pekerjaan disimpan.'); navigate({ soft: true });
     });
     root.querySelector('#aiDelBtn').addEventListener('click', () => aiConfirmDelete(k));
+    root.querySelector('#aiProgres').addEventListener('change', e => { const a = root.querySelector('#aiAki'), n = root.querySelector('#aiNilai'); if (e.target.value === 'Terbayar' && !Number(a.value)) a.value = Math.round(Number(n.value) || 0) || ''; });
   });
 }
 function aiConfirmDelete(k) {
