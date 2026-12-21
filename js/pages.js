@@ -885,6 +885,156 @@ function pageSistem(root) {
   r.teardown = () => { off(); if (td) td(); }; return r;
 }
 
+/* ======================= NIAGA & PELANGGAN ======================= */
+/* Sumber: Google Sheets "Rekap 309 UP3 Masohi 2026" (js/niaga-data.js). Tiga tampilan: ringkasan, pelanggan & daya, penjualan. */
+let niaView = 'ringkasan';
+const NIA_GOL_COLOR = { S: C.purple, R: C.primary, B: C.orange, I: C.amber, P: C.green, L: C.teal, T: C.muted, C: C.muted };
+const niaViewSelect = () => selectHtml('niaView', [{ v: 'ringkasan', label: 'Ringkasan Niaga' }, { v: 'pelanggan', label: 'Pelanggan & Daya' }, { v: 'penjualan', label: 'Penjualan Tenaga Listrik' }], niaView);
+function niagaListener() { const on = () => { if (location.hash.startsWith('#/niaga') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('niaga:update', on); return () => document.removeEventListener('niaga:update', on); }
+const niaGwh = kwh => fmt.dec(kwh / 1e6, 2), niaMva = va => fmt.dec(va / 1e6, 2);
+const niaDelta = (cur, prev, f, unit, label) => prev == null ? null : { val: `${cur - prev >= 0 ? '+' : ''}${f(cur - prev)}${unit}`, good: cur >= prev, label };
+const niaPctTxt = p => p == null ? '—' : `${p >= 0 ? '+' : ''}${fmt.pct(p, 1)}`;
+const niaDot = g => `<span class="legend-dot" style="background:${NIA_GOL_COLOR[g] || C.muted};display:inline-block;margin-right:6px"></span>`;
+const niaPrevLabel = m => m > 0 ? `vs ${NIA_BULAN[m - 1]}` : 'bulan pertama';
+function niaHead(title, sub) {
+  const ms = niaMonths(), m = niaCurMonth();
+  return pageHead(title, sub, `${niaViewSelect()}${selectHtml('niaUnit', NIA_UNITS.map(u => ({ v: u, label: niaUnitLabel(u) })), niaUnit(), 'select')}${selectHtml('niaBulan', ms.length ? ms.map(i => ({ v: String(i), label: niaMonthLabel(i) })) : [{ v: '', label: 'Belum ada bulan' }], m == null ? '' : String(m), 'select')}<button class="btn btn-ghost" type="button" data-nia="refresh" title="Tarik ulang dari Google Sheets">${icon('refresh')} Segarkan</button>`);
+}
+function niaBar() {
+  const L = NIA.live, ok = L.status === 'ok' || L.status === 'cache', ms = niaMonths();
+  const b = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, '#fee2e2', C.red] : ok ? ['LIVE', C.green, '#dcfce7', '#15803d'] : ['MENUNGGU', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
+  return `<div class="live-bar"><span class="live" style="color:${b[3]};background:${b[2]}"><i style="background:${b[1]}"></i>${b[0]}</span>
+    <span class="muted small">Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> (tab REKAP Penambahan Pelanggan · Penjualan · Daya Tersambung · REKAP 309)${ms.length ? ` · data s.d. <b>${esc(niaMonthLabel(ms[ms.length - 1]))}</b>` : ''}${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''}</span></div>`;
+}
+function niaBind(root) {
+  root.querySelectorAll('[data-nia="refresh"]').forEach(b => b.addEventListener('click', () => niaLiveFetch(true).then(() => toast(NIA.live.error ? 'Gagal menarik data: ' + NIA.live.error : 'Data Niaga diperbarui dari Google Sheets.', !!NIA.live.error))));
+  const vs = $('#niaView'); if (vs) vs.addEventListener('change', e => { niaView = e.target.value; history.replaceState(null, '', '#/niaga?view=' + niaView); navigate({ soft: true }); });
+  const us = $('#niaUnit'); if (us) us.addEventListener('change', e => { NIA.ui.unit = e.target.value; niaSaveUi(); navigate({ soft: true }); });
+  const mb = $('#niaBulan'); if (mb) mb.addEventListener('change', e => { NIA.ui.bulan = Number(e.target.value); niaSaveUi(); navigate({ soft: true }); });
+}
+function niaEmpty(root, title, sub) {
+  const L = NIA.live;
+  root.innerHTML = `${niaHead(title, sub)}${niaBar()}<section class="card"><div class="empty">${L.status === 'loading' ? 'Memuat data niaga dari Google Sheets…' : L.status === 'error' ? `Data belum dapat ditarik: ${esc(L.error)} <button class="btn btn-ghost btn-sm" type="button" data-nia="refresh">Coba lagi</button>` : 'Belum ada data.'}</div></section>`;
+  niaBind(root); return {};
+}
+function pageNiaga(root) {
+  const off = niagaListener(); niaLiveFetch();
+  const r = (niaView === 'pelanggan' ? pageNiagaPelanggan(root) : niaView === 'penjualan' ? pageNiagaPenjualan(root) : pageNiagaRingkasan(root)) || {}; const td = r.teardown;
+  r.teardown = () => { off(); if (td) td(); }; return r;
+}
+const niaUnitRows = m => [...NIA_UNITS.filter(x => x !== 'UP3 MASOHI'), 'UP3 MASOHI'].map(x => ({ x, up3: x === 'UP3 MASOHI', t: niaTotal(x, m) }));
+const niaKum = (x, m, k) => { const t = niaData().rekap[x]; return t ? t.total.slice(0, m + 1).reduce((a, b) => a + b[k], 0) : 0; };
+
+function pageNiagaRingkasan(root) {
+  const title = 'Niaga & Pelanggan · Ringkasan';
+  if (!niaData()) return niaEmpty(root, title, 'Pelanggan, daya tersambung, penjualan tenaga listrik, dan pendapatan UP3 Masohi per unit.');
+  const m = niaCurMonth(), u = niaUnit(), ms = niaMonths(), T = niaTotal(u, m), P = m > 0 ? niaTotal(u, m - 1) : null;
+  const tambah = niaSeri('plg', 'bulanan', u), tambahKum = niaSeri('plg', 'kumulatif', u), yJ = niaYoy('jual', u);
+  const gol = niaGolongan(u, m), units = NIA_UNITS.filter(x => x !== 'UP3 MASOHI'), tot = niaTotal('UP3 MASOHI', m);
+  const bln25 = niaBulananDariKumulatif(yJ[2025]), bln26 = niaSeri('jual', 'bulanan', u).map(v => v / 1e6);
+  root.innerHTML = `
+    ${niaHead(title, `Posisi <b>${esc(niaMonthLabel(m))}</b> · ${esc(niaUnitLabel(u))} · Laporan Penjualan Tenaga Listrik (309) versi pusat.`)}
+    ${niaBar()}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'users', color: 'primary', label: 'Jumlah Pelanggan', value: fmt.num(T.plg), unit: 'plg', delta: niaDelta(T.plg, P && P.plg, v => fmt.num(v), ' plg', niaPrevLabel(m)) || { val: `+${fmt.num(tambah[m])} plg`, good: true, label: 'penambahan bulan ini' }, foot: `+${fmt.num(tambahKum[m])} plg kumulatif ${NIA_GS.tahun}` })}
+      ${kpiCard({ icon: 'zap', color: 'amber', label: 'Daya Tersambung', value: niaMva(T.va), unit: 'MVA', delta: niaDelta(T.va / 1e6, P && P.va / 1e6, v => fmt.dec(v, 2), ' MVA', niaPrevLabel(m)), foot: `rata-rata ${fmt.num(T.vaplg)} VA per pelanggan` })}
+      ${kpiCard({ icon: 'activity', color: 'green', label: 'Penjualan Bulan Ini', value: niaGwh(T.kwh), unit: 'GWh', delta: niaDelta(T.kwh / 1e6, P && P.kwh / 1e6, v => fmt.dec(v, 2), ' GWh', niaPrevLabel(m)), foot: `kumulatif ${fmt.dec(yJ[2026][m], 2)} GWh · ${niaPctTxt(niaPct(yJ[2026][m], yJ[2025][m]))} YoY` })}
+      ${kpiCard({ icon: 'wallet', color: 'purple', label: 'Pendapatan Penjualan', value: fmt.rp(T.rp), delta: niaDelta(T.rp / 1e9, P && P.rp / 1e9, v => fmt.dec(v, 2), ' M', niaPrevLabel(m)), foot: `harga rata-rata Rp ${fmt.num(T.rpkwh)}/kWh` })}
+    </div>
+    <div class="grid grid-2">
+      <section class="card">${cardHead('Penjualan Bulanan (GWh)', `${NIA_GS.tahun} vs ${NIA_GS.tahun - 1} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaJual" role="img" aria-label="Penjualan bulanan"></canvas></div></section>
+      <section class="card">${cardHead('Komposisi per Golongan Tarif', `${esc(niaMonthLabel(m))} · porsi kWh, pelanggan, dan pendapatan`)}
+        <div class="grid grid-2" style="align-items:center"><div class="chart-box h-220"><canvas id="chNiaGol" role="img" aria-label="Komposisi kWh per golongan"></canvas></div>
+        <div class="legend-list">${gol.map(g => legendItem(NIA_GOL_COLOR[g.g], g.nama, `${fmt.num(g.plg)} plg · ${fmt.rp(g.rp)}`, fmt.pct(g.kwh / (T.kwh || 1) * 100, 1))).join('')}</div></div></section>
+    </div>
+    <section class="card">${cardHead('Per Unit Layanan', `${esc(niaMonthLabel(m))} · pelanggan, daya, penjualan, dan pendapatan tiap ULP`)}
+      <div class="grid grid-4-8">
+        <div class="chart-box h-260"><canvas id="chNiaUlp" role="img" aria-label="Penjualan per ULP"></canvas></div>
+        <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">Pelanggan</th><th class="num">+Bulan ini</th><th class="num">Daya (MVA)</th><th class="num">kWh</th><th class="num">Pendapatan</th><th class="num">Rp/kWh</th><th style="min-width:110px">Porsi kWh</th></tr></thead><tbody>
+          ${niaUnitRows(m).map(({ x, up3, t }) => { const tb = niaSeri('plg', 'bulanan', x)[m]; return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.plg)}</td><td class="num ${tb < 0 ? 'c-red' : 'c-green'}">${tb >= 0 ? '+' : ''}${fmt.num(tb)}</td><td class="num">${niaMva(t.va)}</td><td class="num">${fmt.num(t.kwh)}</td><td class="num">${fmt.rp(t.rp)}</td><td class="num">${fmt.num(t.rpkwh)}</td><td>${up3 ? '' : progressRow(t.kwh / (tot.kwh || 1) * 100, C.primary)}</td></tr>`; }).join('')}
+        </tbody></table></div>
+      </div></section>`;
+  mkChart($('#chNiaJual'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), bln25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), bln26.map((v, i) => ms.includes(i) ? +v.toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
+  mkChart($('#chNiaGol'), { type: 'doughnut', data: { labels: gol.map(g => g.nama), datasets: [{ data: gol.map(g => g.kwh), backgroundColor: gol.map(g => NIA_GOL_COLOR[g.g]), borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] }, options: { maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)} kWh (${fmt.pct(c.parsed / (T.kwh || 1) * 100, 1)})` } } } } });
+  mkChart($('#chNiaUlp'), { type: 'bar', data: { labels: units.map(x => niaUnitLabel(x).replace('ULP ', '')), datasets: [barDs('Penjualan (GWh)', units.map(x => +(niaTotal(x, m).kwh / 1e6).toFixed(2)), C.green)] }, options: { maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmt.dec(c.parsed.x, 2)} GWh` } } }, scales: { x: scaleY(v => fmt.dec(v, 0)), y: scaleX() } } });
+  niaBind(root);
+  return { export: () => ({ name: `Niaga-Ringkasan-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', 'Daya (VA)', 'kWh', 'Rupiah', 'Rp/kWh'], rows: niaUnitRows(m).map(({ x, t }) => [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], t.va, t.kwh, t.rp, Math.round(t.rpkwh)]) }) };
+}
+
+function pageNiagaPelanggan(root) {
+  const title = 'Niaga & Pelanggan · Pelanggan & Daya';
+  if (!niaData()) return niaEmpty(root, title, 'Penambahan pelanggan dan daya tersambung per unit dan per tarif, dibandingkan tahun lalu.');
+  const m = niaCurMonth(), u = niaUnit(), ms = niaMonths(), T = niaTotal(u, m), P = m > 0 ? niaTotal(u, m - 1) : null, D = niaData();
+  const tb = niaSeri('plg', 'bulanan', u), tk = niaSeri('plg', 'kumulatif', u), yP = niaYoy('plg', u), yD = niaYoy('daya', u), tb25 = niaBulananDariKumulatif(yP[2025]);
+  const plgSeri = niaSeri('plg', 'total', u), dayaSeri = niaSeri('daya', 'total', u);
+  const tarif = Object.entries(D.plg.tarif).filter(([k]) => k !== 'TOTAL').map(([k, arr]) => ({ k, g: k.charAt(0), bulan: arr[m], kum: arr.slice(0, m + 1).reduce((a, b) => a + b, 0) })).filter(x => x.kum || x.bulan || (D.daya.tarif[x.k] && D.daya.tarif[x.k][m]));
+  const totTarif = D.plg.tarif.TOTAL ? D.plg.tarif.TOTAL[m] : tarif.reduce((a, x) => a + x.bulan, 0);
+  root.innerHTML = `
+    ${niaHead(title, `Posisi <b>${esc(niaMonthLabel(m))}</b> · ${esc(niaUnitLabel(u))} · penambahan pelanggan netto dan daya tersambung dari Laporan 309.`)}
+    ${niaBar()}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'users', color: 'primary', label: 'Jumlah Pelanggan', value: fmt.num(T.plg), unit: 'plg', delta: niaDelta(T.plg, P && P.plg, v => fmt.num(v), ' plg', niaPrevLabel(m)), foot: `posisi akhir ${NIA_BULAN[m]} ${NIA_GS.tahun}` })}
+      ${kpiCard({ icon: 'plus', color: 'green', label: 'Penambahan Bulan Ini', value: fmt.num(tb[m]), unit: 'plg', delta: niaDelta(tb[m], m > 0 ? tb[m - 1] : null, v => fmt.num(v), ' plg', niaPrevLabel(m)), foot: `${NIA_GS.tahun - 1}: ${fmt.num(tb25[m])} plg pada bulan yang sama` })}
+      ${kpiCard({ icon: 'trendUp', color: yP[2026][m] >= yP[2025][m] ? 'green' : 'red', label: `Kumulatif ${NIA_GS.tahun}`, value: fmt.num(tk[m]), unit: 'plg', delta: { val: niaPctTxt(niaPct(yP[2026][m], yP[2025][m])), good: yP[2026][m] >= yP[2025][m], label: `vs ${fmt.num(yP[2025][m])} plg s.d. ${NIA_BULAN[m]} ${NIA_GS.tahun - 1}` }, foot: `rata-rata ${fmt.num(tk[m] / (m + 1))} plg per bulan` })}
+      ${kpiCard({ icon: 'zap', color: 'amber', label: 'Tambahan Daya Kumulatif', value: fmt.dec(yD[2026][m], 2), unit: 'MVA', delta: { val: niaPctTxt(niaPct(yD[2026][m], yD[2025][m])), good: yD[2026][m] >= yD[2025][m], label: `vs ${fmt.dec(yD[2025][m], 2)} MVA s.d. ${NIA_BULAN[m]} ${NIA_GS.tahun - 1}` }, foot: `daya tersambung ${niaMva(T.va)} MVA` })}
+    </div>
+    <div class="grid grid-2">
+      <section class="card">${cardHead('Penambahan Pelanggan Bulanan', `${NIA_GS.tahun} (batang) vs ${NIA_GS.tahun - 1} (garis) · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaTambah" role="img" aria-label="Penambahan pelanggan bulanan"></canvas></div></section>
+      <section class="card">${cardHead('Jumlah Pelanggan & Daya Tersambung', `posisi akhir bulan ${NIA_GS.tahun} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaPlg" role="img" aria-label="Jumlah pelanggan dan daya tersambung per bulan"></canvas></div></section>
+    </div>
+    <div class="grid grid-2">
+      <section class="card">${cardHead('Per Unit Layanan', `${esc(niaMonthLabel(m))} · penambahan pelanggan dan daya`)}
+        <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">Pelanggan</th><th class="num">+Bulan</th><th class="num">Kum. ${NIA_GS.tahun}</th><th class="num">Kum. ${NIA_GS.tahun - 1}</th><th class="num">YoY</th><th class="num">+Daya (MVA)</th></tr></thead><tbody>
+          ${niaUnitRows(m).map(({ x, up3, t }) => { const b = niaSeri('plg', 'bulanan', x)[m], y = niaYoy('plg', x), d = niaYoy('daya', x), p = niaPct(y[2026][m], y[2025][m]); return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${fmt.num(b)}</td><td class="num"><b>${fmt.num(y[2026][m])}</b></td><td class="num muted">${fmt.num(y[2025][m])}</td><td class="num ${p == null ? '' : p >= 0 ? 'c-green' : 'c-red'}">${niaPctTxt(p)}</td><td class="num">${fmt.dec(d[2026][m], 2)}</td></tr>`; }).join('')}
+        </tbody></table></div></section>
+      <section class="card">${cardHead('Penambahan per Tarif · UP3 Masohi', `${esc(niaMonthLabel(m))} dan kumulatif ${NIA_GS.tahun} (netto, sudah termasuk pengurangan)`)}
+        <div class="table-wrap" style="max-height:400px;overflow:auto"><table><thead><tr><th>Tarif</th><th>Golongan</th><th class="num">Bulan ini</th><th class="num">Kum. ${NIA_GS.tahun}</th><th class="num">Daya tarif (MVA)</th></tr></thead><tbody>
+          ${tarif.map(x => `<tr><td><b>${esc(x.k)}</b></td><td>${niaDot(x.g)}${esc(NIA_GOL[x.g] || x.g)}</td><td class="num ${x.bulan < 0 ? 'c-red' : ''}">${x.bulan >= 0 ? '+' : ''}${fmt.num(x.bulan)}</td><td class="num"><b>${x.kum >= 0 ? '+' : ''}${fmt.num(x.kum)}</b></td><td class="num muted">${D.daya.tarif[x.k] ? niaMva(D.daya.tarif[x.k][m]) : '—'}</td></tr>`).join('')}
+          <tr class="row-total"><td colspan="2"><b>Total UP3 Masohi</b></td><td class="num">${totTarif >= 0 ? '+' : ''}${fmt.num(totTarif)}</td><td class="num">+${fmt.num(tarif.reduce((a, x) => a + x.kum, 0))}</td><td class="num">${niaMva(niaTotal('UP3 MASOHI', m).va)}</td></tr>
+        </tbody></table></div>
+        <div class="small muted" style="margin-top:8px">Rincian per tarif tersedia untuk UP3 Masohi (agregat) pada sumber; per ULP hanya tersedia totalnya.</div></section>
+    </div>`;
+  mkChart($('#chNiaTambah'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(`Penambahan ${NIA_GS.tahun}`, tb.map((v, i) => ms.includes(i) ? v : null), C.primary), { ...lineDs(`Penambahan ${NIA_GS.tahun - 1}`, tb25, C.orange), type: 'line', fill: false, pointRadius: 3, borderDash: [5, 4], borderWidth: 2 }] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.y)} plg` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v)) } } });
+  mkChart($('#chNiaPlg'), { type: 'line', data: { labels: MONTHS, datasets: [lineDs('Pelanggan', plgSeri.map((v, i) => ms.includes(i) ? v : null), C.primary, { yAxisID: 'y' }), lineDs('Daya tersambung (MVA)', dayaSeri.map((v, i) => ms.includes(i) ? +(v / 1e6).toFixed(2) : null), C.amber, { yAxisID: 'y1', fill: false })] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.datasetIndex ? fmt.dec(c.parsed.y, 2) + ' MVA' : fmt.num(c.parsed.y) + ' plg'}` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v), { beginAtZero: false }), y1: scaleY(v => fmt.dec(v, 1), { position: 'right', beginAtZero: false, grid: { display: false } }) } } });
+  niaBind(root);
+  return { export: () => ({ name: `Niaga-Pelanggan-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', `Kumulatif ${NIA_GS.tahun}`, `Kumulatif ${NIA_GS.tahun - 1}`, 'Tambahan daya kumulatif (MVA)', 'Daya tersambung (VA)'], rows: niaUnitRows(m).map(({ x, t }) => { const y = niaYoy('plg', x), d = niaYoy('daya', x); return [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], y[2026][m], y[2025][m], d[2026][m], t.va]; }) }) };
+}
+
+function pageNiagaPenjualan(root) {
+  const title = 'Niaga & Pelanggan · Penjualan Tenaga Listrik';
+  if (!niaData()) return niaEmpty(root, title, 'kWh dan rupiah penjualan per tarif, per golongan, dan per unit, dibandingkan kumulatif tahun lalu.');
+  const m = niaCurMonth(), u = niaUnit(), ms = niaMonths(), T = niaTotal(u, m), P = m > 0 ? niaTotal(u, m - 1) : null;
+  const y = niaYoy('jual', u), rows = niaTarifRows(u, m), gol = niaGolongan(u, m), kumRp = niaKum(u, m, 'rp'), kumKwh = niaKum(u, m, 'kwh');
+  root.innerHTML = `
+    ${niaHead(title, `Posisi <b>${esc(niaMonthLabel(m))}</b> · ${esc(niaUnitLabel(u))} · Laporan 309 versi pusat (plus tarif).`)}
+    ${niaBar()}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'activity', color: 'green', label: 'Penjualan Bulan Ini', value: niaGwh(T.kwh), unit: 'GWh', delta: niaDelta(T.kwh / 1e6, P && P.kwh / 1e6, v => fmt.dec(v, 2), ' GWh', niaPrevLabel(m)), foot: `${fmt.num(T.kwh)} kWh` })}
+      ${kpiCard({ icon: 'trendUp', color: y[2026][m] >= y[2025][m] ? 'green' : 'red', label: `Kumulatif ${NIA_GS.tahun}`, value: fmt.dec(y[2026][m], 2), unit: 'GWh', delta: { val: niaPctTxt(niaPct(y[2026][m], y[2025][m])), good: y[2026][m] >= y[2025][m], label: `vs ${fmt.dec(y[2025][m], 2)} GWh s.d. ${NIA_BULAN[m]} ${NIA_GS.tahun - 1}` }, foot: `rata-rata ${fmt.dec(y[2026][m] / (m + 1), 2)} GWh per bulan` })}
+      ${kpiCard({ icon: 'wallet', color: 'purple', label: 'Pendapatan Bulan Ini', value: fmt.rp(T.rp), delta: niaDelta(T.rp / 1e9, P && P.rp / 1e9, v => fmt.dec(v, 2), ' M', niaPrevLabel(m)), foot: `kumulatif ${fmt.rp(kumRp)}` })}
+      ${kpiCard({ icon: 'percent', color: 'primary', label: 'Harga Rata-rata', value: fmt.num(T.rpkwh), unit: 'Rp/kWh', delta: niaDelta(T.rpkwh, P && P.rpkwh, v => fmt.num(v), ' Rp/kWh', niaPrevLabel(m)), foot: `kumulatif Rp ${fmt.num(kumRp / (kumKwh || 1))}/kWh` })}
+    </div>
+    <div class="grid grid-2">
+      <section class="card">${cardHead('Penjualan Kumulatif (GWh)', `${NIA_GS.tahun} vs ${NIA_GS.tahun - 1} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaKum" role="img" aria-label="Penjualan kumulatif"></canvas></div></section>
+      <section class="card">${cardHead('kWh & Pendapatan per Golongan', `${esc(niaMonthLabel(m))} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaGolBar" role="img" aria-label="kWh dan rupiah per golongan"></canvas></div></section>
+    </div>
+    <section class="card">${cardHead('Rincian per Tarif', `${esc(niaUnitLabel(u))} · ${esc(niaMonthLabel(m))} · pelanggan, daya, kWh, rupiah`, `<span class="small muted">${rows.filter(r => r.tipe === 'tarif').length} tarif aktif</span>`)}
+      <div class="table-wrap"><table><thead><tr><th>Tarif</th><th class="num">Pelanggan</th><th class="num">Daya (VA)</th><th class="num">kWh</th><th class="num">Rupiah</th><th class="num">Rp/kWh</th><th class="num">kWh/plg</th><th style="min-width:110px">Porsi kWh</th></tr></thead><tbody>
+        ${rows.map(r => r.tipe === 'sub'
+          ? `<tr class="row-sub"><td>${niaDot(r.g)}<b>${esc(r.label)}</b></td><td class="num"><b>${fmt.num(r.plg)}</b></td><td class="num"><b>${fmt.num(r.va)}</b></td><td class="num"><b>${fmt.num(r.kwh)}</b></td><td class="num"><b>${fmt.num(r.rp)}</b></td><td class="num">${fmt.num(r.kwh ? r.rp / r.kwh : 0)}</td><td class="num">${fmt.num(r.plg ? r.kwh / r.plg : 0)}</td><td>${progressRow(r.kwh / (T.kwh || 1) * 100, NIA_GOL_COLOR[r.g])}</td></tr>`
+          : `<tr><td class="muted" style="padding-left:24px">${esc(r.label)}</td><td class="num">${fmt.num(r.plg)}</td><td class="num">${fmt.num(r.va)}</td><td class="num">${fmt.num(r.kwh)}</td><td class="num">${fmt.num(r.rp)}</td><td class="num">${fmt.num(r.kwh ? r.rp / r.kwh : 0)}</td><td class="num">${fmt.num(r.plg ? r.kwh / r.plg : 0)}</td><td></td></tr>`).join('')}
+        <tr class="row-total"><td><b>Jumlah ${esc(niaUnitLabel(u))}</b></td><td class="num"><b>${fmt.num(T.plg)}</b></td><td class="num"><b>${fmt.num(T.va)}</b></td><td class="num"><b>${fmt.num(T.kwh)}</b></td><td class="num"><b>${fmt.num(T.rp)}</b></td><td class="num">${fmt.num(T.rpkwh)}</td><td class="num">${fmt.num(T.plg ? T.kwh / T.plg : 0)}</td><td></td></tr>
+      </tbody></table></div></section>
+    <section class="card">${cardHead('Per Unit Layanan', `${esc(niaMonthLabel(m))} dan kumulatif ${NIA_GS.tahun}`)}
+      <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">kWh bulan</th><th class="num">Rupiah bulan</th><th class="num">Rp/kWh</th><th class="num">Kum. GWh ${NIA_GS.tahun}</th><th class="num">Kum. GWh ${NIA_GS.tahun - 1}</th><th class="num">YoY</th><th class="num">Kum. Rupiah</th></tr></thead><tbody>
+        ${niaUnitRows(m).map(({ x, up3, t }) => { const yy = niaYoy('jual', x), p = niaPct(yy[2026][m], yy[2025][m]); return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.kwh)}</td><td class="num">${fmt.rp(t.rp)}</td><td class="num">${fmt.num(t.rpkwh)}</td><td class="num"><b>${fmt.dec(yy[2026][m], 2)}</b></td><td class="num muted">${fmt.dec(yy[2025][m], 2)}</td><td class="num ${p == null ? '' : p >= 0 ? 'c-green' : 'c-red'}">${niaPctTxt(p)}</td><td class="num">${fmt.rp(niaKum(x, m, 'rp'))}</td></tr>`; }).join('')}
+      </tbody></table></div></section>`;
+  mkChart($('#chNiaKum'), { type: 'line', data: { labels: MONTHS, datasets: [lineDs(String(NIA_GS.tahun - 1), y[2025], C.orange, { fill: false, borderDash: [5, 4], borderWidth: 2 }), lineDs(String(NIA_GS.tahun), y[2026].map((v, i) => ms.includes(i) ? v : null), C.primary)] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
+  mkChart($('#chNiaGolBar'), { type: 'bar', data: { labels: gol.map(g => g.nama), datasets: [barDs('kWh (ribu)', gol.map(g => Math.round(g.kwh / 1e3)), C.green, { yAxisID: 'y' }), barDs('Rupiah (juta)', gol.map(g => Math.round(g.rp / 1e6)), C.purple, { yAxisID: 'y1' })] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.y)}` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v)), y1: scaleY(v => fmt.num(v), { position: 'right', grid: { display: false } }) } } });
+  niaBind(root);
+  return { export: () => ({ name: `Niaga-Penjualan-${niaUnitLabel(u).replace(/\s+/g, '-')}-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Tarif', 'Pelanggan', 'Daya (VA)', 'kWh', 'Rupiah'], rows: [...rows.map(r => [r.label, r.plg, r.va, r.kwh, r.rp]), ['Jumlah', T.plg, T.va, T.kwh, T.rp]] }) };
+}
+
 /* ======================= PANTAU PADAM ======================= */
 function pagePadam(root) { return pagePadamLive(root); } // data demo Pantau Padam dihapus; selalu sumber live
 
@@ -1570,6 +1720,12 @@ const ROUTES = {
     children: [{ v: 'neraca', q: 'view=neraca', title: 'Neraca Daya Sistem' }, { v: 'hop', q: 'view=hop', title: 'HOP BBM Sistem' }],
     current: () => sisView, count: () => { try { const N = sisNeraca(SIS.ui.neracaTgl); return N.rows.filter(r => r.status !== 'Aman').length; } catch (e) { return 0; } },
     applyQuery: q => { const v = q.get('view'); if (v && ['neraca', 'hop'].includes(v)) sisView = v; },
+  },
+  niaga: {
+    title: 'Niaga & Pelanggan', icon: 'trendUp', render: pageNiaga, parentQuery: 'view=ringkasan',
+    children: [{ v: 'ringkasan', q: 'view=ringkasan', title: 'Ringkasan Niaga' }, { v: 'pelanggan', q: 'view=pelanggan', title: 'Pelanggan & Daya' }, { v: 'penjualan', q: 'view=penjualan', title: 'Penjualan Tenaga Listrik' }],
+    current: () => niaView,
+    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'pelanggan', 'penjualan'].includes(v)) niaView = v; },
   },
   lisdes: {
     title: 'Lisdes', icon: 'home', render: pageLisdes, parentQuery: 'view=rdb',

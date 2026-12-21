@@ -170,6 +170,18 @@ membaca langsung **Google Sheets sumber laporan** (`js/sistem-data.js`, `SIS_GS`
   tautan baru di bawah bingkai (tersimpan di browser, `wilayah-sistem-ui-v1`). Tampilan tersimpan bersifat statis (satu tanggal),
   jadi perlu diganti saat tanggal berganti; solusi permanen ada di sisi laporan (kontrol rentang tanggal dengan default "Hari ini").
 
+## Modul Niaga & Pelanggan (Laporan 309)
+
+Menu **Niaga & Pelanggan** (setelah Sistem) membaca langsung Google Sheets *Rekap 309 UP3 Masohi 2026* (`js/niaga-data.js`, endpoint gviz CSV per gid, tanpa login; sheet harus dibagikan "siapa saja yang memiliki link"). Tab yang dipakai: **REKAP PENAMBAHAN PELANGGAN**, **REKAP PENJUALAN**, **REKAP DAYA TERSAMBUNG** (per unit: kumulatif, bulanan, total, analisa YoY 2025/2026; per tarif & golongan untuk UP3) dan **REKAP 309 th 2026** (per unit × tarif × 12 bulan: pelanggan, daya VA, kWh, rupiah).
+
+| Tampilan | Isi |
+|---|---|
+| Ringkasan Niaga | KPI pelanggan, daya tersambung (MVA), penjualan bulan (GWh) + kumulatif & YoY, pendapatan & harga rata-rata; penjualan bulanan 2026 vs 2025; komposisi per golongan; tabel & grafik per ULP |
+| Pelanggan & Daya | Penambahan pelanggan bulan ini / kumulatif vs 2025, tambahan daya kumulatif (MVA) vs 2025; grafik penambahan bulanan (2026 batang, 2025 garis), jumlah pelanggan & daya per bulan; tabel per ULP; penambahan per tarif (UP3) |
+| Penjualan Tenaga Listrik | kWh & rupiah bulan, kumulatif GWh 2026 vs 2025, harga rata-rata Rp/kWh; grafik kumulatif, kWh & rupiah per golongan; rincian per tarif (dengan subtotal golongan) dan per unit |
+
+Filter di kepala halaman: tampilan, **unit** (UP3 atau salah satu ULP), **bulan** (hanya bulan yang sudah terisi di sheet). Data di-cache 10 menit di browser (`wilayah-niaga-live-v1`); tombol *Segarkan* menarik ulang. Angka desimal koma pada sheet ("19,08") dan ribuan titik ("1.234.567") keduanya didukung. Tombol *Unduh Laporan* mengekspor tabel tampilan aktif ke CSV.
+
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 
 Submenu **Lisdes → Rasio Desa Berlistrik** terhubung ke aplikasi [Lisdes Monitor](https://lisdes-monitor.netlify.app)

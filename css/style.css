@@ -723,3 +723,8 @@ tr.kin-sub:hover { background: #F6F8FC; }
 .sk-diff { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--bg-2, #FAF6F1); border: 1px solid var(--border); }
 .sk-text { white-space: pre-wrap; font-size: 11px; line-height: 1.45; max-height: 220px; overflow: auto; margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #FAF6F1; color: var(--text-2); }
 @media (max-width: 640px) { .sk-form .form-row { grid-template-columns: 1fr; } }
+
+/* ---------- Niaga & Pelanggan ---------- */
+.legend-list { display: grid; gap: 10px; }
+tr.row-sub td { background: var(--cream, #F3F6FB); }
+tr.row-total td { background: var(--primary-soft); font-weight: 600; border-top: 2px solid var(--primary-200, #BBD4F7); }
