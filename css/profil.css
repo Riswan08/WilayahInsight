@@ -168,3 +168,15 @@
 @media (prefers-reduced-motion: reduce) { .pf-person, .pf-mod { transition: none; } }
 .pf-muted.small { font-size: 12px; font-weight: 500; }
 #hopLegend .dot, #sisNote .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+/* Landing: seksi Niaga & Pelanggan live */
+.niaga-live { display: grid; gap: 16px; }
+.niaga-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.niaga-kpi .pf-stat .val { font-size: 28px; }
+.pf-stat.is-skel { background: linear-gradient(90deg, var(--cream) 25%, #fff 50%, var(--cream) 75%); background-size: 200% 100%; animation: niaSkel 1.4s infinite; min-height: 112px; }
+@keyframes niaSkel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.pill-live { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: none; background: var(--green-soft); color: var(--green); vertical-align: middle; }
+.pill-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill-live.wait { background: var(--cream); color: var(--muted); } .pill-live.bad { background: #FDECEC; color: var(--red); }
+.niaga-ulp .pf-tbl td .dot { margin-right: 8px; }
+@media (max-width: 900px) { .niaga-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .niaga-kpi { grid-template-columns: 1fr; } }

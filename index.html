@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/site.css?v=11">
-  <link rel="stylesheet" href="css/profil.css?v=1">
+  <link rel="stylesheet" href="css/profil.css?v=3">
 </head>
 <body>
   <a href="#fitur" class="skip-link">Lewati ke konten</a>
@@ -29,7 +29,7 @@
       <nav id="siteNav" aria-label="Navigasi situs">
         <a href="profil.html">Profil</a>
         <a href="#fitur">Fitur</a>
-        <a href="#live">Data Live</a>
+        <a href="#live">Data Live</a><a href="#niaga">Niaga</a>
         <a href="#angka">Cakupan</a>
         <a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">Bantuan</a>
         <a class="nav-masuk" href="login.html" data-gate-login>Masuk ke akun</a>
@@ -127,7 +127,7 @@
           <div class="ket">5 Asman · 2 TL · 5 MULP · 102 pegawai</div>
         </a>
         <div class="profil-facts">
-          <a class="pf-stat blue" href="profil.html#pengusahaan"><div class="lbl">Pelanggan</div><div class="val"><span data-count="135846">0</span></div><div class="sub">161,57 MVA tersambung · posisi Mei 2026</div></a>
+          <a class="pf-stat blue" href="profil.html#pengusahaan"><div class="lbl">Pelanggan</div><div class="val"><span data-count="135846" id="niagaFactVal">0</span></div><div class="sub" id="niagaFactSub">161,57 MVA tersambung · posisi Mei 2026</div></a>
           <a class="pf-stat amber" href="profil.html#pengusahaan"><div class="lbl">Sistem kelistrikan</div><div class="val"><span data-count="26">0</span><small>sistem</small></div><div class="sub">neraca daya langsung dari Google Sheets</div></a>
           <a class="pf-stat green" href="profil.html#wilayah"><div class="lbl">Wilayah kerja</div><div class="val"><span data-count="5">0</span><small>ULP · 26 KP</small></div><div class="sub">3 kabupaten · 475 dari 482 desa berlistrik PLN</div></a>
           <a class="pf-stat purple" href="profil.html#kinerja"><div class="lbl">NKO UP3 · November 2026</div><div class="val"><span data-count="108.96" data-dec="2">0</span><small>/ 110</small></div><div class="sub">anggaran &amp; kinerja dari modul MATA</div></a>
@@ -159,7 +159,7 @@
         <div class="stat"><b><span data-count="138">0</span></b><span>Rincian pekerjaan kontrak dari LKAI</span></div>
         <div class="stat"><b><span data-count="6">0</span> <em>unit</em></b><span>UP3 Masohi dan lima ULP dengan 32 sub-indikator</span></div>
         <div class="stat"><b><span data-count="98.42" data-dec="2">0</span><em>%</em></b><span>Rasio desa berlistrik di wilayah</span></div>
-        <div class="stat"><b><span data-count="136785">0</span></b><span>Pelanggan dengan daya tersambung 163 MVA (Okt 2026)</span></div>
+        <div class="stat"><b><span data-count="136785" id="niagaStatVal">0</span></b><span id="niagaStatSub">Pelanggan dengan daya tersambung 163 MVA (Okt 2026)</span></div>
         <div class="stat"><b><span data-count="26">0</span> <em>sistem</em></b><span>Sistem kelistrikan dipantau neraca daya &amp; HOP-nya</span></div>
       </div>
     </section>
@@ -179,6 +179,22 @@
       </div>
     </section>
 
+    <section class="section" id="niaga" aria-labelledby="niagaTitle">
+      <div class="section-head reveal">
+        <span class="kicker">Niaga &amp; Pelanggan · <span class="pill-live" id="niagaBadge">memuat data langsung…</span></span>
+        <h2 id="niagaTitle">Pelanggan dan penjualan UP3 Masohi, langsung dari Laporan 309</h2>
+        <p id="niagaLead">Angka di bawah ditarik saat halaman dibuka dari Google Sheets Rekap 309 UP3 Masohi 2026, sumber yang sama dengan modul Niaga &amp; Pelanggan di MATA.</p>
+      </div>
+      <div class="niaga-live reveal" id="niagaLive">
+        <div class="niaga-kpi" id="niagaKpi"></div>
+        <div class="pf-card niaga-ulp">
+          <div class="pf-cardhead wrap"><h3>Per unit layanan · <span class="pf-muted" id="niagaCnt"></span></h3><a class="btn btn-outline btn-sm" href="app.html#/niaga?view=ringkasan" data-gate>Buka modul Niaga &amp; Pelanggan</a></div>
+          <div class="pf-tbl"><table id="niagaTbl"><thead><tr><th>Unit</th><th class="num">Pelanggan</th><th class="num">+Bulan</th><th class="num">kWh</th><th class="num">Pendapatan</th><th style="min-width:120px">Porsi kWh</th></tr></thead><tbody></tbody></table></div>
+          <p class="pf-note" id="niagaNote"></p>
+        </div>
+      </div>
+    </section>
+
     <section class="cta-band reveal" aria-label="Ajakan">
       <h2>Siap melihat seluruh aktivitas unit dalam satu layar?</h2>
       <p>Masuk dengan akun Anda atau langsung buka dashboard dengan data demo.</p>
@@ -190,10 +206,12 @@
 
     <footer class="site-foot">
       <span>© 2026 MATA — Manajemen Aktivitas Terintegrasi &amp; Aktual · UP3 Masohi</span>
-      <nav aria-label="Tautan kaki"><a href="profil.html">Profil</a><a href="#fitur">Fitur</a><a href="#live">Data Live</a><a href="login.html">Masuk</a><a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">GitHub</a></nav>
+      <nav aria-label="Tautan kaki"><a href="profil.html">Profil</a><a href="#fitur">Fitur</a><a href="#live">Data Live</a><a href="#niaga">Niaga</a><a href="login.html">Masuk</a><a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">GitHub</a></nav>
     </footer>
   </div>
 
+  <script src="js/niaga-data.js?v=2"></script>
   <script src="js/site.js?v=6"></script>
+  <script src="js/landing-niaga.js?v=1"></script>
 </body>
 </html>

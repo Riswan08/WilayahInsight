@@ -1,7 +1,7 @@
 /* ============================================================
    MATA — Modul Niaga & Pelanggan · lapisan data
    Sumber: Google Sheets "Rekap 309 UP3 Masohi 2026" (publik, dibaca lewat
-   endpoint gviz CSV per gid). Memakai sisCsv/gsNum dari js/sistem-data.js.
+   endpoint gviz CSV per gid). Memakai sisCsv/gsNum dari js/sistem-data.js bila ada; di halaman publik tanpa modul Sistem memakai parser cadangan di bawah.
    Tab yang dipakai:
      • REKAP PENAMBAHAN PELANGGAN  — penambahan per unit (kumulatif & bulanan),
        jumlah pelanggan per unit, YoY 2025/2026, penambahan per tarif & golongan
@@ -30,16 +30,35 @@ const NIA = { live: { data: null, status: 'idle', error: '', at: 0, inflight: nu
 function niaSaveUi() { try { localStorage.setItem(NIA_UI_KEY, JSON.stringify(NIA.ui)); } catch (e) { /* abaikan */ } }
 const niaUnitLabel = u => u.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => /^(UP3|ULP)$/.test(m) ? m : a + b.toLowerCase());
 
+/* ---------- Parser cadangan (landing page memuat berkas ini tanpa sistem-data.js) ---------- */
+const niaCsvParse = text => { // CSV RFC4180: kutip, koma, baris baru di dalam kutip
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c; }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); } return rows;
+};
+const niaCsv = text => typeof sisCsv === 'function' ? sisCsv(text) : niaCsvParse(text);
+const niaGsNum = v => { // '1.234.567' · '1.234,5' · '12.5' · '(25)' · '-' → angka / null
+  if (typeof gsNum === 'function') return gsNum(v);
+  if (v == null) return null; let t = String(v).replace(/\s+/g, '').replace(/^-$/, ''); if (!t || /^#/.test(t)) return null;
+  if (/^\(.*\)$/.test(t)) t = '-' + t.slice(1, -1);
+  t = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  const n = Number(t.replace(/%$/, '')); return isFinite(n) ? n : null;
+};
+
 /* ---------- Pengambilan ---------- */
 const niaGidUrl = gid => `https://docs.google.com/spreadsheets/d/${NIA_GS.id}/gviz/tq?tqx=out:csv&gid=${gid}`;
 async function niaFetchGid(gid, nama) {
   const r = await fetch(niaGidUrl(gid), { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status} (${nama})`);
   const t = await r.text(); if (/^\s*<(!DOCTYPE|html)/i.test(t.slice(0, 300))) throw new Error(`Sheet tidak dapat diakses publik (${nama})`);
-  return sisCsv(t);
+  return niaCsv(t);
 }
 /* Angka sheet: '1.234.567' (ribuan titik), '19,08' / '-0,25' (desimal koma), '12,63%' */
-const niaNum = v => { const t = String(v == null ? '' : v).trim().replace(/%$/, ''); if (/^-?\d+,\d+$/.test(t)) return Number(t.replace(',', '.')); return gsNum(t); };
+const niaNum = v => { const t = String(v == null ? '' : v).trim().replace(/%$/, ''); if (/^-?\d+,\d+$/.test(t)) return Number(t.replace(',', '.')); return niaGsNum(t); };
 const niaNums = (row, from, n = 12) => Array.from({ length: n }, (_, i) => niaNum(row[from + i]) || 0);
 const niaCell = (r, i) => (r[i] || '').trim();
 
