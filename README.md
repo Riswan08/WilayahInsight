@@ -152,8 +152,8 @@ pemilik laporan menonaktifkan penyematan (embed), sehingga MATA menyimpan datany
 - Sistem (neraca) dipadankan dengan pembangkit (HOP) lewat kata pada nama, sehingga kolom HOP BBM tampil di rincian neraca dan
   ULP/sistem tampil di rincian HOP. Notifikasi lonceng menampilkan sistem siaga/defisit dan BBM kritis/defisit.
 - Kedua halaman menyematkan laporan Looker Studio (iframe `lookerstudio.google.com/embed/reporting/…/page/…`, tombol
-  Tampilkan/Sembunyikan). Sematan baru tampil setelah pemilik laporan mengaktifkan **File → Embed report → Enable embedding**;
-  sebelum itu Google menampilkan pesan "Melihat di situs lain telah dinonaktifkan" di dalam bingkai.
+  Tampilkan/Sembunyikan). Penyematan sudah diaktifkan pemilik laporan (File → Sematkan laporan → aktifkan → Publikasikan); bila dinonaktifkan lagi,
+  Google menampilkan pesan "Melihat di situs lain telah dinonaktifkan" di dalam bingkai. Iframe tanpa atribut `sandbox` (kanvas kosong bila dipasang).
 
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 

@@ -696,8 +696,8 @@ function sisEmbed(view, title) {
   const show = SIS.ui.embed !== false;
   return `<section class="card">
     ${cardHead(`Laporan Looker Studio · ${title}`, `Tampilan langsung halaman sumber (filter tanggal di dalam laporan) · <a href="${sisLooker(view)}" target="_blank" rel="noopener">buka di tab baru</a>`, `<button class="btn btn-outline btn-sm" type="button" data-sis="embed-toggle">${show ? icon('eyeOff') + ' Sembunyikan' : icon('eye') + ' Tampilkan'}</button>`)}
-    ${show ? `<div class="sis-embed"><iframe src="${sisEmbedUrl(view)}" title="Looker Studio · ${esc(title)}" loading="lazy" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div>
-    <div class="note mt-4"><span class="ico">${icon('info')}</span><div><b>Bila bingkai menampilkan "Tidak dapat mengakses laporan · Melihat di situs lain telah dinonaktifkan"</b>Pemilik laporan perlu mengaktifkan sematan sekali: buka laporan di Looker Studio (mode edit) → menu <b>File → Embed report</b> (Sematkan laporan) → centang <b>Enable embedding</b> → simpan. Berbagi laporan sudah publik (siapa pun dengan tautan), jadi setelah itu bingkai ini langsung tampil tanpa login. Angka pada kartu-kartu MATA tetap berasal dari data tersimpan/impor.</div></div>` : ''}
+    ${show ? `<div class="sis-embed"><iframe src="${sisEmbedUrl(view)}" title="Looker Studio · ${esc(title)}" loading="lazy" allowfullscreen></iframe></div>
+    <div class="small muted" style="margin-top:8px">Laporan langsung dari Looker Studio (tanpa login). Angka pada kartu-kartu MATA berasal dari data tersimpan/impor. Bila bingkai menampilkan "Melihat di situs lain telah dinonaktifkan": pemilik laporan membuka <b>File → Sematkan laporan</b>, mengaktifkan penyematan, lalu <b>Publikasikan</b>.</div>` : ''}
   </section>`;
 }
 function sistemListener() { const on = () => { if (location.hash.startsWith('#/sistem') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('sistem:update', on); return () => document.removeEventListener('sistem:update', on); }
