@@ -86,7 +86,7 @@ async function rdbPull(force) {
   try {
     const r = await rdbApi('/api/state' + (!force && RDB.rev ? '?rev=' + RDB.rev : ''));
     RDB.lastSync = Date.now(); RDB.error = null;
-    if (r.unchanged) { rdbSaveCache(); rdbEmit(); return false; }
+    if (r.unchanged) { rdbSaveCache(); return false; } // tidak ada perubahan: jangan render ulang halaman
     if (r.state) { RDB.state = r.state; RDB.rev = r.rev || 0; } else RDB.rev = r.rev || 0;
     rdbSaveCache(); rdbEmit(); return true;
   } catch (e) {
@@ -121,7 +121,7 @@ function rdbDesaStatus(d, key) {
 }
 function rdbDesaList() {
   if (!RDB.base) return []; const ps = rdbPeriods(), last = ps[ps.length - 1].key, OV = rdbState().desaOverrides || {};
-  return window.LISDES_DESA.map(d => { const ov = OV[d.kode] || {}; return { ...d, latest: rdbDesaStatus(d, last), catatan: ov.catatan || '', progres: ov.progres !== undefined ? ov.progres : (d.progres || null) }; });
+  return window.LISDES_DESA.map(d => { const ov = OV[d.kode] || {}; return { ...d, latest: rdbDesaStatus(d, last), catatan: ov.catatan || '', progres: ov.progres !== undefined ? ov.progres : (d.progres || null), lat: ov.lat ?? null, lng: ov.lng ?? null }; });
 }
 function rdbSince(d) { // periode awal status terakhir berlaku
   const ps = rdbPeriods(); let cur = rdbDesaStatus(d, ps[ps.length - 1].key), since = ps[ps.length - 1];
@@ -156,6 +156,19 @@ function rdbLokasiProgress(l) {
   const overdue = jalur.reduce((a, j) => a + j.tahapan.filter(t => t.status !== 'selesai' && t.target && (rdbDaysUntil(t.target) ?? 1) < 0).length, 0);
   const cur = []; jalur.forEach(j => { const t = j.tahapan.find(x => x.status !== 'selesai'); if (t) cur.push({ jalur: j.singkat || j.nama, tahap: t.nama, status: t.status }); });
   return { total, done, pct: total ? done / total * 100 : 0, kendala, overdue, current: cur };
+}
+/* Titik peta: semua dusun berkoordinat; desa target PLN memakai koordinat override admin, bila tidak ada
+   memakai koordinat dusun di desa yang sama (meniru map.js aplikasi sumber). */
+const rdbGeoOk = (lat, lng) => lat != null && lng != null && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+function rdbMapPoints() {
+  const dus = rdbDusunList().filter(d => rdbGeoOk(d.lat, d.lng));
+  const target = rdbDesaList().filter(d => d.latest !== 'P');
+  const desa = target.map(d => {
+    if (rdbGeoOk(d.lat, d.lng)) return { ...d, src: 'admin' };
+    const m = dus.find(x => x.kodeDesa === d.kode && String(x.dusun).toLowerCase() === String(d.nama).toLowerCase()) || dus.find(x => x.kodeDesa === d.kode);
+    return m ? { ...d, lat: m.lat, lng: m.lng, src: 'dusun ' + m.dusun } : null;
+  }).filter(Boolean);
+  return { dusun: dus, desa, desaTanpaKoordinat: target.length - desa.length };
 }
 const rdbSyncText = () => rdbAuthed()
   ? (RDB.lastSync ? `sinkron ${fmt.time(RDB.lastSync)} · rev ${RDB.rev}` : 'memuat pembaruan…')

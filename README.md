@@ -149,6 +149,10 @@ Submenu **Lisdes → Rasio Desa Berlistrik** terhubung ke aplikasi [Lisdes Monit
    browser; polling 60 detik + saat tab kembali fokus; tombol *Segarkan* dan *Keluar* di kepala halaman. Nomor revisi server
    (`/api/health`) ditampilkan agar terlihat bila ada pembaruan yang belum dimuat.
 
+Halaman ini juga memuat **peta Leaflet** (ubin Esri Light Gray) lokasi dusun belum berlistrik (warna isi = tahap roadmap)
+dan desa target PLN (cincin warna = status; koordinat dari override admin atau dusun di desa yang sama), dengan filter
+Grid / PLTS / desa dan popup rincian + tautan ke Lisdes Monitor.
+
 Perhitungan (RDB PLN, RDB semua sumber, status per periode dengan *carry-forward*, transisi status, progres perizinan)
 meniru `Store` aplikasi sumber sehingga angkanya sama. Lisdes Monitor tidak dapat di-*iframe* (X-Frame-Options), karena itu
 MATA menyajikan datanya sendiri dan menyediakan tombol **Buka Lisdes Monitor**.

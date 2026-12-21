@@ -540,7 +540,7 @@ function pageLisdesLive(root) {
 }
 
 /* ---------- Lisdes · Rasio Desa Berlistrik — sumber Lisdes Monitor UP3 Masohi (js/lisdes-rdb.js) ---------- */
-let lisView = 'rdb', rdbKab = 'all', rdbSt = 'all', rdbTahap = 'all';
+let lisView = 'rdb', rdbKab = 'all', rdbSt = 'all', rdbTahap = 'all', rdbMapF = 'all';
 const lisViewSelect = () => selectHtml('lisView', [{ v: 'rdb', label: 'Rasio Desa Berlistrik (Lisdes Monitor)' }, { v: 'progres', label: 'Progres Lisdes 2026 (UPPK Maluku)' }], lisView);
 function lisBindView() { const s = $('#lisView'); if (s) s.addEventListener('change', e => { lisView = e.target.value; history.replaceState(null, '', '#/lisdes?view=' + lisView); navigate({ soft: true }); }); }
 const rdbBadge = code => { const st = RDB_STATUS[code] || RDB_STATUS['-']; return `<span class="badge ${st.cls}">${esc(st.short)}</span>`; };
@@ -577,6 +577,7 @@ function pageLisdesRdb(root) {
   const kabs = [...new Set(desa.map(d => d.kab))].sort();
   const enr = dusun.filter(d => d.tahap === 'energize').length, kon = dusun.filter(d => d.tahap === 'konstruksi').length;
   const pz = lok.map(l => ({ l, p: rdbLokasiProgress(l) })); const pzTot = pz.reduce((a, x) => a + x.p.total, 0), pzDone = pz.reduce((a, x) => a + x.p.done, 0), pzKendala = pz.filter(x => x.p.kendala).length, pzOverdue = pz.reduce((a, x) => a + x.p.overdue, 0);
+  const MP = rdbMapPoints();
   const authed = rdbAuthed(), tone = authed ? 'green' : 'amber';
   const status = `<span class="live" style="color:var(--${tone});background:var(--${tone}-soft)"><i style="background:var(--${tone})"></i>${authed ? 'LIVE' : 'PUBLIK'}</span>&nbsp; Sumber: <b>Lisdes Monitor UP3 Masohi</b> · ${esc(rdbSyncText())}${authed ? ` · akun <b>${esc(rdbUserLabel())}</b> <button class="btn btn-ghost btn-xs" type="button" data-action="rdb-sync">${icon('refresh')} Segarkan</button><button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout">Keluar</button>` : ''}`;
   root.innerHTML = `
@@ -595,6 +596,11 @@ function pageLisdesRdb(root) {
         ${byKab.map(k => `<tr><td><b>${esc(k.name)}</b></td><td class="num">${k.total}</td><td class="num c-green">${k.P}</td><td class="num">${k.N}</td><td class="num">${k.L}</td><td class="num ${k.B ? 'c-red' : ''}">${k.B}</td><td>${progressRow(k.rdbPln, C.green)}</td></tr>`).join('')}
         <tr><td><b>TOTAL</b></td><td class="num"><b>${S.total}</b></td><td class="num c-green"><b>${S.P}</b></td><td class="num"><b>${S.N}</b></td><td class="num"><b>${S.L}</b></td><td class="num c-red"><b>${S.B}</b></td><td>${progressRow(S.rdbPln, C.green)}</td></tr></tbody></table></div></section>
     </div>
+    <section class="card">
+      ${cardHead('Peta Lokasi Desa &amp; Dusun Belum Berlistrik', `${MP.dusun.length} dusun roadmap · ${MP.desa.length} desa target PLN berkoordinat${MP.desaTanpaKoordinat ? ` · <span class="c-amber">${MP.desaTanpaKoordinat} desa tanpa koordinat</span>` : ''} · klik titik untuk rincian`, chips('rdbMapF', [{ v: 'all', label: `Semua (${MP.dusun.length + MP.desa.length})` }, { v: 'Grid', label: `Dusun Grid (${MP.dusun.filter(d => d.pasokan === 'Grid').length})` }, { v: 'PLTS', label: `Dusun PLTS (${MP.dusun.filter(d => d.pasokan !== 'Grid').length})` }, { v: 'desa', label: `Desa target (${MP.desa.length})` }], rdbMapF))}
+      <div class="kin-map" id="rdbMap" style="height:460px" role="region" aria-label="Peta lokasi desa dan dusun belum berlistrik"></div>
+      <div class="kin-map-legend">${RDB_DUSUN_TAHAP.map(t => `<span><i style="background:${t.color};border-radius:50%"></i>Dusun · ${esc(t.label)} (${MP.dusun.filter(d => d.tahap === t.id).length})</span>`).join('')}${['B', 'N', 'L'].map(c => `<span><i style="background:#fff;border:3px solid ${RDB_STATUS[c].color};border-radius:50%;box-sizing:border-box"></i>Desa · ${esc(RDB_STATUS[c].label)} (${MP.desa.filter(d => d.latest === c).length})</span>`).join('')}</div>
+    </section>
     <div class="grid grid-2">
       <section class="card">${cardHead('Roadmap Dusun Belum Berlistrik', `${dusun.length} dusun · tahap per dusun`, chips('rdbTahap', [{ v: 'all', label: 'Semua' }, ...RDB_DUSUN_TAHAP.map(t => ({ v: t.id, label: t.label.split(' /')[0] }))], rdbTahap))}
         <div id="rdbDusunWrap" style="max-height:460px;overflow:auto"></div></section>
@@ -616,6 +622,46 @@ function pageLisdesRdb(root) {
   const drawDusun = () => { const L = dusun.filter(d => rdbTahap === 'all' || d.tahap === rdbTahap); $('#rdbDusunWrap').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Dusun</th><th>Desa / Kecamatan</th><th>Kabupaten</th><th>Pasokan</th><th>Tahap</th><th>Target</th></tr></thead><tbody>${L.length ? L.map(d => `<tr><td><b>${esc(d.dusun)}</b><div class="small muted">Roadmap ${d.tahun || ''}${d.pic ? ` · ${esc(d.pic)}` : ''}</div></td><td>${esc(d.desa)}<div class="small muted">${esc(d.kec)}</div></td><td>${esc(d.kab)}</td><td>${esc(d.pasokan || '—')}</td><td>${rdbTahapBadge(d.tahap)}</td><td class="small">${d.targetEnergize ? esc(d.targetEnergize) : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">Tidak ada dusun pada tahap ini.</td></tr>'}</tbody></table></div>`; };
   const drawTarget = () => { const L = target.filter(d => (rdbKab === 'all' || d.kab === rdbKab) && (rdbSt === 'all' || d.latest === rdbSt)); $('#rdbTargetWrap').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Desa</th><th>Kecamatan</th><th>Kabupaten</th><th>Status</th><th>Sejak</th><th>Progres / Catatan</th></tr></thead><tbody>${L.length ? L.map(d => `<tr><td><b>${esc(d.nama)}</b><div class="small muted">${esc(d.jenis || '')} · ${esc(d.kode)}</div></td><td>${esc(d.kec)}</td><td>${esc(d.kab)}</td><td>${rdbBadge(d.latest)}</td><td class="small">${esc(rdbSince(d).label)}</td><td class="small">${esc(d.progres || d.catatan || '—')}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">Semua desa berlistrik PLN pada filter ini.</td></tr>'}</tbody></table></div>`; };
   drawDusun(); drawTarget(); lisBindView();
+  /* ---- peta Leaflet: dusun (isi warna tahap) & desa target PLN (cincin warna status) ---- */
+  let rdbMap = null, rdbLayer = null;
+  const tahapOf = id => RDB_DUSUN_TAHAP.find(t => t.id === id) || RDB_DUSUN_TAHAP[0];
+  const drawMap = () => {
+    if (typeof L === 'undefined' || !$('#rdbMap')) return;
+    if (!rdbMap) {
+      rdbMap = L.map('rdbMap', { scrollWheelZoom: false, attributionControl: true });
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Peta dasar &copy; Esri, HERE, Garmin, OpenStreetMap contributors' }).addTo(rdbMap);
+    }
+    if (rdbLayer) rdbLayer.remove(); rdbLayer = L.layerGroup().addTo(rdbMap);
+    const pts = [];
+    const showDus = rdbMapF !== 'desa', showDesa = rdbMapF === 'all' || rdbMapF === 'desa';
+    if (showDus) MP.dusun.filter(d => rdbMapF === 'all' || rdbMapF === 'desa' || (rdbMapF === 'Grid' ? d.pasokan === 'Grid' : d.pasokan !== 'Grid')).forEach(d => {
+      const t = tahapOf(d.tahap);
+      const mk = L.circleMarker([d.lat, d.lng], { radius: 8, color: '#fff', weight: 2, fillColor: t.color, fillOpacity: .95 }).addTo(rdbLayer);
+      mk.bindTooltip(`<b>${esc(d.dusun)}</b><span>Desa ${esc(d.desa)} · ${esc(d.pasokan || '')}</span>`, { direction: 'top', offset: [0, -8], className: 'kin-map-label', opacity: 1 });
+      mk.bindPopup(`<div class="kin-pop"><b>Dusun ${esc(d.dusun)}</b><div class="small muted">Desa ${esc(d.desa)}, Kec. ${esc(d.kec)}, ${esc(d.kab)} · ${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}</div>
+        <div class="kin-pop-row"><span>Tahap</span><span class="badge ${t.cls}">${esc(t.label)}</span></div>
+        <div class="kin-pop-row"><span>Pasokan · Roadmap</span><b>${esc(d.pasokan || '—')} · ${esc(String(d.tahun || '—'))}</b></div>
+        ${d.targetEnergize ? `<div class="kin-pop-row"><span>Target energize</span><b>${esc(d.targetEnergize)}</b></div>` : ''}${d.pic ? `<div class="kin-pop-row"><span>PIC</span><b>${esc(d.pic)}</b></div>` : ''}${d.catatan ? `<div class="small muted" style="margin-top:6px">${esc(d.catatan)}</div>` : ''}
+        <a class="btn btn-sm btn-outline" href="${RDB_URL}/#/dusun/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" style="margin-top:8px">${icon('arrowRight')} Buka di Lisdes Monitor</a></div>`, { maxWidth: 300, className: 'kin-popup' });
+      pts.push([d.lat, d.lng]);
+    });
+    if (showDesa) MP.desa.forEach(d => {
+      const st = RDB_STATUS[d.latest] || RDB_STATUS['-'];
+      const mk = L.circleMarker([d.lat, d.lng], { radius: 12, color: st.color, weight: 3.5, fillColor: '#fff', fillOpacity: .9 }).addTo(rdbLayer);
+      mk.bindTooltip(`<b>${esc(d.nama)}</b><span>${esc(st.label)}</span>`, { direction: 'top', offset: [0, -12], className: 'kin-map-label', opacity: 1 });
+      mk.bindPopup(`<div class="kin-pop"><b>${esc(d.jenis || 'Desa')} ${esc(d.nama)}</b><div class="small muted">Kec. ${esc(d.kec)}, ${esc(d.kab)} · ${esc(d.kode)}</div>
+        <div class="kin-pop-row"><span>Status ${esc(latest.label)}</span><span class="badge ${st.cls}">${esc(st.label)}</span></div>
+        <div class="kin-pop-row"><span>Sejak</span><b>${esc(rdbSince(d).label)}</b></div>
+        ${d.progres || d.catatan ? `<div class="kin-pop-row"><span>Progres</span><b>${esc(d.progres || d.catatan)}</b></div>` : ''}
+        <div class="small muted" style="margin-top:6px">Koordinat dari ${esc(d.src)}</div>
+        <a class="btn btn-sm btn-outline" href="${RDB_URL}/#/rdb/${encodeURIComponent(d.kode)}" target="_blank" rel="noopener" style="margin-top:8px">${icon('arrowRight')} Buka di Lisdes Monitor</a></div>`, { maxWidth: 300, className: 'kin-popup' });
+      pts.push([d.lat, d.lng]);
+    });
+    if (pts.length) rdbMap.fitBounds(pts, { padding: [36, 36], maxZoom: 11 }); else rdbMap.setView([-3.3, 129.0], 8);
+    setTimeout(() => rdbMap && rdbMap.invalidateSize(), 50);
+  };
+  drawMap();
+  $('[data-chips="rdbMapF"]').addEventListener('chipchange', e => { rdbMapF = e.detail; drawMap(); });
   $('[data-chips="rdbTahap"]').addEventListener('chipchange', e => { rdbTahap = e.detail; drawDusun(); });
   $('[data-chips="rdbSt"]').addEventListener('chipchange', e => { rdbSt = e.detail; drawTarget(); });
   $('#rdbKab').addEventListener('change', e => { rdbKab = e.target.value; drawTarget(); });
@@ -628,9 +674,14 @@ function pageLisdesRdb(root) {
   });
   mkChart($('#chRdbTrend'), { type: 'line', data: { labels: tr.map(t => t.short), datasets: [lineDs('RDB PLN', tr.map(t => +t.rdbPln.toFixed(2)), C.green), lineDs('Semua sumber', tr.map(t => +t.rdbAll.toFixed(2)), C.primary, { fill: false })] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.pct(c.parsed.y, 2)}` } } }, scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } }), y: { grid: { color: C.grid }, border: { display: false }, ticks: { color: C.muted, callback: v => v + '%' } } } } });
-  return { export: () => ({ name: 'Lisdes-RDB-' + latest.key, headers: ['Kode', 'Desa', 'Jenis', 'Kecamatan', 'Kabupaten', 'Status ' + latest.label, 'Sejak', 'Progres / Catatan'], rows: target.map(d => [d.kode, d.nama, d.jenis || '', d.kec, d.kab, RDB_STATUS[d.latest].label, rdbSince(d).label, d.progres || d.catatan || '']) }) };
+  return { teardown: () => { if (rdbMap) { rdbMap.remove(); rdbMap = null; } }, export: () => ({ name: 'Lisdes-RDB-' + latest.key, headers: ['Kode', 'Desa', 'Jenis', 'Kecamatan', 'Kabupaten', 'Status ' + latest.label, 'Sejak', 'Progres / Catatan'], rows: target.map(d => [d.kode, d.nama, d.jenis || '', d.kec, d.kab, RDB_STATUS[d.latest].label, rdbSince(d).label, d.progres || d.catatan || '']) }) };
 }
-function pageLisdes(root) { return lisView === 'progres' ? pageLisdesLive(root) : pageLisdesRdb(root); } // view=rdb (Lisdes Monitor) | view=progres (UPPK live)
+function pageLisdes(root) { // view=rdb (Lisdes Monitor) | view=progres (UPPK live, memasang listener-nya sendiri)
+  if (lisView === 'progres') return pageLisdesLive(root);
+  const off = lisdesListener(); // render ulang saat data dasar selesai dimuat / pembaruan server tiba
+  const r = pageLisdesRdb(root) || {}; const td = r.teardown;
+  r.teardown = () => { off(); if (td) td(); }; return r;
+}
 
 /* ======================= PANTAU PADAM ======================= */
 function pagePadam(root) { return pagePadamLive(root); } // data demo Pantau Padam dihapus; selalu sumber live
