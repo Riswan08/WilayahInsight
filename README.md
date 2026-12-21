@@ -10,7 +10,8 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 |---|---|---|
 | Dashboard | `#/dashboard` | Ringkasan semua modul: Anggaran Investasi per fungsi, material MDU Lisdes, padam berlangsung (live), progres Lisdes (live), insight Kinerja |
 | Anggaran | `#/anggaran` | **Ringkasan** (KPI AI, per fungsi, komposisi AI vs AO, tabel PRK; semua dari LKAI riil, tanpa simulasi), **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan tersimpan lokal), **Anggaran Operasi** (kosong sampai laporan AO diunggah) |
-| Lisdes | `#/lisdes` | Progres Lisdes 2026 live dari UPPK Maluku: status lokasi, progres per UP3, realisasi fisik, MDU, daftar lokasi (tanpa data demo) |
+| Lisdes | `#/lisdes?view=rdb` | **Rasio Desa Berlistrik** dari aplikasi *Lisdes Monitor UP3 Masohi* (lisdes-monitor.netlify.app): RDB per periode, per kabupaten, desa target PLN, roadmap dusun belum berlistrik, perizinan Lisdes Grid 2026, perubahan status |
+| Lisdes · Progres UPPK | `#/lisdes?view=progres` | Progres Lisdes 2026 live dari UPPK Maluku: status lokasi, progres per UP3, realisasi fisik, MDU, daftar lokasi (tanpa data demo) |
 | Pantau Padam | `#/padam` | Selalu live dari Pantau Padam UP3 Masohi (masuk dengan akun sistem itu); tanpa data demo |
 | Kinerja | `#/kinerja` | NKO UP3 Masohi & 5 ULP (2026): tren NKO, peringkat unit, gauge pencapaian 32 sub-indikator, grafik realisasi vs target (termasuk Anggaran Investasi), bobot & nilai KPI utama |
 | Material MDU | `#/material` | Material MDU program Lisdes 2026 live (UPPK Maluku): diambil vendor, status KR, gudang, rincian per lokasi; tanpa data demo |
@@ -133,6 +134,24 @@ berkas CSV/XLS/XLSX (maks. 10 MB), tombol **Unduh Template**, pratinjau hasil ba
 - Nomor SKKI dan Proyeksi bisa diisi lewat sheet *Ringkasan PRK* pada template impor (kolom `Sumber Anggaran / No SKKI`, `Proyeksi / Rencana Kontrak`).
 - Tombol **Unggah SKKI (PDF)** (peran dengan izin ubah data) membaca berkas SKKI/SKKAI: nomor surat, "Nilai SKKI Terbit", nomor PRK, fungsi, dan tanggal. PDF teks dibaca dengan pdf.js; PDF hasil pindaian dikenali dengan OCR (tesseract.js) — keduanya dimuat dari CDN saat pertama dipakai dan butuh koneksi internet. Hasil baca ditampilkan sebagai formulir yang bisa dikoreksi sebelum diterapkan; setelah diterapkan No SKKI dan Nilai AI PRK itu diganti dan ringkasan dihitung ulang. Data tersimpan di browser (`wilayah-ai-skki-v1`), berkas PDF-nya di IndexedDB (`wilayah-insight-files`); keduanya dibersihkan lewat **Pulihkan data asli**.
 - Kolom **Sumber Anggaran / No SKKI** berada di paling kanan tabel. Klik nomor SKKI (atau "Unggah SKKI" pada PRK yang belum punya) untuk membuka jendela SKKI: ringkasan nilai, pratinjau PDF yang pernah diunggah, tombol buka di tab baru, dan tombol unggah baru/perbarui dengan PRK sudah terpilih.
+
+## Koneksi Lisdes Monitor (UP3 Masohi)
+
+Submenu **Lisdes → Rasio Desa Berlistrik** terhubung ke aplikasi [Lisdes Monitor](https://lisdes-monitor.netlify.app)
+(adapter `js/lisdes-rdb.js`). Dua lapis data:
+
+1. **Data dasar publik** — berkas `js/data/rdb.js`, `dusun.js`, `perizinan.js` aplikasi sumber (482 desa × 45 periode,
+   45 dusun, lokasi perizinan) dimuat langsung sebagai `<script>` lintas-origin, tanpa login. Dashboard dan halaman Lisdes
+   langsung terisi.
+2. **Pembaruan server** — override status desa, periode tambahan, tahap roadmap dusun, dan perizinan yang diubah admin di
+   Lisdes Monitor diambil dari `GET /api/state` sumber (CORS terbuka) setelah pengguna **masuk dengan akun Lisdes Monitor**
+   (peran Tamu cukup) di halaman Lisdes. Kredensial hanya dikirim ke `lisdes-monitor.netlify.app`; token sesi disimpan di
+   browser; polling 60 detik + saat tab kembali fokus; tombol *Segarkan* dan *Keluar* di kepala halaman. Nomor revisi server
+   (`/api/health`) ditampilkan agar terlihat bila ada pembaruan yang belum dimuat.
+
+Perhitungan (RDB PLN, RDB semua sumber, status per periode dengan *carry-forward*, transisi status, progres perizinan)
+meniru `Store` aplikasi sumber sehingga angkanya sama. Lisdes Monitor tidak dapat di-*iframe* (X-Frame-Options), karena itu
+MATA menyajikan datanya sendiri dan menyediakan tombol **Buka Lisdes Monitor**.
 
 ## Mode Live Lisdes (UPPK Maluku)
 

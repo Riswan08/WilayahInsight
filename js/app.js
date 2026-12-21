@@ -210,7 +210,8 @@ function notifItems() {
     if (typeof LIVE !== 'undefined' && liveAuthed()) {
       liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
     } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ ic: 'zap', c: 'bg-primary', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
-    if (typeof LIS !== 'undefined' && !lisConfigured()) items.push({ ic: 'home', c: 'bg-green', t: 'Lisdes & Material MDU belum tersambung', s: 'Isi Project ID dan Web API Key sumber UPPK Maluku', h: '#/lisdes' });
+    if (typeof LIS !== 'undefined' && !lisConfigured()) items.push({ ic: 'home', c: 'bg-green', t: 'Progres Lisdes 2026 (UPPK) & Material MDU belum tersambung', s: 'Isi Project ID dan Web API Key sumber UPPK Maluku', h: '#/lisdes?view=progres' });
+    if (typeof RDB !== 'undefined' && RDB.error) items.push({ ic: 'alert', c: 'bg-red', t: 'Lisdes Monitor bermasalah', s: RDB.error, h: '#/lisdes?view=rdb' });
     if (typeof kinUnit === 'function') {
       const u = kinUnit('up3'); const m = u.nko.length - 1;
       u.kpi.filter(k => !k.isGroup && k.pencapaian[m] != null && k.pencapaian[m] < 100).sort((a, b) => a.pencapaian[m] - b.pencapaian[m]).slice(0, 3)
@@ -340,6 +341,9 @@ document.addEventListener('click', e => {
     if (act === 'live-logout') { liveLogout(); renderNav(); navigate(); toast('Sesi live ditutup.'); }
     if (act === 'lisdes-sync') { lisRefresh().then(() => toast(LIS.error ? LIS.error : 'Data Lisdes diperbarui.', !!LIS.error)); }
     if (act === 'lisdes-reconfig') { lisDisconnect(); LIS.apiKey = ''; lisSave(); navigate(); }
+    if (act === 'rdb-sync') { rdbPull(true).then(ch => toast(RDB.error ? RDB.error : (ch ? 'Data Lisdes Monitor diperbarui.' : 'Data Lisdes Monitor sudah yang terbaru.'), !!RDB.error)); }
+    if (act === 'rdb-logout') { rdbLogout(); navigate(); toast('Sesi Lisdes Monitor ditutup; kembali ke data dasar publik.'); }
+    if (act === 'rdb-retry') { RDB.error = null; rdbLoadBase(); rdbHealth(); navigate({ soft: true }); }
   }
   if (e.target.closest('[data-close]')) closeModal();
   if (e.target === $('#modalRoot')) closeModal();
