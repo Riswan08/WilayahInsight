@@ -683,6 +683,122 @@ function pageLisdes(root) { // view=rdb (Lisdes Monitor) | view=progres (UPPK li
   r.teardown = () => { off(); if (td) td(); }; return r;
 }
 
+/* ======================= SISTEM (Neraca Daya & HOP BBM) ======================= */
+let sisView = 'neraca', sisSt = 'all', sisHopSt = 'all';
+const sisViewSelect = () => selectHtml('sisView', [{ v: 'neraca', label: 'Neraca Daya Sistem' }, { v: 'hop', label: 'HOP BBM Sistem' }], sisView);
+const sisBadge = st => { const o = SIS_STATUS[st]; return `<span class="badge ${o ? o.cls : 'bg-purple'}">${esc(st === 'Aman' ? 'Normal' : st)}</span>`; };
+const sisHopBadge = r => r.status ? `<span class="badge ${r.stCls}">${esc(r.status)}</span>` : '<span class="badge bg-purple no-dot">Tidak ada data</span>';
+const sisLooker = view => `${SIS_SOURCE_URL}${SIS_PAGE[view] ? '/page/' + SIS_PAGE[view] : ''}`;
+function sistemListener() { const on = () => { if (location.hash.startsWith('#/sistem') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('sistem:update', on); return () => document.removeEventListener('sistem:update', on); }
+function sisHead(title, sub, view, dates, curTgl, onDateId) {
+  const edit = AUTH.can('data.edit');
+  return pageHead(title, sub, `${sisViewSelect()}${selectHtml(onDateId, dates.map(d => ({ v: d, label: sisTglLabel(d) })), curTgl, 'select')}${edit ? `<button class="btn btn-outline" type="button" data-sis="import" title="Impor CSV/XLSX hasil ekspor tabel Looker Studio">${icon('arrowUp')} Impor Data</button>` : ''}<a class="btn btn-outline" href="${sisLooker(view)}" target="_blank" rel="noopener" title="Buka laporan sumber di Looker Studio">${icon('zap')} Looker Studio</a>`);
+}
+const sisBar = (lastNote) => `<div class="live-bar"><span class="live" style="color:var(--primary-600);background:var(--primary-soft)"><i style="background:var(--primary)"></i>${SIS.origin === 'impor' ? 'DATA IMPOR' : 'DATA AWAL'}</span>
+  <span class="muted small">Sumber: <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Monitoring Beban Puncak Sistem UP3 Masohi</a> (Looker Studio) · laporan tidak menyediakan API &amp; embed dinonaktifkan pemiliknya, maka data disimpan di aplikasi ini: ${sisDates('neraca').length} tanggal neraca daya · ${sisDates('hop').length} tanggal HOP${lastNote ? ` · terakhir: ${esc(lastNote)}` : ''}${SIS.origin === 'impor' && AUTH.can('data.edit') ? ` · <button class="btn btn-ghost btn-xs" type="button" data-sis="reset">Kembalikan data awal</button>` : ''}</span></div>`;
+function sisBind(root, kind) {
+  root.querySelectorAll('[data-sis]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.sis === 'import') sisOpenImport(kind);
+    if (b.dataset.sis === 'reset' && confirm('Hapus semua data impor Sistem di browser ini dan kembali ke data awal laporan?')) { sisReset(); toast('Data Sistem dikembalikan ke data awal.'); }
+  }));
+  const vs = $('#sisView'); if (vs) vs.addEventListener('change', e => { sisView = e.target.value; history.replaceState(null, '', '#/sistem?view=' + sisView); navigate({ soft: true }); });
+}
+
+/* ---------- Neraca Daya ---------- */
+function pageSistemNeraca(root) {
+  const N = sisNeraca(SIS.ui.neracaTgl), S = sisNeracaSummary(N), H = sisHop(SIS.ui.hopTgl);
+  const P = N.prev ? sisNeracaSummary(sisNeraca(N.prev)) : null;
+  const ulps = S.ulp.map(u => u.ulp); const ulpF = SIS.ui.ulp && ulps.includes(SIS.ui.ulp) ? SIS.ui.ulp : 'all';
+  const rows = N.rows.map(r => ({ ...r, hop: sisMatchHop(r.sistem, H.rows) }));
+  const margin = r => r.dm ? r.cad / r.dm * 100 : null;
+  const risky = rows.filter(r => r.status !== 'Aman' || (margin(r) != null && margin(r) < 20)).sort((a, b) => (margin(a) ?? 999) - (margin(b) ?? 999)).slice(0, 6);
+  const snap = SIS.data.neraca.find(x => x.tgl === N.tgl) || {};
+  const delta = (cur, prev, d = 2, unit = ' MW') => P ? { val: `${cur - prev >= 0 ? '+' : ''}${fmt.dec(cur - prev, d)}${unit}`, good: cur >= prev, label: `vs ${sisTglLabel(N.prev)}` } : null;
+  root.innerHTML = `
+    ${sisHead('Sistem · Neraca Daya', `Monitoring beban puncak malam ${S.n} sistem pembangkit UP3 Masohi per <b>${esc(sisTglLabel(N.tgl))}</b> · CAD = DM − BP.`, 'neraca', sisDates('neraca'), N.tgl, 'sisTgl')}
+    ${sisBar(SIS.data.lastNote)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'layers', color: S.Defisit ? 'red' : S.Siaga ? 'amber' : 'green', label: 'Sistem Pembangkit', value: fmt.num(S.n), unit: 'sistem', delta: { val: `${S.Aman} normal`, good: S.Aman === S.n, label: `${S.Siaga} siaga · ${S.Defisit} defisit` } })}
+      ${kpiCard({ icon: 'zap', color: 'primary', label: 'Daya Pasang (DP)', value: fmt.dec(S.dp, 2), unit: 'MW', delta: delta(S.dp, P && P.dp) || { val: `${fmt.pct(S.dm / (S.dp || 1) * 100, 0)}`, label: 'DM terhadap DP' } })}
+      ${kpiCard({ icon: 'activity', color: 'green', label: 'Daya Mampu (DM)', value: fmt.dec(S.dm, 2), unit: 'MW', delta: delta(S.dm, P && P.dm) || { val: `${fmt.pct(S.dm / (S.dp || 1) * 100, 0)} dari DP`, good: true, label: 'derating ' + fmt.dec(S.dp - S.dm, 2) + ' MW' } })}
+      ${kpiCard({ icon: 'trendUp', color: S.bebanPct > 90 ? 'red' : S.bebanPct > 75 ? 'amber' : 'primary', label: 'Beban Puncak (BP)', value: fmt.dec(S.bp, 2), unit: 'MW', delta: { val: `CAD ${fmt.dec(S.cad, 2)} MW`, good: S.cad > 0, label: `beban ${fmt.pct(S.bebanPct, 0)} dari DM` } })}
+    </div>
+    <div class="grid grid-2">
+      <section class="card">${cardHead('Neraca Daya per ULP', 'DP, DM, dan BP (MW) per unit layanan')}<div class="chart-box h-260"><canvas id="chSisUlp" role="img" aria-label="Neraca daya per ULP"></canvas></div>
+        <div class="status-tiles"><div class="status-tile"><span class="pct c-green">${fmt.pct(S.Aman / (S.n || 1) * 100, 0)}</span><b>${S.Aman}</b><small>Normal</small></div><div class="status-tile"><span class="pct c-amber">${fmt.pct(S.Siaga / (S.n || 1) * 100, 0)}</span><b>${S.Siaga}</b><small>Siaga</small></div><div class="status-tile"><span class="pct c-red">${fmt.pct(S.Defisit / (S.n || 1) * 100, 0)}</span><b>${S.Defisit}</b><small>Defisit</small></div><div class="status-tile"><span class="pct c-muted">${fmt.pct(S.bebanPct, 0)}</span><b>${fmt.dec(S.cad, 2)}</b><small>CAD total (MW)</small></div></div></section>
+      <section class="card">${cardHead('Perlu Perhatian', 'Sistem siaga/defisit atau cadangan < 20% DM', `<a class="btn btn-ghost btn-sm" href="#/sistem?view=hop">HOP BBM →</a>`)}
+        ${risky.length ? `<div class="table-wrap"><table><thead><tr><th>Sistem</th><th>Status</th><th class="num">BP / DM</th><th style="min-width:130px">Cadangan</th><th>HOP BBM</th></tr></thead><tbody>${risky.map(r => `<tr><td><b>${esc(r.sistem)}</b><div class="small muted">ULP ${esc(r.ulp)}</div></td><td>${sisBadge(r.status)}</td><td class="num">${fmt.dec(r.bp, 2)} / ${fmt.dec(r.dm, 2)}</td><td>${progressRow(Math.max(0, margin(r) || 0), r.status === 'Defisit' ? C.red : r.status === 'Siaga' ? C.yellow : C.green)}<div class="small muted">CAD ${fmt.dec(r.cad, 2)} MW</div></td><td>${r.hop ? `${sisHopBadge(r.hop)} <span class="small muted">${r.hop.hop != null ? r.hop.hop + ' hari' : ''}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Semua sistem normal dengan cadangan memadai.</div>'}
+        <div class="note mt-4"><span class="ico">${icon('info')}</span><div><b>Catatan khusus ${esc(sisTglLabel(N.tgl))}</b>${AUTH.can('data.edit') ? `<textarea id="sisNote" class="input" rows="3" placeholder="Sistem padam · penyebab · perbaikan · normal kembali" style="width:100%;margin-top:6px;height:auto;min-height:76px;padding:8px 12px;line-height:1.4;resize:vertical">${esc(snap.catatan || '')}</textarea><div style="margin-top:6px"><button class="btn btn-sm btn-outline" type="button" id="sisNoteSave">${icon('check')} Simpan catatan</button></div>` : `<div class="small" style="white-space:pre-wrap">${esc(snap.catatan || 'Tidak ada catatan padam.')}</div>`}</div></div>
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Rincian per Sistem', `${rows.length} sistem · status dari laporan; HOP BBM dipadankan dari tabel HOP ${esc(sisTglLabel(H.tgl))}`, `${selectHtml('sisUlp', [{ v: 'all', label: 'Semua ULP' }, ...ulps.map(u => ({ v: u, label: 'ULP ' + u }))], ulpF)}${chips('sisSt', [{ v: 'all', label: 'Semua' }, { v: 'Aman', label: 'Normal' }, { v: 'Siaga', label: 'Siaga' }, { v: 'Defisit', label: 'Defisit' }], sisSt)}`)}
+      <div id="sisTableWrap"></div>
+    </section>`;
+  const draw = () => {
+    const L = rows.filter(r => (ulpF === 'all' || r.ulp === ulpF) && (sisSt === 'all' || r.status === sisSt));
+    let lastUlp = null;
+    $('#sisTableWrap').innerHTML = `<div class="table-wrap"><table><thead><tr><th>ULP</th><th>Sistem</th><th>Status</th><th class="num">DP (MW)</th><th class="num">DM (MW)</th><th class="num">BP (MW)</th><th class="num">CAD (MW)</th><th style="min-width:140px">Beban / DM</th><th>HOP BBM</th></tr></thead><tbody>
+      ${L.length ? L.map(r => { const first = r.ulp !== lastUlp; lastUlp = r.ulp; const bp = r.bebanPct || 0; return `<tr><td>${first ? `<b>${esc(r.ulp)}</b>` : ''}</td><td><b>${esc(r.sistem)}</b>${r.catatan ? `<div class="small muted">${esc(r.catatan)}</div>` : ''}</td><td>${sisBadge(r.status)}</td><td class="num">${fmt.dec(r.dp, 2)}</td><td class="num">${fmt.dec(r.dm, 2)}</td><td class="num"><b>${fmt.dec(r.bp, 2)}</b></td><td class="num ${r.cad < 0 ? 'c-red' : ''}">${fmt.dec(r.cad, 2)}</td><td>${progressRow(bp, bp > 90 ? C.red : bp > 75 ? C.yellow : C.green)}</td><td>${r.hop ? `${sisHopBadge(r.hop)}${r.hop.hop != null ? ` <span class="small muted">${r.hop.hop} hari</span>` : ''}` : '<span class="muted small">—</span>'}</td></tr>`; }).join('') : '<tr><td colspan="9" class="empty">Tidak ada sistem pada filter ini.</td></tr>'}
+      <tr><td></td><td><b>TOTAL${ulpF !== 'all' ? ' ULP ' + esc(ulpF) : ''}</b></td><td></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.dp || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.dm || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.bp || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.cad || 0), 0), 2)}</b></td><td></td><td></td></tr></tbody></table></div>`;
+  };
+  draw(); sisBind(root, 'neraca');
+  $('#sisTgl').addEventListener('change', e => { SIS.ui.neracaTgl = e.target.value; sisSaveUi(); navigate({ soft: true }); });
+  $('#sisUlp').addEventListener('change', e => { SIS.ui.ulp = e.target.value; sisSaveUi(); navigate({ soft: true }); });
+  $('[data-chips="sisSt"]').addEventListener('chipchange', e => { sisSt = e.detail; draw(); });
+  const ns = $('#sisNoteSave'); if (ns) ns.addEventListener('click', () => { const sn = SIS.data.neraca.find(x => x.tgl === N.tgl); if (sn) { sn.catatan = $('#sisNote').value.trim(); sisSave(`Catatan ${sisTglLabel(N.tgl)} diperbarui`); toast('Catatan tersimpan.'); } });
+  mkChart($('#chSisUlp'), { type: 'bar', data: { labels: S.ulp.map(u => 'ULP ' + u.ulp), datasets: [barDs('DP', S.ulp.map(u => +u.dp.toFixed(2)), C.primaryLight), barDs('DM', S.ulp.map(u => +u.dm.toFixed(2)), C.primary), barDs('BP', S.ulp.map(u => +u.bp.toFixed(2)), C.green)] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} MW` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' MW') } } });
+  return { export: () => ({ name: 'Neraca-Daya-' + N.tgl, headers: ['Tanggal', 'ULP', 'Sistem', 'Status', 'DP (MW)', 'DM (MW)', 'BP (MW)', 'CAD (MW)', 'Beban/DM %', 'HOP BBM (hari)', 'Catatan'], rows: rows.map(r => [N.tgl, r.ulp, r.sistem, r.status, r.dp, r.dm, r.bp, r.cad, r.bebanPct != null ? +r.bebanPct.toFixed(1) : '', r.hop && r.hop.hop != null ? r.hop.hop : '', r.catatan || '']) }) };
+}
+
+/* ---------- HOP BBM ---------- */
+function pageSistemHop(root) {
+  const H = sisHop(SIS.ui.hopTgl), S = sisHopSummary(H), N = sisNeraca(SIS.ui.neracaTgl);
+  const P = H.prev ? sisHopSummary(sisHop(H.prev)) : null;
+  const rows = H.rows.map(r => { const m = N.rows.find(x => sisMatchHop(x.sistem, [r])); return { ...r, ulp: m ? m.ulp : '', sistem: m ? m.sistem : '' }; });
+  const perhatian = rows.filter(r => r.status === 'Defisit' || r.status === 'Kritis');
+  const withHop = rows.filter(r => r.hop != null);
+  root.innerHTML = `
+    ${sisHead('Sistem · HOP BBM', `Hari Operasi Persediaan (HOP) BBM ${S.n} pembangkit UP3 Masohi per <b>${esc(sisTglLabel(H.tgl))}</b> · HOP = stock ÷ rata-rata pemakaian harian.`, 'hop', sisDates('hop'), H.tgl, 'sisTglHop')}
+    ${sisBar(SIS.data.lastNote)}
+    <div class="grid grid-4">
+      ${kpiCard({ icon: 'truck', color: S.Defisit ? 'red' : S.Kritis ? 'orange' : S.Siaga ? 'amber' : 'green', label: 'Pembangkit Dipantau', value: fmt.num(S.n), unit: 'unit', delta: { val: `${S.Defisit + S.Kritis} kritis/defisit`, good: S.Defisit + S.Kritis === 0, label: `${S.Siaga} siaga · ${S.Aman} aman${S.tanpa ? ` · ${S.tanpa} tanpa data` : ''}` } })}
+      ${kpiCard({ icon: 'box', color: 'primary', label: 'Stock BBM', value: fmt.dec(S.stock, 1), unit: 'KL', delta: P ? { val: `${S.stock - P.stock >= 0 ? '+' : ''}${fmt.dec(S.stock - P.stock, 1)} KL`, good: S.stock >= P.stock, label: `vs ${sisTglLabel(H.prev)} · ${fmt.pct(S.isiPct, 0)} kapasitas` } : { val: `${fmt.pct(S.isiPct, 0)}`, good: S.isiPct >= 50, label: `dari kapasitas ${fmt.num(S.kap)} KL` } })}
+      ${kpiCard({ icon: 'activity', color: 'amber', label: 'Pemakaian Harian', value: fmt.dec(S.avg, 1), unit: 'KL/hari', delta: { val: `HOP agregat ${S.hopAgregat != null ? fmt.dec(S.hopAgregat, 1) : '—'} hari`, good: (S.hopAgregat || 0) >= 15, label: 'stock total ÷ pemakaian total' } })}
+      ${S.min ? kpiCard({ icon: 'alert', color: S.min.status === 'Defisit' || S.min.status === 'Kritis' ? 'red' : 'amber', label: 'HOP Terendah', value: fmt.num(S.min.hop), unit: 'hari', foot: `<span>${esc(S.min.pembangkit)} · stock ${fmt.dec(S.min.stock, 1)} KL · ${S.min.avg} KL/hari</span>` }) : ''}
+    </div>
+    <div class="grid grid-2">
+      <section class="card">${cardHead('HOP per Pembangkit', `Hari operasi persediaan, urut terendah · ambang: ${SIS_HOP_AMBANG.map(a => `${a.id} ${a.hint}`).join(' · ')}`)}<div class="chart-box" style="height:${Math.max(260, withHop.length * 22 + 40)}px"><canvas id="chSisHop" role="img" aria-label="HOP BBM per pembangkit"></canvas></div>
+        <div class="kin-map-legend">${SIS_HOP_AMBANG.map(a => `<span><i style="background:${a.color}"></i>${esc(a.id)} · ${esc(a.hint)} (${S[a.id]})</span>`).join('')}</div></section>
+      <section class="card">${cardHead('Perlu Perhatian', `${perhatian.length} pembangkit defisit/kritis (HOP ≤ 7 hari)`, `<a class="btn btn-ghost btn-sm" href="#/sistem?view=neraca">Neraca daya →</a>`)}
+        ${perhatian.length ? `<div class="table-wrap"><table><thead><tr><th>Pembangkit</th><th>Status</th><th class="num">HOP</th><th class="num">Stock (KL)</th><th class="num">Pakai/hari</th><th style="min-width:120px">Isi tangki</th></tr></thead><tbody>${perhatian.map(r => `<tr><td><b>${esc(r.pembangkit)}</b>${r.sistem ? `<div class="small muted">${esc(r.sistem)} · ULP ${esc(r.ulp)}</div>` : ''}</td><td>${sisHopBadge(r)}</td><td class="num"><b>${r.hop}</b> hari</td><td class="num">${fmt.dec(r.stock, 1)}</td><td class="num">${r.avg != null ? r.avg : '—'}</td><td>${progressRow(r.isiPct || 0, r.stColor)}<div class="small muted">kap. ${fmt.num(r.kap)} KL</div></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Tidak ada pembangkit dengan HOP kritis.</div>'}
+        <div class="status-tiles">${SIS_HOP_AMBANG.map(a => `<div class="status-tile"><span class="pct" style="color:${a.color}">${fmt.pct(S[a.id] / (S.n || 1) * 100, 0)}</span><b>${S[a.id]}</b><small>${esc(a.id)}</small></div>`).join('')}</div>
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Rincian HOP BBM per Pembangkit', `${rows.length} pembangkit · ${esc(sisTglLabel(H.tgl))}`, chips('sisHopSt', [{ v: 'all', label: 'Semua' }, ...SIS_HOP_AMBANG.map(a => ({ v: a.id, label: a.id }))], sisHopSt))}
+      <div id="sisHopWrap"></div>
+    </section>`;
+  const draw = () => {
+    const L = rows.filter(r => sisHopSt === 'all' || r.status === sisHopSt);
+    $('#sisHopWrap').innerHTML = `<div class="table-wrap"><table><thead><tr><th>No</th><th>Nama Pembangkit</th><th>Sistem / ULP</th><th class="num">Kapasitas (KL)</th><th class="num">Rata-rata (KL/hari)</th><th class="num">Stock (KL)</th><th style="min-width:130px">Isi tangki</th><th class="num">HOP (hari)</th><th>Status</th></tr></thead><tbody>
+      ${L.length ? L.map((r, i) => `<tr><td class="muted">${i + 1}</td><td><b>${esc(r.pembangkit)}</b><div class="small muted">${esc(r.unit || '')}</div></td><td class="small">${r.sistem ? `${esc(r.sistem)}<div class="muted">ULP ${esc(r.ulp)}</div>` : '<span class="muted">—</span>'}</td><td class="num">${r.kap != null ? fmt.num(r.kap) : '—'}</td><td class="num">${r.avg != null ? r.avg : '—'}</td><td class="num"><b>${r.stock != null ? fmt.dec(r.stock, 1) : '—'}</b></td><td>${progressRow(r.isiPct || 0, r.stColor)}</td><td class="num"><b style="color:${r.stColor}">${r.hop != null ? r.hop : '—'}</b></td><td>${sisHopBadge(r)}</td></tr>`).join('') : '<tr><td colspan="9" class="empty">Tidak ada pembangkit pada filter ini.</td></tr>'}
+      <tr><td></td><td><b>TOTAL</b></td><td></td><td class="num"><b>${fmt.num(L.reduce((a, r) => a + (r.kap || 0), 0))}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.avg || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.stock || 0), 0), 1)}</b></td><td></td><td></td><td></td></tr></tbody></table></div>`;
+  };
+  draw(); sisBind(root, 'hop');
+  $('#sisTglHop').addEventListener('change', e => { SIS.ui.hopTgl = e.target.value; sisSaveUi(); navigate({ soft: true }); });
+  $('[data-chips="sisHopSt"]').addEventListener('chipchange', e => { sisHopSt = e.detail; draw(); });
+  mkChart($('#chSisHop'), { type: 'bar', data: { labels: withHop.map(r => r.pembangkit), datasets: [barDs('HOP (hari)', withHop.map(r => r.hop), withHop.map(r => r.stColor), { maxBarThickness: 16 })] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => { const r = withHop[c.dataIndex]; return ` HOP ${r.hop} hari · stock ${fmt.dec(r.stock, 1)} KL · ${r.avg} KL/hari · ${r.status}`; } } } }, scales: { x: scaleY(v => v + ' hr', { beginAtZero: true }), y: { grid: { display: false }, border: { display: false }, ticks: { color: C.text, font: { size: 11 }, autoSkip: false } } } } });
+  return { export: () => ({ name: 'HOP-BBM-' + H.tgl, headers: ['Tanggal', 'No', 'Nama Pembangkit', 'Unit Pelaksana', 'Sistem', 'ULP', 'Kapasitas (KL)', 'Rata-rata (KL/hari)', 'Stock (KL)', 'Isi %', 'HOP (hari)', 'Status'], rows: rows.map((r, i) => [H.tgl, i + 1, r.pembangkit, r.unit, r.sistem, r.ulp, r.kap, r.avg, r.stock, r.isiPct != null ? +r.isiPct.toFixed(1) : '', r.hop, r.status || '']) }) };
+}
+function pageSistem(root) {
+  const off = sistemListener();
+  const r = (sisView === 'hop' ? pageSistemHop(root) : pageSistemNeraca(root)) || {}; const td = r.teardown;
+  r.teardown = () => { off(); if (td) td(); }; return r;
+}
+
 /* ======================= PANTAU PADAM ======================= */
 function pagePadam(root) { return pagePadamLive(root); } // data demo Pantau Padam dihapus; selalu sumber live
 
@@ -1356,6 +1472,12 @@ const ROUTES = {
     children: [{ v: 'ai', q: 'view=ai', title: 'Anggaran Investasi' }, { v: 'ao', q: 'view=ao', title: 'Anggaran Operasi' }],
     current: () => angView,
     applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'ai', 'ao'].includes(v)) angView = v; const f = q.get('fungsi'); if (f !== null) aiFgrp = AI_FGRP[f] ? f : 'all'; const t = q.get('tahun'); if (t !== null) aiTahun = /^(all|\d{4}(,\d{4})*)$/.test(t) ? t : 'all'; },
+  },
+  sistem: {
+    title: 'Sistem', icon: 'layers', render: pageSistem, parentQuery: 'view=neraca',
+    children: [{ v: 'neraca', q: 'view=neraca', title: 'Neraca Daya Sistem' }, { v: 'hop', q: 'view=hop', title: 'HOP BBM Sistem' }],
+    current: () => sisView, count: () => { try { const N = sisNeraca(SIS.ui.neracaTgl); return N.rows.filter(r => r.status !== 'Aman').length; } catch (e) { return 0; } },
+    applyQuery: q => { const v = q.get('view'); if (v && ['neraca', 'hop'].includes(v)) sisView = v; },
   },
   lisdes: {
     title: 'Lisdes', icon: 'home', render: pageLisdes, parentQuery: 'view=rdb',

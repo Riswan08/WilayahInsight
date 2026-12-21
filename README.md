@@ -10,6 +10,8 @@ Webapp statis (HTML + CSS + JavaScript, Chart.js via CDN) yang menyatukan lima m
 |---|---|---|
 | Dashboard | `#/dashboard` | Ringkasan semua modul: Anggaran Investasi per fungsi, material MDU Lisdes, padam berlangsung (live), progres Lisdes (live), insight Kinerja |
 | Anggaran | `#/anggaran` | **Ringkasan** (KPI AI, per fungsi, komposisi AI vs AO, tabel PRK; semua dari LKAI riil, tanpa simulasi), **Anggaran Investasi** (LKAI UP3 Masohi 2026: 23 PRK + 138 rincian kontrak dari `js/anggaran-ai.js`; rincian bisa diedit/dihapus, perubahan tersimpan lokal), **Anggaran Operasi** (kosong sampai laporan AO diunggah) |
+| Sistem | `#/sistem?view=neraca` | **Neraca Daya Sistem**: beban puncak malam 26 sistem pembangkit per ULP (DP, DM, BP, CAD = DM − BP, status Normal/Siaga/Defisit), grafik per ULP, daftar perlu perhatian, catatan padam, rincian per sistem dengan padanan HOP BBM |
+| Sistem · HOP BBM | `#/sistem?view=hop` | **HOP BBM** per pembangkit: kapasitas, rata-rata pemakaian, stock, isi tangki, HOP (hari) dengan ambang Defisit/Kritis/Siaga/Aman, grafik HOP, daftar perlu perhatian |
 | Lisdes | `#/lisdes?view=rdb` | **Rasio Desa Berlistrik** dari aplikasi *Lisdes Monitor UP3 Masohi* (lisdes-monitor.netlify.app): RDB per periode, per kabupaten, desa target PLN, roadmap dusun belum berlistrik, perizinan Lisdes Grid 2026, perubahan status |
 | Lisdes · Progres UPPK | `#/lisdes?view=progres` | Progres Lisdes 2026 live dari UPPK Maluku: status lokasi, progres per UP3, realisasi fisik, MDU, daftar lokasi (tanpa data demo) |
 | Pantau Padam | `#/padam` | Selalu live dari Pantau Padam UP3 Masohi (masuk dengan akun sistem itu); tanpa data demo |
@@ -134,6 +136,22 @@ berkas CSV/XLS/XLSX (maks. 10 MB), tombol **Unduh Template**, pratinjau hasil ba
 - Nomor SKKI dan Proyeksi bisa diisi lewat sheet *Ringkasan PRK* pada template impor (kolom `Sumber Anggaran / No SKKI`, `Proyeksi / Rencana Kontrak`).
 - Tombol **Unggah SKKI (PDF)** (peran dengan izin ubah data) membaca berkas SKKI/SKKAI: nomor surat, "Nilai SKKI Terbit", nomor PRK, fungsi, dan tanggal. PDF teks dibaca dengan pdf.js; PDF hasil pindaian dikenali dengan OCR (tesseract.js) — keduanya dimuat dari CDN saat pertama dipakai dan butuh koneksi internet. Hasil baca ditampilkan sebagai formulir yang bisa dikoreksi sebelum diterapkan; setelah diterapkan No SKKI dan Nilai AI PRK itu diganti dan ringkasan dihitung ulang. Data tersimpan di browser (`wilayah-ai-skki-v1`), berkas PDF-nya di IndexedDB (`wilayah-insight-files`); keduanya dibersihkan lewat **Pulihkan data asli**.
 - Kolom **Sumber Anggaran / No SKKI** berada di paling kanan tabel. Klik nomor SKKI (atau "Unggah SKKI" pada PRK yang belum punya) untuk membuka jendela SKKI: ringkasan nilai, pratinjau PDF yang pernah diunggah, tombol buka di tab baru, dan tombol unggah baru/perbarui dengan PRK sudah terpilih.
+
+## Modul Sistem (Neraca Daya & HOP BBM)
+
+Sumber: laporan Looker Studio [Monitoring Beban Puncak Sistem UP3 Masohi](https://lookerstudio.google.com/reporting/cdaeba7d-f5bd-4e72-b5fd-789d82b78cee)
+(halaman *Dashboard UP3 Masohi* dan *Laporan Monitoring BBM UP3 Masohi*). Looker Studio tidak menyediakan API data publik dan
+pemilik laporan menonaktifkan penyematan (embed), sehingga MATA menyimpan datanya sendiri (`js/sistem-data.js`):
+
+- **Data awal**: transkripsi tabel laporan per 17 Des 2026 (neraca daya, 26 sistem) dan 20 Des 2026 (HOP BBM, 25 pembangkit).
+- **Pembaruan**: tombol **Impor Data** (role dengan hak edit) menerima CSV/XLSX hasil *Ekspor* tabel di Looker Studio (menu ⋮ pada
+  tabel → Ekspor) atau template XLSX dari MATA; kolom dikenali dari judulnya (Tanggal opsional), disimpan di browser per tanggal
+  (`wilayah-sistem-data-v1`), tanggal yang sama ditimpa. Pilihan tanggal di kepala halaman; *Kembalikan data awal* menghapus impor.
+- Rumus: CAD = DM − BP; status neraca dari laporan (bila kosong: CAD < 0 Defisit, CAD < 10% DM Siaga); HOP dari laporan (bila kosong
+  = stock ÷ rata-rata pemakaian); ambang HOP: Defisit ≤ 2 hari, Kritis 3–7, Siaga 8–14, Aman ≥ 15 (ubah di `SIS_HOP_AMBANG`).
+- Sistem (neraca) dipadankan dengan pembangkit (HOP) lewat kata pada nama, sehingga kolom HOP BBM tampil di rincian neraca dan
+  ULP/sistem tampil di rincian HOP. Notifikasi lonceng menampilkan sistem siaga/defisit dan BBM kritis/defisit.
+- Jika pemilik laporan mengaktifkan *File → Embed report*, halaman sumber bisa disematkan langsung (belum dilakukan).
 
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 
