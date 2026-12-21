@@ -101,6 +101,9 @@ canvas { display: block; }
   background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
   background-size: 220% 220%; animation: gradShift 7s ease-in-out infinite alternate;
 }
+/* Logo tulisan MATA di sidebar (pengganti teks) */
+.brand-name.brand-logo { background: none; color: inherit; animation: none; line-height: 0; }
+.brand-name.brand-logo img { display: block; height: 30px; width: auto; max-width: 100%; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .16)); }
 .brand-sub { display: block; font-size: 9.5px; line-height: 1.25; color: var(--muted); margin-top: 3px; font-weight: 600; }
 .brand-sub b { display: block; margin-top: 2px; font-size: 10px; color: var(--navy); letter-spacing: .02em; }
 
