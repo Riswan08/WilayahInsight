@@ -54,7 +54,6 @@
       statCard({ lbl: 'Pelanggan TR', val: num(NG.tr), sub: `TM ${num(NG.tm)} · TT ${num(NG.tt)} · ${pct(NG.tr / NG.pelanggan * 100, 2)} dari total (${NG.posisi || P.posisiData})` }),
       statCard({ lbl: 'Rasio prabayar', val: pct(NG.prabayar / NG.pelanggan * 100, 1), sub: `${num(NG.prabayar)} prabayar · ${num(NG.pascabayar)} pascabayar` }),
       statCard({ lbl: 'BPP', val: 'Rp ' + num(NG.bppRpKwh), unit: '/kWh', sub: 'biaya pokok penyediaan' }),
-      statCard({ lbl: 'Pendapatan biaya penyambungan', val: 'Rp ' + num(NG.pendapatanBPRpM, 2) + ' M', delta: NG.pendapatanBPCapaian, deltaCls: 'warn' }),
     ];
     if (!live) {
       $('#niagaCards').innerHTML = [
