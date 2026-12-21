@@ -205,6 +205,10 @@ KPI, grafik, Ringkasan per PRK, dan Rincian Pekerjaan (kontrak) hanya menampilka
 
 ## Identitas & palet warna (MATA)
 
+Logo tanpa latar: `img/brand/mata-logo-trans.png` (778×695) dan `mata-logo-trans-560.png` (versi web). Halaman login memakai versi
+transparan dengan animasi CSS murni (muncul, melayang, cahaya bernapas, cincin berputar, kilau mengikuti bentuk logo); ikon brand di
+landing/sidebar bernapas dan berkilau berkala, wordmark MATA bergradien bergerak. Semua animasi dimatikan pada `prefers-reduced-motion`.
+
 Logo dan ikon ada di `img/brand/` (`mata-logo.png` lockup horizontal, `mata-icon-*.png` ikon aplikasi, favicon & `apple-touch-icon`,
 `manifest.webmanifest`). Palet diambil dari logo dan menjadi token CSS di `css/style.css` dan `css/site.css`:
 

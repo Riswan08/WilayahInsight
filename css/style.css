@@ -88,10 +88,18 @@ canvas { display: block; }
   box-shadow: 0 6px 16px -8px rgba(31, 111, 224, .55);
 }
 .brand-mark img { width: 100%; height: 100%; display: block; }
+/* Animasi brand: ikon bernapas + kilau menyapu, wordmark gradien bergerak (dimatikan pada prefers-reduced-motion) */
+.brand-mark { position: relative; transition: transform .45s ease, box-shadow .45s ease; animation: markBreathe 6s ease-in-out infinite; }
+.brand-mark::after { content: ""; position: absolute; inset: -40% auto -40% -70%; width: 45%; transform: skewX(-22deg); background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75) 50%, rgba(255,255,255,0)); animation: markShine 7s ease-in-out 2s infinite; pointer-events: none; }
+.brand:hover .brand-mark { transform: rotate(-5deg) scale(1.07); box-shadow: 0 12px 24px -10px rgba(31, 111, 224, .7); }
+@keyframes markBreathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes markShine { 0%, 18% { left: -70%; } 38%, 100% { left: 130%; } }
+@keyframes gradShift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 .brand-text { min-width: 0; }
 .brand-name {
   display: block; font-weight: 900; font-size: 22px; letter-spacing: -0.03em; line-height: 1;
   background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  background-size: 220% 220%; animation: gradShift 7s ease-in-out infinite alternate;
 }
 .brand-sub { display: block; font-size: 9.5px; line-height: 1.25; color: var(--muted); margin-top: 3px; font-weight: 600; }
 .brand-sub b { display: block; margin-top: 2px; font-size: 10px; color: var(--navy); letter-spacing: .02em; }
@@ -496,6 +504,7 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .brand-mark::after { display: none; }
 }
 @media print {
   .sidebar, .topbar, .page-actions, .sidebar-backdrop { display: none !important; }

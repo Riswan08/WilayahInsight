@@ -84,6 +84,14 @@ img, svg { display: block; }
 .brand-mark img { width: 100%; height: 100%; display: block; }
 .brand .t, .brand-txt .t { background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1; }
 .brand.on-dark .t { background: linear-gradient(135deg, #7FC0FF 0%, #8CE08A 45%, #F7DF5C 75%, #FFB36B 100%); -webkit-background-clip: text; background-clip: text; }
+/* Animasi brand: ikon bernapas + kilau menyapu, wordmark gradien bergerak */
+.brand-mark { position: relative; transition: transform .45s var(--ease), box-shadow .45s var(--ease); animation: markBreathe 6s ease-in-out infinite; }
+.brand-mark::after { content: ""; position: absolute; inset: -40% auto -40% -70%; width: 45%; transform: skewX(-22deg); background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.75) 50%, rgba(255,255,255,0) 100%); animation: markShine 7s ease-in-out 2s infinite; pointer-events: none; }
+.brand:hover .brand-mark { transform: rotate(-5deg) scale(1.07); box-shadow: 0 14px 26px -10px rgba(31, 111, 224, .7); }
+.brand .t, .brand-txt .t, .brand.on-dark .t { background-size: 220% 220%; animation: gradShift 7s ease-in-out infinite alternate; }
+@keyframes markBreathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes markShine { 0%, 18% { left: -70%; } 38%, 100% { left: 130%; } }
+@keyframes gradShift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 .brand-txt { display: flex; flex-direction: column; gap: 3px; }
 .brand-txt small { font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .brand em { font-style: normal; color: var(--primary); }
@@ -449,6 +457,8 @@ footer.site-foot a:hover { color: var(--text); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .reveal { opacity: 1; transform: none; }
   .float, .art-el, .device, .laptop { opacity: 1; transform: none; }
+  .auth-logo, .logo-ring { opacity: 1; transform: none; filter: none; }
+  .logo-shine, .brand-mark::after { display: none; }
   .device { transform: translateX(-50%); }
   .laptop { transform: translate(-50%, -52%); }
   .bars b, .f-chart .mini-bars i, .laptop .lm .c i { transform: none; }
@@ -457,5 +467,16 @@ footer.site-foot a:hover { color: var(--text); }
   html { scroll-behavior: auto; }
 }
 
-/* ---------- Logo MATA di panel login ---------- */
-.auth-logo { width: min(300px, 70%); height: auto; margin: 0 auto 18px; border-radius: 18px; animation: fadeUp .8s var(--ease) .35s both; position: relative; z-index: 1; }
+/* ---------- Logo MATA (transparan) di panel login: muncul, melayang, cahaya bernapas, cincin berputar, kilau mengikuti bentuk logo ---------- */
+.logo-stage { position: relative; z-index: 1; width: min(320px, 72%); aspect-ratio: 778 / 695; margin: 0 auto 14px; display: grid; place-items: center; }
+.logo-stage > * { grid-area: 1 / 1; }
+.auth-logo { width: 100%; height: auto; display: block; opacity: 0; filter: drop-shadow(0 18px 28px rgba(22, 58, 122, .22)); animation: logoIn 1.1s var(--ease) .25s forwards, logoFloat 6s ease-in-out 1.4s infinite; }
+.logo-glow { width: 78%; height: 62%; margin-top: -18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(45, 167, 232, .45), rgba(67, 182, 73, .18) 55%, transparent 100%); filter: blur(26px); animation: glowPulse 5s ease-in-out infinite; }
+.logo-ring { width: 68%; aspect-ratio: 1; margin-top: -26%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 62%, rgba(31, 111, 224, .35) 78%, rgba(67, 182, 73, .5) 86%, rgba(244, 210, 58, .5) 93%, transparent 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); opacity: 0; animation: ringIn .8s ease 1s forwards, ringSpin 9s linear infinite; }
+.logo-shine { width: 100%; height: 100%; -webkit-mask: url("../img/brand/mata-logo-trans-560.png") center / 100% 100% no-repeat; mask: url("../img/brand/mata-logo-trans-560.png") center / 100% 100% no-repeat; background: linear-gradient(115deg, transparent 0 38%, rgba(255, 255, 255, .85) 50%, transparent 62% 100%) no-repeat; background-size: 260% 100%; background-position: 130% 0; animation: logoShine 6s ease-in-out 2.2s infinite; pointer-events: none; }
+@keyframes logoIn { from { opacity: 0; transform: translateY(18px) scale(.9); filter: drop-shadow(0 0 0 rgba(22, 58, 122, 0)) blur(8px); } to { opacity: 1; transform: none; filter: drop-shadow(0 18px 28px rgba(22, 58, 122, .22)) blur(0); } }
+@keyframes logoFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+@keyframes glowPulse { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: .95; scale: 1.12; } }
+@keyframes ringIn { to { opacity: 1; } }
+@keyframes ringSpin { to { rotate: 360deg; } }
+@keyframes logoShine { 0%, 12% { background-position: 130% 0; } 42%, 100% { background-position: -130% 0; } }
