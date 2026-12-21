@@ -730,3 +730,5 @@ tr.row-sub td { background: var(--cream, #F3F6FB); }
 tr.row-total td { background: var(--primary-soft); font-weight: 600; border-top: 2px solid var(--primary-200, #BBD4F7); }
 .nia-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; align-content: start; }
 @media (max-width: 720px) { .nia-tiles { margin-bottom: 12px; } }
+.ranked-text .progress-row, .ranked-text .prog { margin-top: 4px; }
+.ranked-val { text-align: right; line-height: 1.25; }

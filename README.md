@@ -186,6 +186,8 @@ Data Niaga yang sama juga tampil di **Dashboard** (kartu *Niaga & Pelanggan · L
 
 Data modul **Sistem** juga tampil di Profil Pengusahaan (bagian 02): kartu pembangkitan (DP/DM/BP/CAD) dan tabel kondisi per sistem dari Neraca Daya, lalu blok *Sistem · HOP BBM pembangkit* (pembangkit dipantau per status, stock BBM total, pemakaian harian & HOP agregat, HOP terendah), grafik beban puncak harian bulan berjalan (BP vs DM, hari puncak ditandai), grafik HOP per pembangkit, dan rincian HOP per pembangkit dengan filter status. Semuanya memakai Google Sheets yang sama dengan menu Sistem di aplikasi.
 
+Di **Dashboard**, dua kartu *Sistem · Neraca Daya · Live* (DM, BP dan % beban, CAD, jumlah sistem aman/siaga/defisit, daftar sistem yang perlu perhatian atau 5 beban puncak terbesar) dan *Sistem · HOP BBM · Live* (jumlah pembangkit per ambang HOP, HOP agregat, isi tangki, 5 pembangkit dengan HOP terendah) tampil sebelum kartu Niaga, dan ikut masuk ke ekspor Ringkasan Dashboard.
+
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 
 Submenu **Lisdes → Rasio Desa Berlistrik** terhubung ke aplikasi [Lisdes Monitor](https://lisdes-monitor.netlify.app)

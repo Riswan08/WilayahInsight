@@ -30,6 +30,14 @@ function pageDashboard(root) {
   const ND = typeof niaData === 'function' ? niaData() : null, NMs = ND ? niaMonths() : [], NM = NMs.length ? NMs[NMs.length - 1] : null;
   const NT = ND && NM != null ? niaTotal('UP3 MASOHI', NM) : null, NY = NT ? niaYoy('jual', 'UP3 MASOHI') : null, NTb = NT ? niaSeri('plg', 'bulanan', 'UP3 MASOHI') : null;
   if (typeof niaLiveFetch === 'function') niaLiveFetch();
+  // Sistem: neraca daya & HOP BBM (Google Sheets via sistem-data.js)
+  let SN = { tgl: null, rows: [] }, SH = { tgl: null, rows: [] };
+  try { if (typeof sisNeraca === 'function') { sisLiveFetch(); SN = sisNeraca(null); SH = sisHop(null); } } catch (e) { /* modul sistem tidak tersedia */ }
+  const SS = SN.rows.length ? sisNeracaSummary(SN) : null, SHS = SH.rows.length ? sisHopSummary(SH) : null;
+  const sisLiveOk = typeof SIS !== 'undefined' && (SIS.live.status === 'ok' || SIS.live.status === 'cache' || SIS.live.status === 'partial');
+  const sisWatch = SS ? SN.rows.filter(r => r.status !== 'Aman').sort((a, b) => (a.cad || 0) - (b.cad || 0)).slice(0, 5) : [];
+  const sisTop = SS && !sisWatch.length ? [...SN.rows].sort((a, b) => (b.bp || 0) - (a.bp || 0)).slice(0, 5) : [];
+  const hopLow = SHS ? SH.rows.filter(r => r.hop != null).slice(0, 5) : [];
   const sess = AUTH.session(), sessRole = sess && AUTH.roleOf(sess.role);
   const who = { name: (sess && sess.name) || 'Manajer Wilayah', role: sessRole ? sessRole.label : (sess && sess.role) || 'Pengguna' };
 
@@ -67,6 +75,26 @@ function pageDashboard(root) {
           </div>
         </div>
         <div class="note mt-4"><span class="ico">${icon('package')}</span><div><b>Status KR</b>${Object.entries(MD.kr).map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}</div></div>` : `<div class="empty">${typeof lisConfigured === 'function' && lisConfigured() ? 'Mengambil data material MDU dari sumber…' : 'Belum terhubung ke sumber Material MDU (UPPK Maluku). Sambungkan di Lisdes → Progres Lisdes 2026 (UPPK).'}</div>`}
+      </section>
+    </div>
+
+    <div class="grid grid-2">
+      <section class="card">
+        ${cardHead(SS && sisLiveOk ? 'Sistem · Neraca Daya · Live' : 'Sistem · Neraca Daya', SS ? `${SS.n} sistem kelistrikan · beban puncak malam ${esc(sisTglLabel(SN.tgl))}` : 'Sumber: Google Sheets monitoring beban puncak', `<a class="btn btn-ghost btn-sm" href="#/sistem?view=neraca">Lihat Sistem</a>`)}
+        ${SS ? `<div class="status-tiles" style="margin-top:0">
+          <div class="status-tile"><span class="pct c-muted">DP ${fmt.dec(SS.dp, 2)}</span><b>${fmt.dec(SS.dm, 2)}</b><small>Daya mampu (MW)</small></div>
+          <div class="status-tile"><span class="pct ${SS.bebanPct >= 90 ? 'c-red' : SS.bebanPct >= 80 ? 'c-amber' : 'c-green'}">${fmt.pct(SS.bebanPct, 0)} dari DM</span><b>${fmt.dec(SS.bp, 2)}</b><small>Beban puncak (MW)</small></div>
+          <div class="status-tile"><span class="pct ${SS.cad > 0 ? 'c-green' : 'c-red'}">cadangan</span><b>${fmt.dec(SS.cad, 2)}</b><small>CAD = DM − BP (MW)</small></div>
+          <div class="status-tile"><span class="pct ${SS.Defisit ? 'c-red' : SS.Siaga ? 'c-amber' : 'c-green'}">${SS.Siaga} siaga · ${SS.Defisit} defisit</span><b>${SS.Aman}</b><small>Sistem aman</small></div>
+        </div>
+        <div class="small muted" style="margin:14px 0 8px"><b>${sisWatch.length ? `${sisWatch.length} sistem perlu perhatian` : 'Semua sistem aman · 5 beban puncak terbesar'}</b></div>
+        <div class="ranked">${(sisWatch.length ? sisWatch : sisTop).map((r, k) => { const beban = r.dm ? (r.bp || 0) / r.dm * 100 : 0, col = (SIS_STATUS[r.status] || {}).color || C.muted; return `<div class="ranked-item"><span class="rank ${k < 3 ? 'rank-' + (k + 1) : 'rank-n'}">${k + 1}</span><div class="ranked-text"><b>${esc(r.sistem)}</b><span>${esc(r.ulp || '—')} · DM ${fmt.dec(r.dm, 2)} · BP ${fmt.dec(r.bp, 2)} MW · ${progressRow(beban, col)}</span></div><span class="ranked-val" style="color:${col}">${esc(r.status)}<br><span class="small muted">CAD ${fmt.dec(r.cad, 2)}</span></span></div>`; }).join('')}</div>` : `<div class="empty">${typeof SIS !== 'undefined' && SIS.live.status === 'loading' ? 'Memuat neraca daya dari Google Sheets…' : 'Belum ada data neraca daya.'}</div>`}
+      </section>
+      <section class="card">
+        ${cardHead(SHS && sisLiveOk ? 'Sistem · HOP BBM · Live' : 'Sistem · HOP BBM', SHS ? `${SHS.n} pembangkit · stock ${fmt.dec(SHS.stock, 1)} KL · pemakaian ${fmt.dec(SHS.avg, 1)} KL/hari · ${esc(sisTglLabel(SH.tgl))}` : 'Hari operasi persediaan BBM pembangkit', `<a class="btn btn-ghost btn-sm" href="#/sistem?view=hop">Lihat HOP</a>`)}
+        ${SHS ? `<div class="status-tiles" style="margin-top:0">${SIS_HOP_AMBANG.map(a => `<div class="status-tile"><span class="pct" style="color:${a.color}">${fmt.pct(SHS[a.id] / (SHS.n || 1) * 100, 0)}</span><b>${SHS[a.id]}</b><small>${esc(a.id)} · ${esc(a.hint)}</small></div>`).join('')}</div>
+        <div class="small muted" style="margin:14px 0 8px"><b>HOP terendah</b> · HOP agregat UP3 ${SHS.hopAgregat != null ? fmt.dec(SHS.hopAgregat, 1) : '—'} hari · tangki terisi ${fmt.pct(SHS.isiPct, 0)}</div>
+        <div class="ranked">${hopLow.map((r, k) => `<div class="ranked-item"><span class="rank ${k < 3 ? 'rank-' + (k + 1) : 'rank-n'}">${k + 1}</span><div class="ranked-text"><b>${esc(r.pembangkit)}</b><span>stock ${fmt.dec(r.stock, 1)} KL · ${fmt.dec(r.avg, 2)} KL/hari · ${progressRow(r.isiPct || 0, r.stColor)}</span></div><span class="ranked-val" style="color:${r.stColor}">${fmt.num(r.hop)} hari<br><span class="small muted">${esc(r.status || '—')}</span></span></div>`).join('')}</div>` : `<div class="empty">${typeof SIS !== 'undefined' && SIS.live.status === 'loading' ? 'Memuat data HOP dari Google Sheets…' : 'Belum ada data HOP.'}</div>`}
       </section>
     </div>
 
@@ -121,7 +149,8 @@ function pageDashboard(root) {
   const offLis = typeof LIS !== 'undefined' ? lisdesListener() : () => {};
   const offKin = kinerjaListener();
   const offNia = typeof niagaListener === 'function' ? niagaListener() : () => {};
-  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); offNia(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
+  const offSis = typeof sistemListener === 'function' ? sistemListener() : () => {};
+  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); offNia(); offSis(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(SS ? [['Daya mampu total (MW) ' + sisTglLabel(SN.tgl), SS.dm], ['Beban puncak total (MW)', SS.bp], ['Cadangan daya (MW)', SS.cad], ['Sistem siaga/defisit', SS.Siaga + SS.Defisit]] : []), ...(SHS ? [['Stock BBM total (KL) ' + sisTglLabel(SH.tgl), SHS.stock], ['HOP agregat (hari)', SHS.hopAgregat], ['Pembangkit kritis/defisit', SHS.Kritis + SHS.Defisit]] : []), ...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
 }
 
 /* ======================= ANGGARAN ======================= */
