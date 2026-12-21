@@ -30,7 +30,6 @@
   /* ---------- Hero: posisi data & tag ---------- */
   $$('[data-posisi]').forEach(e => { e.textContent = P.posisiData; });
   $$('[data-sdm-posisi]').forEach(e => { e.textContent = P.sdmPosisi; });
-  $$('[data-niaga-posisi]').forEach(e => { e.textContent = 'Posisi ' + (P.niaga.posisi || P.posisiData); });
 
   /* ---------- 01 Organisasi ---------- */
   const person = (o, cls = '') => `<div class="pf-person ${cls}"><img class="ava" src="${o.foto}" alt="Foto ${esc(o.nama)}" loading="lazy" width="76" height="76"><div class="role">${esc(o.jabatan)}</div><div class="nm">${esc(o.nama)}</div>${o.ket ? `<div class="ket">${esc(o.ket)}</div>` : ''}</div>`;
@@ -44,17 +43,46 @@
   mkChart('#chPegawai', { type: 'doughnut', data: { labels: P.org.pegawai.map(r => r.unit.replace(' (kantor induk)', '')), datasets: [{ data: P.org.pegawai.map(r => r.n), backgroundColor: pegColors, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] }, options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed} pegawai (${pct(c.parsed / pegTotal * 100, 1)})` } } } } });
 
   /* ---------- 02 Niaga, jaringan, pembangkitan ---------- */
+  /* Niaga & pelanggan: data langsung modul Niaga (Google Sheets Rekap 309 via js/niaga-data.js) → cadangan dokumen profil */
   const NG = P.niaga;
-  $('#niagaCards').innerHTML = [
-    statCard({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(NG.pelanggan), unit: 'plg', sub: `prabayar ${num(NG.prabayar)} · pascabayar ${num(NG.pascabayar)}` }),
-    statCard({ cls: 'blue', lbl: 'Daya tersambung', val: num(NG.dayaVA / 1e6, 2), unit: 'MVA', sub: `${num(NG.dayaVA)} VA · rata-rata ${num(NG.dayaVA / NG.pelanggan, 0)} VA/plg` }),
-    statCard({ cls: 'blue', lbl: 'Penjualan tenaga listrik', val: num(NG.penjualanKwh / 1e6, 2), unit: 'GWh / bln', sub: `${num(NG.penjualanKwh)} kWh` }),
-    statCard({ cls: 'blue', lbl: 'Pendapatan penjualan', val: 'Rp ' + rpM(NG.pendapatanRp), sub: `harga rata-rata Rp ${num(NG.pendapatanRp / NG.penjualanKwh, 0)}/kWh` }),
-    statCard({ lbl: 'Pelanggan TR', val: num(NG.tr), sub: `TM ${num(NG.tm)} · TT ${num(NG.tt)} · ${pct(NG.tr / NG.pelanggan * 100, 2)} dari total` }),
-    statCard({ lbl: 'Rasio prabayar', val: pct(NG.prabayar / NG.pelanggan * 100, 1), sub: `${num(NG.prabayar)} pelanggan prabayar` }),
-    statCard({ lbl: 'BPP', val: 'Rp ' + num(NG.bppRpKwh), unit: '/kWh', sub: 'biaya pokok penyediaan' }),
-    statCard({ lbl: 'Pendapatan biaya penyambungan', val: 'Rp ' + num(NG.pendapatanBPRpM, 2) + ' M', delta: NG.pendapatanBPCapaian, deltaCls: 'warn' }),
-  ].join('');
+  const niaOk = () => { try { return typeof niaData === 'function' && !!niaData() && niaMonths().length > 0; } catch (e) { return false; } };
+  const niaUnitName = u => u === 'UP3 MASOHI' ? 'UP3 Masohi' : 'ULP ' + u.replace('ULP ', '').charAt(0) + u.replace('ULP ', '').slice(1).toLowerCase();
+  function renderNiaga() {
+    const live = niaOk(), loading = typeof NIA !== 'undefined' && NIA.live && NIA.live.status === 'loading' && !live;
+    $$('[data-niaga-posisi]').forEach(e => { e.className = 'pf-badge live' + (loading ? ' loading' : live ? '' : ' fallback'); e.textContent = loading ? 'memuat data langsung…' : live ? 'LIVE · posisi ' + niaMonthLabel(niaMonths().slice(-1)[0]) + ' · Laporan 309' : 'Dokumen · posisi ' + (NG.posisi || P.posisiData); });
+    const docCards = [
+      statCard({ lbl: 'Pelanggan TR', val: num(NG.tr), sub: `TM ${num(NG.tm)} · TT ${num(NG.tt)} · ${pct(NG.tr / NG.pelanggan * 100, 2)} dari total (${NG.posisi || P.posisiData})` }),
+      statCard({ lbl: 'Rasio prabayar', val: pct(NG.prabayar / NG.pelanggan * 100, 1), sub: `${num(NG.prabayar)} prabayar · ${num(NG.pascabayar)} pascabayar` }),
+      statCard({ lbl: 'BPP', val: 'Rp ' + num(NG.bppRpKwh), unit: '/kWh', sub: 'biaya pokok penyediaan' }),
+      statCard({ lbl: 'Pendapatan biaya penyambungan', val: 'Rp ' + num(NG.pendapatanBPRpM, 2) + ' M', delta: NG.pendapatanBPCapaian, deltaCls: 'warn' }),
+    ];
+    if (!live) {
+      $('#niagaCards').innerHTML = [
+        statCard({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(NG.pelanggan), unit: 'plg', sub: `prabayar ${num(NG.prabayar)} · pascabayar ${num(NG.pascabayar)}` }),
+        statCard({ cls: 'blue', lbl: 'Daya tersambung', val: num(NG.dayaVA / 1e6, 2), unit: 'MVA', sub: `${num(NG.dayaVA)} VA · rata-rata ${num(NG.dayaVA / NG.pelanggan, 0)} VA/plg` }),
+        statCard({ cls: 'blue', lbl: 'Penjualan tenaga listrik', val: num(NG.penjualanKwh / 1e6, 2), unit: 'GWh / bln', sub: `${num(NG.penjualanKwh)} kWh` }),
+        statCard({ cls: 'blue', lbl: 'Pendapatan penjualan', val: 'Rp ' + rpM(NG.pendapatanRp), sub: `harga rata-rata Rp ${num(NG.pendapatanRp / NG.penjualanKwh, 0)}/kWh` }),
+        ...docCards].join('');
+      $('#niagaUlpCard').hidden = true; return;
+    }
+    const ms = niaMonths(), m = ms[ms.length - 1], T = niaTotal('UP3 MASOHI', m), Pv = m > 0 ? niaTotal('UP3 MASOHI', m - 1) : null;
+    const tb = niaSeri('plg', 'bulanan', 'UP3 MASOHI'), tk = niaSeri('plg', 'kumulatif', 'UP3 MASOHI'), yJ = niaYoy('jual', 'UP3 MASOHI'), yP = niaYoy('plg', 'UP3 MASOHI');
+    const kumRp = niaData().rekap['UP3 MASOHI'].total.slice(0, m + 1).reduce((a, r) => a + r.rp, 0);
+    const pj = niaPct(yJ[2026][m], yJ[2025][m]), pp = niaPct(yP[2026][m], yP[2025][m]);
+    const yoy = v => v == null ? '—' : (v >= 0 ? '+' : '') + pct(v, 1);
+    $('#niagaCards').innerHTML = [
+      statCard({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(T.plg), unit: 'plg', sub: `+${num(tb[m])} plg bulan ini · +${num(tk[m])} plg kumulatif ${NIA_GS.tahun}`, delta: `${yoy(pp)} vs ${NIA_GS.tahun - 1}`, deltaCls: pp >= 0 ? 'up' : 'warn' }),
+      statCard({ cls: 'blue', lbl: 'Daya tersambung', val: num(T.va / 1e6, 2), unit: 'MVA', sub: `${num(T.va)} VA · rata-rata ${num(T.vaplg, 0)} VA/plg`, delta: Pv ? `${T.va - Pv.va >= 0 ? '+' : ''}${num((T.va - Pv.va) / 1e6, 2)} MVA` : '', deltaCls: 'up' }),
+      statCard({ cls: 'blue', lbl: 'Penjualan tenaga listrik', val: num(T.kwh / 1e6, 2), unit: 'GWh / bln', sub: `${num(T.kwh)} kWh · kumulatif ${num(yJ[2026][m], 2)} GWh`, delta: `${yoy(pj)} YoY`, deltaCls: pj >= 0 ? 'up' : 'warn' }),
+      statCard({ cls: 'blue', lbl: 'Pendapatan penjualan', val: 'Rp ' + rpM(T.rp), sub: `harga rata-rata Rp ${num(T.rpkwh, 0)}/kWh · kumulatif Rp ${rpM(kumRp)}`, delta: Pv ? `${T.rp - Pv.rp >= 0 ? '+' : ''}${rpM(T.rp - Pv.rp)}` : '', deltaCls: 'up' }),
+      ...docCards].join('');
+    const units = [...NIA_UNITS.filter(u => u !== 'UP3 MASOHI'), 'UP3 MASOHI'];
+    $('#cntNia').textContent = `${NIA_UNITS.length - 1} ULP · ${niaMonthLabel(m)}`;
+    $('#tblNiaga tbody').innerHTML = units.map(u => { const t = niaTotal(u, m), b = niaSeri('plg', 'bulanan', u)[m], k = niaSeri('plg', 'kumulatif', u)[m], up3 = u === 'UP3 MASOHI'; return `<tr${up3 ? ' class="total"' : ''}><td><b>${esc(niaUnitName(u))}</b></td><td class="num">${num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${num(b)}</td><td class="num">+${num(k)}</td><td class="num">${num(t.va / 1e6, 2)}</td><td class="num">${num(t.kwh)}</td><td class="num">Rp ${rpM(t.rp)}</td><td class="num">${num(t.rpkwh, 0)}</td></tr>`; }).join('');
+    $('#niaNote').innerHTML = `Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> (Laporan Penjualan Tenaga Listrik 309), sama dengan modul Niaga &amp; Pelanggan di MATA. Penambahan pelanggan adalah angka netto bulan berjalan.`;
+    $('#niagaUlpCard').hidden = false;
+    renderNerCharts(units.filter(u => u !== 'UP3 MASOHI').map(u => ({ u: niaUnitName(u), p: niaTotal(u, m).plg, k: niaTotal(u, m).kwh })), `LIVE · ${niaMonthLabel(m)}`);
+  }
   const J = P.jaringan;
   $('#jaringanCards').innerHTML = [
     statCard({ lbl: 'JTM', val: num(J.jtm, 2), unit: 'kms', sub: `SUTM ${num(J.sutm, 2)} · SKTM ${num(J.sktm, 2)}` }),
@@ -96,8 +124,15 @@
   const ulpOf = n => P.indukNer[n] || n;
   const ulpList = P.neraca.filter(r => r.t === 'ULP').map(r => r.n);
   const aggUlp = ulpList.map(u => { const rows = P.neraca.filter(r => ulpOf(r.n) === u); return { u, p: rows.reduce((s, r) => s + r.p, 0), d: rows.reduce((s, r) => s + r.d, 0), k: rows.reduce((s, r) => s + r.k, 0), kp: rows.length - 1 }; });
-  mkChart('#chNerPlg', { type: 'bar', data: { labels: aggUlp.map(a => a.u.replace('ULP ', '')), datasets: [{ label: 'Pelanggan', data: aggUlp.map(a => a.p), backgroundColor: aggUlp.map(a => P.warnaUlp[a.u]), borderRadius: 8, maxBarThickness: 44 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${num(c.parsed.y)} pelanggan` } } }, scales: { x: scaleX(), y: scaleY(v => num(v / 1000) + ' rb') } } });
-  mkChart('#chNerKwh', { type: 'bar', data: { labels: aggUlp.map(a => a.u.replace('ULP ', '')), datasets: [{ label: 'Penjualan (GWh)', data: aggUlp.map(a => +(a.k / 1e6).toFixed(2)), backgroundColor: aggUlp.map(a => P.warnaUlp[a.u]), borderRadius: 8, maxBarThickness: 44 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${num(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => num(v, 1)) } } });
+  function renderNerCharts(rows, badge) {
+    ['#chNerPlg', '#chNerKwh'].forEach(id => { const h = $(id).closest('.pf-card').querySelector('h3'); let b = h.querySelector('.pf-badge'); if (!b) { b = document.createElement('span'); b.className = 'pf-badge live'; b.style.marginLeft = '8px'; h.appendChild(b); } b.textContent = badge; b.classList.toggle('fallback', !/LIVE/.test(badge)); });
+    mkChart('#chNerPlg', { type: 'bar', data: { labels: rows.map(a => a.u.replace('ULP ', '')), datasets: [{ label: 'Pelanggan', data: rows.map(a => a.p), backgroundColor: rows.map(a => P.warnaUlp[a.u] || C.primary), borderRadius: 8, maxBarThickness: 44 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${num(c.parsed.y)} pelanggan` } } }, scales: { x: scaleX(), y: scaleY(v => num(v)) } } });
+    mkChart('#chNerKwh', { type: 'bar', data: { labels: rows.map(a => a.u.replace('ULP ', '')), datasets: [{ label: 'Penjualan (GWh)', data: rows.map(a => +(a.k / 1e6).toFixed(2)), backgroundColor: rows.map(a => P.warnaUlp[a.u] || C.primary), borderRadius: 8, maxBarThickness: 44 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${num(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => num(v, 0)) } } });
+  }
+  renderNerCharts(aggUlp, `Dokumen · ${P.posisiData}`);
+  renderNiaga();
+  document.addEventListener('niaga:update', renderNiaga);
+  try { if (typeof niaLiveFetch === 'function') niaLiveFetch(); } catch (e) { /* modul niaga tidak tersedia */ }
   let nerF = 'semua', nerQ = '';
   function renderNer() {
     const rows = P.neraca.filter(r => (nerF === 'semua' || r.t === nerF) && (!nerQ || r.n.toLowerCase().includes(nerQ) || ulpOf(r.n).toLowerCase().includes(nerQ)));

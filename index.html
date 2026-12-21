@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/site.css?v=9">
+  <link rel="stylesheet" href="css/site.css?v=10">
   <link rel="stylesheet" href="css/profil.css?v=1">
 </head>
 <body>
@@ -138,7 +138,7 @@
 
     <section class="section" id="fitur" aria-labelledby="fiturTitle">
       <div class="section-head reveal">
-        <span class="kicker">Lima modul, satu layar</span>
+        <span class="kicker">Enam modul, satu layar</span>
         <h2 id="fiturTitle">Semua yang dibutuhkan untuk mengelola aktivitas unit</h2>
         <p>Setiap modul punya data, grafik, dan filter sendiri, tetapi terhubung dalam satu navigasi.</p>
       </div>
@@ -148,6 +148,7 @@
         <article class="feat reveal" style="--rd:.15s"><span class="num" aria-hidden="true">03</span><span class="ic bg-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span><h3>Pantau Padam</h3><p>Gangguan aktif real-time, rentang tanggal, penyebab, dan pelaporan langsung.</p></article>
         <article class="feat reveal" style="--rd:.2s"><span class="num" aria-hidden="true">04</span><span class="ic bg-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><h3>Kinerja</h3><p>NKO UP3 dan 5 ULP, gauge 32 sub-indikator, realisasi vs target setiap bulan.</p></article>
         <article class="feat reveal" style="--rd:.25s"><span class="num" aria-hidden="true">05</span><span class="ic bg-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/></svg></span><h3>Material MDU</h3><p>Stok vs minimum per gudang, pergerakan 12 bulan, transaksi masuk dan keluar.</p></article>
+        <article class="feat reveal" style="--rd:.3s"><span class="num" aria-hidden="true">06</span><span class="ic bg-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h3>Niaga &amp; Pelanggan</h3><p>Pelanggan, daya tersambung, penjualan kWh, dan pendapatan per unit, golongan, dan tarif dari Laporan 309.</p></article>
       </div>
     </section>
 
@@ -157,6 +158,7 @@
         <div class="stat"><b><span data-count="138">0</span></b><span>Rincian pekerjaan kontrak dari LKAI</span></div>
         <div class="stat"><b><span data-count="6">0</span> <em>unit</em></b><span>UP3 Masohi dan lima ULP dengan 32 sub-indikator</span></div>
         <div class="stat"><b><span data-count="98.42" data-dec="2">0</span><em>%</em></b><span>Rasio desa berlistrik di wilayah</span></div>
+        <div class="stat"><b><span data-count="136785">0</span></b><span>Pelanggan dengan daya tersambung 163 MVA (Okt 2026)</span></div>
       </div>
     </section>
 
@@ -164,12 +166,13 @@
       <div class="section-head reveal">
         <span class="kicker">Terhubung ke sumber</span>
         <h2 id="liveTitle">Bukan sekadar angka statis</h2>
-        <p>Tiga modul menarik data langsung dari sistem sumber, selebihnya siap diganti dengan laporan Anda.</p>
+        <p>Empat modul menarik data langsung dari sistem sumber, selebihnya siap diganti dengan laporan Anda.</p>
       </div>
       <div class="live-grid">
         <div class="live reveal" style="--rd:.05s"><span class="ic bg-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg></span><div><h4>Pantau Padam · UP3 Masohi</h4><p>REST API gangguan per tanggal atau rentang, sinkron otomatis.</p><span class="pill">Live</span></div></div>
         <div class="live reveal" style="--rd:.1s"><span class="ic bg-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><div><h4>Lisdes · UPPK Maluku</h4><p>Firestore desa program, dibaca dengan kunci yang Anda masukkan sendiri.</p><span class="pill">Live</span></div></div>
         <div class="live reveal" style="--rd:.15s"><span class="ic bg-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><div><h4>Kinerja · Dashboard NKO 2026</h4><p>Sinkron dari situs kinerja UP3 Masohi tanpa menyalin angka manual.</p><span class="pill">Live</span></div></div>
+        <div class="live reveal" style="--rd:.2s"><span class="ic bg-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span><div><h4>Niaga &amp; Pelanggan · Rekap 309 2026</h4><p>Pelanggan, daya, penjualan, dan pendapatan ditarik langsung dari Google Sheets Laporan 309 UP3 Masohi.</p><span class="pill">Live</span></div></div>
       </div>
     </section>
 

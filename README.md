@@ -182,6 +182,8 @@ Menu **Niaga & Pelanggan** (setelah Sistem) membaca langsung Google Sheets *Reka
 
 Filter di kepala halaman: tampilan, **unit** (UP3 atau salah satu ULP), **bulan** (hanya bulan yang sudah terisi di sheet). Data di-cache 10 menit di browser (`wilayah-niaga-live-v1`); tombol *Segarkan* menarik ulang. Angka desimal koma pada sheet ("19,08") dan ribuan titik ("1.234.567") keduanya didukung. Tombol *Unduh Laporan* mengekspor tabel tampilan aktif ke CSV.
 
+Data Niaga yang sama juga tampil di **Dashboard** (kartu *Niaga & Pelanggan · Live*: pelanggan, daya, penjualan bulan + YoY, pendapatan, grafik penjualan bulanan 2026 vs 2025), di **landing page** (fitur ke-6, kartu Data Live, angka pelanggan), dan di **Profil Pengusahaan** (kartu niaga, tabel per ULP, dan grafik pelanggan/penjualan per ULP berganti ke data live saat sheet terbaca; bila gagal, kembali ke angka dokumen profil).
+
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 
 Submenu **Lisdes → Rasio Desa Berlistrik** terhubung ke aplikasi [Lisdes Monitor](https://lisdes-monitor.netlify.app)

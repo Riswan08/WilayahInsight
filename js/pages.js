@@ -27,6 +27,9 @@ function pageDashboard(root) {
   const lisdesPct = lisLive ? (LS.status['Selesai'] || 0) / (LS.n || 1) * 100 : 0;
   const rdbOk = typeof RDB !== 'undefined' && RDB.base; const RS = rdbOk ? rdbSummary() : null, RSp = rdbOk ? rdbPrev() : null, RS0 = rdbOk && RSp ? rdbSummary(RSp.key) : RS, RL = rdbOk ? rdbLatest() : null;
   const saidi = kFind('3a'), saifi = kFind('3b'), susut = kFind('2');
+  const ND = typeof niaData === 'function' ? niaData() : null, NMs = ND ? niaMonths() : [], NM = NMs.length ? NMs[NMs.length - 1] : null;
+  const NT = ND && NM != null ? niaTotal('UP3 MASOHI', NM) : null, NY = NT ? niaYoy('jual', 'UP3 MASOHI') : null, NTb = NT ? niaSeri('plg', 'bulanan', 'UP3 MASOHI') : null;
+  if (typeof niaLiveFetch === 'function') niaLiveFetch();
   const sess = AUTH.session(), sessRole = sess && AUTH.roleOf(sess.role);
   const who = { name: (sess && sess.name) || 'Manajer Wilayah', role: sessRole ? sessRole.label : (sess && sess.role) || 'Pengguna' };
 
@@ -67,6 +70,19 @@ function pageDashboard(root) {
       </section>
     </div>
 
+    <section class="card">
+      ${cardHead(NT ? 'Niaga & Pelanggan · Live' : 'Niaga & Pelanggan', NT ? `Posisi ${esc(niaMonthLabel(NM))} · UP3 Masohi · Laporan 309 dari Google Sheets Rekap 309 ${NIA_GS.tahun}` : 'Sumber: Google Sheets Rekap 309 UP3 Masohi', `<a class="btn btn-ghost btn-sm" href="#/niaga?view=ringkasan">Lihat Niaga</a>`)}
+      ${NT ? `<div class="grid grid-4-8">
+        <div class="status-tiles nia-tiles">
+          <div class="status-tile"><span class="pct ${NTb[NM] >= 0 ? 'c-green' : 'c-red'}">${NTb[NM] >= 0 ? '+' : ''}${fmt.num(NTb[NM])} plg</span><b>${fmt.num(NT.plg)}</b><small>Pelanggan</small></div>
+          <div class="status-tile"><span class="pct c-muted">${fmt.num(NT.vaplg)} VA/plg</span><b>${fmt.dec(NT.va / 1e6, 2)}</b><small>Daya tersambung (MVA)</small></div>
+          <div class="status-tile"><span class="pct ${NY[2026][NM] >= NY[2025][NM] ? 'c-green' : 'c-red'}">${niaPctTxt(niaPct(NY[2026][NM], NY[2025][NM]))} YoY</span><b>${fmt.dec(NT.kwh / 1e6, 2)}</b><small>Penjualan bulan (GWh)</small></div>
+          <div class="status-tile"><span class="pct c-muted">Rp ${fmt.num(NT.rpkwh)}/kWh</span><b>${fmt.rp(NT.rp)}</b><small>Pendapatan bulan</small></div>
+        </div>
+        <div class="chart-box h-200"><canvas id="chDashNia" role="img" aria-label="Penjualan bulanan 2026 vs 2025"></canvas></div>
+      </div>` : `<div class="empty">${typeof NIA !== 'undefined' && NIA.live.status === 'error' ? 'Data niaga belum dapat ditarik: ' + esc(NIA.live.error) : 'Memuat data niaga dari Google Sheets…'}</div>`}
+    </section>
+
     <div class="grid grid-4-4-4">
       <section class="card">
         ${cardHead(live ? 'Padam Berlangsung · Live' : 'Padam Aktif Terbaru', live ? 'Sumber: Pantau Padam UP3 Masohi' : '', `<a class="btn btn-ghost btn-sm" href="#/padam">Lihat Semua</a>`)}
@@ -98,12 +114,14 @@ function pageDashboard(root) {
   mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
   if (MD) donut($('#chDashMat'), ['Sudah diambil', 'Belum diambil'], [MD.totalDiambil, Math.max(0, MD.totalVol - MD.totalDiambil)], [C.green, C.amber]);
+  if (NT) { const b25 = niaBulananDariKumulatif(NY[2025]), b26 = niaSeri('jual', 'bulanan', 'UP3 MASOHI'); mkChart($('#chDashNia'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), b25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), b26.map((v, i) => NMs.includes(i) ? +(v / 1e6).toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' GWh') } } }); }
   if (lisLive) gauge($('#chDashGauge'), [{ label: 'Selesai', value: LS.status['Selesai'] || 0 }, { label: 'On Progress', value: LS.status['On Progress'] || 0 }, { label: 'Belum Mulai', value: LS.status['Belum Mulai'] || 0 }], [C.green, C.orange, C.amber]);
   const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = LIVE.list.find(x => x.id === el.dataset.dur); if (o) el.textContent = fmt.dur(outageDuration(o)); }), 30000);
   const offLive = live ? liveListener() : () => {};
   const offLis = typeof LIS !== 'undefined' ? lisdesListener() : () => {};
   const offKin = kinerjaListener();
-  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
+  const offNia = typeof niagaListener === 'function' ? niagaListener() : () => {};
+  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); offNia(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
 }
 
 /* ======================= ANGGARAN ======================= */
