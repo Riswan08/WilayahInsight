@@ -54,8 +54,9 @@ gunakan server autentikasi.
 
 ## Deploy (Netlify)
 
-Situs publik utama: **https://wilayah-insight.netlify.app/** (proyek `wilayah-insight`, tim riswan-anwar,
-panel: https://app.netlify.com/projects/wilayah-insight). Konfigurasi di `netlify.toml` (publish `.`, tanpa build).
+Situs publik utama: **https://mata-up3masohi.netlify.app/** (proyek `mata-up3masohi`, tim riswan-anwar,
+panel: https://app.netlify.com/projects/mata-up3masohi). Alamat lama `wilayah-insight.netlify.app` sudah tidak aktif
+(Netlify tidak mengalihkan subdomain lama), jadi pengguna perlu diberi tahu alamat baru. Konfigurasi di `netlify.toml` (publish `.`, tanpa build).
 Deploy saat ini berupa unggahan manual lewat konektor/CLI Netlify; untuk otomatis tiap push, hubungkan
 repo GitHub `Riswan08/WilayahInsight` di panel Netlify (Project configuration → Continuous deployment).
 Folder `.netlify/` diabaikan git.
