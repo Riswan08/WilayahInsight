@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Pengusahaan UP3 Masohi — MATA</title>
+  <meta name="description" content="Profil pengusahaan & kelistrikan PT PLN (Persero) UP3 Masohi: struktur organisasi, wilayah kerja Pulau Seram, neraca pelanggan, aset jaringan, sistem pembangkitan, anggaran investasi, dan kinerja 2026.">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/brand/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/brand/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1F6FE0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/site.css?v=7">
+  <link rel="stylesheet" href="css/profil.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+</head>
+<body class="profil-page">
+  <a href="#organisasi" class="skip-link">Lewati ke konten</a>
+  <div class="frame">
+    <div class="grid-bg" aria-hidden="true"></div>
+
+    <header class="topnav">
+      <a class="brand on-dark" href="index.html" aria-label="MATA — Manajemen Aktivitas Terintegrasi & Aktual">
+        <span class="brand-mark" aria-hidden="true"><img src="img/brand/mata-icon-96.png" alt="" width="40" height="40"></span>
+        <span class="t">MATA</span>
+      </a>
+      <nav id="siteNav" aria-label="Navigasi situs">
+        <a href="profil.html" aria-current="page">Profil</a>
+        <a href="index.html#fitur">Fitur</a>
+        <a href="index.html#live">Data Live</a>
+        <a href="index.html#angka">Cakupan</a>
+        <a href="https://github.com/Riswan08/WilayahInsight" target="_blank" rel="noopener">Bantuan</a>
+        <a class="nav-masuk" href="login.html" data-gate-login>Masuk ke akun</a>
+      </nav>
+      <div class="nav-cta" id="navCta">
+        <a class="btn btn-ghost-primary" href="login.html" data-gate-login>Masuk</a>
+        <a class="btn btn-primary" href="login.html?mode=daftar">Buat Akun</a>
+      </div>
+      <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="siteNav" aria-label="Buka menu">
+        <svg class="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <!-- ===== Hero profil ===== -->
+    <section class="pf-hero" aria-labelledby="pfTitle">
+      <div class="pf-docline"><span>PT PLN (Persero) · UIW Maluku &amp; Maluku Utara</span><span id="pfPosisi">Posisi data · —</span></div>
+      <span class="kicker">Profil pengusahaan unit</span>
+      <h1 id="pfTitle">UP3 Masohi <span class="thin">· profil pengusahaan &amp; kelistrikan Pulau Seram</span></h1>
+      <p class="lead">Profil terpadu Unit Pelaksana Pelayanan Pelanggan Masohi: struktur organisasi, wilayah kerja, neraca pelanggan, aset jaringan distribusi, sistem pembangkitan, anggaran investasi, dan realisasi kinerja UP3 beserta lima ULP. Bagian anggaran, kinerja, dan neraca daya mengambil angka yang sama dengan aplikasi MATA.</p>
+      <div class="pf-tags" id="pfTags" aria-label="Ringkasan unit"></div>
+    </section>
+
+    <!-- ===== Navigasi bab (lengket) ===== -->
+    <nav class="pf-chapters" id="pfChapters" aria-label="Bab profil">
+      <a href="#organisasi"><b>01</b> Organisasi</a>
+      <a href="#pengusahaan"><b>02</b> Pengusahaan &amp; kelistrikan</a>
+      <a href="#wilayah"><b>03</b> Wilayah kerja</a>
+      <a href="#anggaran"><b>04</b> Anggaran</a>
+      <a href="#kinerja"><b>05</b> Kinerja</a>
+      <a href="#mata"><b>06</b> Di dalam MATA</a>
+    </nav>
+
+    <!-- ===== 01 ORGANISASI ===== -->
+    <section class="pf-sec" id="organisasi" aria-labelledby="orgTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">01</span><div><h2 id="orgTitle">Struktur organisasi &amp; SDM</h2><p>Manager UP3 dibantu lima assistant manager dan dua team leader di kantor induk, serta lima manager ULP di lapangan. Total <b id="orgTotal">102</b> pegawai — <span id="orgSplit">38 di kantor induk dan 64 tersebar di 5 ULP</span>.</p></div></div>
+      <div class="pf-manager reveal" id="orgManager"></div>
+      <h3 class="pf-blok reveal">Assistant manager (Asman) &amp; team leader (TL) — kantor induk</h3>
+      <div class="pf-org reveal" id="orgInduk"></div>
+      <h3 class="pf-blok reveal">Manager unit layanan pelanggan (MULP)</h3>
+      <div class="pf-org ulp reveal" id="orgMulp"></div>
+      <div class="pf-grid2 reveal" style="margin-top:22px">
+        <div class="pf-card"><div class="pf-cardhead"><h3>Rekap pegawai per unit</h3><span class="pf-badge">SDM · <span data-sdm-posisi></span></span></div><div class="pf-tbl"><table id="tblPegawai"></table></div></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Komposisi pegawai</h3></div><div class="pf-ch sm"><canvas id="chPegawai" role="img" aria-label="Komposisi pegawai per unit"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- ===== 02 PENGUSAHAAN & KELISTRIKAN ===== -->
+    <section class="pf-sec" id="pengusahaan" aria-labelledby="pengTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">02</span><div><h2 id="pengTitle">Profil pengusahaan &amp; kelistrikan</h2><p>Indikator pengusahaan utama UP3 Masohi — sisi niaga &amp; pelanggan, jaringan distribusi, dan pembangkitan — beserta neraca pelanggan dan aset jaringan per unit.</p></div></div>
+
+      <h3 class="pf-blok reveal">Niaga &amp; pelanggan <span class="pf-badge" data-niaga-posisi></span></h3>
+      <div class="pf-cards reveal" id="niagaCards"></div>
+
+      <h3 class="pf-blok reveal">Jaringan distribusi</h3>
+      <div class="pf-cards reveal" id="jaringanCards"></div>
+
+      <h3 class="pf-blok reveal">Pembangkitan <span class="pf-badge live" id="pembangkitBadge">memuat…</span></h3>
+      <div class="pf-cards reveal" id="pembangkitCards"></div>
+
+      <div class="pf-grid2 reveal" style="margin-top:22px">
+        <div class="pf-card"><div class="pf-cardhead"><h3>Pelanggan per wilayah ULP</h3></div><div class="pf-ch sm"><canvas id="chNerPlg" role="img" aria-label="Pelanggan per wilayah ULP"></canvas></div></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Penjualan bulanan per wilayah ULP (GWh)</h3></div><div class="pf-ch sm"><canvas id="chNerKwh" role="img" aria-label="Penjualan per wilayah ULP"></canvas></div></div>
+      </div>
+
+      <div class="pf-card reveal" style="margin-top:16px">
+        <div class="pf-cardhead wrap"><h3>Neraca pelanggan per unit · <span class="pf-muted" id="cntNer"></span></h3>
+          <div class="pf-tools"><div class="pf-seg" id="segNer" role="group" aria-label="Filter jenis unit"><button class="on" data-f="semua" type="button">Semua</button><button data-f="ULP" type="button">ULP induk</button><button data-f="KP" type="button">Kantor pelayanan</button></div><input class="pf-search" id="cariNer" type="search" placeholder="cari unit…" aria-label="Cari unit"></div></div>
+        <div class="pf-tbl"><table id="tblNer"><thead><tr><th>Unit</th><th>Jenis</th><th>Wilayah ULP</th><th class="num">Pelanggan</th><th class="num">Daya (VA)</th><th class="num">Penjualan (kWh)</th></tr></thead><tbody></tbody></table></div>
+        <p class="pf-note">Penjualan pada tabel adalah realisasi bulanan per unit (posisi <span data-posisi></span>). Agregat per wilayah ULP mengikuti induk masing-masing KP.</p>
+      </div>
+
+      <div class="pf-grid2 reveal" style="margin-top:16px">
+        <div class="pf-card"><div class="pf-cardhead"><h3>Aset jaringan per ULP</h3></div><div class="pf-tbl"><table id="tblAset"></table></div><p class="pf-note">JTM mencakup SUTM 1.787,77 kms dan SKTM 5,18 kms; dilengkapi 6 gardu hubung. KP Waipia disuplai dari sistem Masohi (tanpa aset JTM terpisah).</p></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Panjang jaringan per ULP (kms)</h3></div><div class="pf-ch"><canvas id="chAset" role="img" aria-label="Panjang JTM dan JTR per ULP"></canvas></div></div>
+      </div>
+
+      <div class="pf-card reveal" style="margin-top:16px">
+        <div class="pf-cardhead wrap"><h3>Kondisi per sistem kelistrikan · <span class="pf-muted" id="cntSis"></span></h3>
+          <div class="pf-tools"><div class="pf-seg" id="segSis" role="group" aria-label="Filter status sistem"><button class="on" data-f="semua" type="button">Semua</button><button data-f="Aman" type="button">Aman</button><button data-f="Siaga" type="button">Siaga</button><button data-f="Defisit" type="button">Defisit</button></div><a class="btn btn-outline btn-sm" href="app.html#/sistem?view=neraca" data-gate>Buka di MATA</a></div></div>
+        <div class="pf-tbl"><table id="tblSis"><thead><tr><th>Sistem</th><th>ULP</th><th>Status</th><th class="num">DP (MW)</th><th class="num">DM (MW)</th><th class="num">BP (MW)</th><th class="num">CAD (MW)</th><th style="min-width:120px">Beban / DM</th></tr></thead><tbody></tbody></table></div>
+        <p class="pf-note" id="sisNote">DP = daya terpasang · DM = daya mampu · BP = beban puncak malam · CAD = cadangan.</p>
+      </div>
+    </section>
+
+    <!-- ===== 03 WILAYAH ===== -->
+    <section class="pf-sec" id="wilayah" aria-labelledby="wilTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">03</span><div><h2 id="wilTitle">Wilayah kerja &amp; elektrifikasi</h2><p>UP3 Masohi melayani seluruh Pulau Seram yang mencakup tiga kabupaten — Maluku Tengah, Seram Bagian Barat, dan Seram Bagian Timur — melalui 5 ULP dan 26 kantor pelayanan. Gunakan tombol lapisan peta untuk berpindah antara sebaran unit dan sistem pembangkitan.</p></div></div>
+      <div class="pf-cards reveal" id="wilayahCards"></div>
+      <div class="pf-card reveal" style="margin-top:16px">
+        <div class="pf-cardhead wrap"><h3>Peta Pulau Seram — wilayah kerja UP3 Masohi</h3><div class="pf-seg" id="segMap" role="group" aria-label="Lapisan peta"><button class="on" data-lay="unit" type="button">Unit (ULP &amp; KP)</button><button data-lay="sistem" type="button">Sistem kelistrikan</button></div></div>
+        <div id="peta" class="pf-map" role="region" aria-label="Peta wilayah kerja"></div>
+        <div class="pf-legend" id="mapLegend"></div>
+        <p class="pf-note">© OpenStreetMap · koordinat sesuai data unit · klik titik untuk detail.</p>
+      </div>
+      <div class="pf-grid2 reveal" style="margin-top:16px">
+        <div class="pf-card"><div class="pf-cardhead"><h3>Cakupan desa per kabupaten</h3></div><div class="pf-tbl"><table id="tblKab"></table></div></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Desa belum berlistrik &amp; LTSHE · <span class="pf-muted" id="cntDesaBelum"></span></h3></div><div class="pf-tbl"><table id="tblDesaBelum"></table></div></div>
+      </div>
+    </section>
+
+    <!-- ===== 04 ANGGARAN ===== -->
+    <section class="pf-sec" id="anggaran" aria-labelledby="aiTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">04</span><div><h2 id="aiTitle">Anggaran investasi 2026 <span class="pf-badge" id="aiBadge">LKAI 2026</span></h2><p id="aiLede">Monitoring Anggaran Investasi (AI) UP3 Masohi 2026 dari Laporan Kemajuan Anggaran Investasi: nilai AI, terkontrak, nilai AKI, dan realisasi pembayaran per fungsi — angka yang sama dengan modul Anggaran di MATA.</p></div></div>
+      <div class="pf-cards reveal" id="aiCards"></div>
+      <div class="pf-grid2 reveal" style="margin-top:16px">
+        <div class="pf-card"><div class="pf-cardhead"><h3>Per fungsi · Nilai AI, terkontrak, terbayar (Rp M)</h3></div><div class="pf-ch"><canvas id="chAiFungsi" role="img" aria-label="Anggaran investasi per fungsi"></canvas></div></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Per sumber anggaran</h3></div><div id="aiSumber" class="pf-sumber"></div></div>
+      </div>
+      <div class="pf-card reveal" style="margin-top:16px">
+        <div class="pf-cardhead wrap"><h3>Ringkasan per PRK · <span class="pf-muted" id="cntAi"></span></h3><div class="pf-tools"><input class="pf-search" id="cariAi" type="search" placeholder="cari program / PRK…" aria-label="Cari program"><a class="btn btn-outline btn-sm" href="app.html#/anggaran?view=ai" data-gate>Buka di MATA</a></div></div>
+        <div class="pf-tbl"><table id="tblAi"><thead><tr><th>No PRK</th><th>Status</th><th>Fungsi</th><th>Uraian program</th><th class="num">Nilai AI (Rp)</th><th class="num">Terkontrak (Rp)</th><th class="num">Nilai AKI (Rp)</th><th class="num">Terbayar (Rp)</th><th class="num">% Byr</th></tr></thead><tbody></tbody></table></div>
+        <p class="pf-note" id="aiNote"></p>
+      </div>
+    </section>
+
+    <!-- ===== 05 KINERJA ===== -->
+    <section class="pf-sec" id="kinerja" aria-labelledby="kinTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">05</span><div><h2 id="kinTitle">Realisasi kinerja 2026 <span class="pf-badge" id="kinBadge"></span></h2><p id="kinLede"></p></div></div>
+      <div class="pf-cards reveal" id="kinCards"></div>
+      <div class="pf-grid2 reveal" style="margin-top:16px">
+        <div class="pf-card"><div class="pf-cardhead wrap"><h3>Tren NKO bulanan per unit (nilai 110)</h3><div class="pf-seg" id="segNko" role="group" aria-label="Pilih unit"></div></div><div class="pf-ch"><canvas id="chNko" role="img" aria-label="Tren NKO bulanan per unit"></canvas></div></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Peringkat NKO · <span id="kinBulanAkhir"></span></h3></div><div class="pf-tbl"><table id="tblRank"></table></div></div>
+      </div>
+      <div class="pf-card reveal" style="margin-top:16px">
+        <div class="pf-cardhead wrap"><h3>Bobot &amp; nilai per KPI utama · UP3 Masohi · <span id="kinBulanAkhir2"></span></h3><a class="btn btn-outline btn-sm" href="app.html#/kinerja" data-gate>Buka di MATA</a></div>
+        <div class="pf-tbl"><table id="tblKpi"><thead><tr><th>No</th><th>KPI utama</th><th class="num">Bobot</th><th class="num">Pencapaian</th><th class="num">Nilai</th><th style="min-width:140px">Nilai / bobot maks</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ===== 06 MATA ===== -->
+    <section class="pf-sec" id="mata" aria-labelledby="mataTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">06</span><div><h2 id="mataTitle">Di dalam aplikasi MATA</h2><p>Profil ini adalah pintu masuk. Rincian harian ada di aplikasi MATA — Manajemen Aktivitas Terintegrasi &amp; Aktual — yang terhubung ke data sumber tiap modul.</p></div></div>
+      <div class="pf-modules reveal" id="mataModules"></div>
+      <div class="cta-band reveal" style="margin-top:28px">
+        <h2>Lihat rincian terkini di MATA</h2>
+        <p>Masuk dengan akun Anda untuk membuka dashboard, filter per unit dan per tanggal, serta mengunduh laporan.</p>
+        <div class="hero-cta" style="margin-top:0;animation:none">
+          <a class="btn btn-primary btn-lg" href="app.html" data-gate>Buka dashboard</a>
+          <a class="btn btn-outline btn-lg" href="index.html#fitur">Lihat fitur</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <span id="pfFoot">© 2026 MATA — Manajemen Aktivitas Terintegrasi &amp; Aktual · UP3 Masohi</span>
+      <nav aria-label="Tautan kaki"><a href="index.html">Beranda</a><a href="index.html#fitur">Fitur</a><a href="login.html">Masuk</a><a href="https://riswan08.github.io/Data-Pengusahaan-UP3-Masohi/" target="_blank" rel="noopener">Dokumen profil asli</a></nav>
+    </footer>
+  </div>
+
+  <script src="js/profil-data.js?v=1"></script>
+  <script src="js/anggaran-ai.js?v=4"></script>
+  <script src="js/kinerja-data.js?v=2"></script>
+  <script src="js/sistem-data.js?v=5"></script>
+  <script src="js/profil.js?v=1"></script>
+  <script src="js/site.js?v=6"></script>
+</body>
+</html>

@@ -21,15 +21,17 @@ const SIS_VIEW = { neraca: 'hEGryiFXzg8', hop: 'iHOqQjQxp28' }; // neraca: TANGG
 const sisViewCode = v => { const m = String(v || '').trim().match(/(?:\/s\/|[?&]s=)([A-Za-z0-9_-]{6,})|^([A-Za-z0-9_-]{6,})$/); return m ? (m[1] || m[2]) : ''; };
 const sisViewOf = view => { const o = (SIS.ui.view || {})[view]; return o === undefined ? SIS_VIEW[view] : o; };
 const SIS_KEY = 'wilayah-sistem-data-v1', SIS_UI_KEY = 'wilayah-sistem-ui-v1';
+/* Palet: dari app.js (C) bila ada; cadangan agar modul ini juga bisa dipakai halaman publik (profil.html) */
+const SIS_C = typeof C !== 'undefined' ? C : { green: '#33A04A', yellow: '#F4D23A', red: '#E04545' };
 const SIS_STATUS = {
-  Aman: { cls: 'bg-green', color: C.green }, Siaga: { cls: 'bg-amber', color: C.yellow }, Defisit: { cls: 'bg-red', color: C.red },
+  Aman: { cls: 'bg-green', color: SIS_C.green }, Siaga: { cls: 'bg-amber', color: SIS_C.yellow }, Defisit: { cls: 'bg-red', color: SIS_C.red },
 };
 /* Ambang HOP (hari) — meniru legenda laporan: Defisit / Kritis / Siaga / Aman */
 const SIS_HOP_AMBANG = [
   { id: 'Defisit', max: 2, cls: 'bg-red', color: '#B42318', hint: '≤ 2 hari' },
-  { id: 'Kritis', max: 7, cls: 'bg-orange', color: C.red, hint: '3–7 hari' },
-  { id: 'Siaga', max: 14, cls: 'bg-amber', color: C.yellow, hint: '8–14 hari' },
-  { id: 'Aman', max: Infinity, cls: 'bg-green', color: C.green, hint: '≥ 15 hari' },
+  { id: 'Kritis', max: 7, cls: 'bg-orange', color: SIS_C.red, hint: '3–7 hari' },
+  { id: 'Siaga', max: 14, cls: 'bg-amber', color: SIS_C.yellow, hint: '8–14 hari' },
+  { id: 'Aman', max: Infinity, cls: 'bg-green', color: SIS_C.green, hint: '≥ 15 hari' },
 ];
 
 /* ---------- Data awal (transkripsi tabel laporan) ---------- */
