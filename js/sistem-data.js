@@ -110,7 +110,7 @@ function sisNeracaSummary(N) {
 function sisHopStatus(h) { if (h == null) return null; return SIS_HOP_AMBANG.find(a => h <= a.max) || SIS_HOP_AMBANG[SIS_HOP_AMBANG.length - 1]; }
 function sisHop(tgl) {
   const t = sisPickDate('hop', tgl); const snap = sisSnaps('hop').find(s => s.tgl === t); if (!snap) return { tgl: null, rows: [] };
-  const rows = snap.rows.map(r => { const kap = sisNum(r.kap), avg = sisNum(r.avg), stock = sisNum(r.stock); let hop = sisNum(r.hop); if (hop == null && avg && stock != null) hop = Math.floor(stock / avg); const st = sisHopStatus(hop); return { ...r, kap, avg, stock, hop, status: st ? st.id : null, stCls: st ? st.cls : 'bg-purple', stColor: st ? st.color : C.muted, isiPct: kap ? (stock || 0) / kap * 100 : null }; })
+  const rows = snap.rows.map(r => { const kap = sisNum(r.kap), avg = sisNum(r.avg), stock = sisNum(r.stock); let hop = sisNum(r.hop); if (hop == null && avg && stock != null) hop = Math.floor(stock / avg); const st = sisHopStatus(hop); return { ...r, kap, avg, stock, hop, status: st ? st.id : null, stCls: st ? st.cls : 'bg-purple', stColor: st ? st.color : (SIS_C.muted || '#74819A'), isiPct: kap ? (stock || 0) / kap * 100 : null }; })
     .sort((a, b) => (a.hop == null) - (b.hop == null) || (a.hop - b.hop));
   return { tgl: t, rows, prev: sisDates('hop').filter(d => d < t).pop() || null };
 }

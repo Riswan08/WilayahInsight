@@ -184,6 +184,8 @@ Filter di kepala halaman: tampilan, **unit** (UP3 atau salah satu ULP), **bulan*
 
 Data Niaga yang sama juga tampil di **Dashboard** (kartu *Niaga & Pelanggan · Live*: pelanggan, daya, penjualan bulan + YoY, pendapatan, grafik penjualan bulanan 2026 vs 2025), di **landing page** (kartu fitur, kartu Data Live, angka pelanggan; landing juga memuat kartu fitur & Data Live untuk modul Sistem), dan di **Profil Pengusahaan** (kartu niaga, tabel per ULP, dan grafik pelanggan/penjualan per ULP berganti ke data live saat sheet terbaca; bila gagal, kembali ke angka dokumen profil).
 
+Data modul **Sistem** juga tampil di Profil Pengusahaan (bagian 02): kartu pembangkitan (DP/DM/BP/CAD) dan tabel kondisi per sistem dari Neraca Daya, lalu blok *Sistem · HOP BBM pembangkit* (pembangkit dipantau per status, stock BBM total, pemakaian harian & HOP agregat, HOP terendah), grafik beban puncak harian bulan berjalan (BP vs DM, hari puncak ditandai), grafik HOP per pembangkit, dan rincian HOP per pembangkit dengan filter status. Semuanya memakai Google Sheets yang sama dengan menu Sistem di aplikasi.
+
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 
 Submenu **Lisdes → Rasio Desa Berlistrik** terhubung ke aplikasi [Lisdes Monitor](https://lisdes-monitor.netlify.app)

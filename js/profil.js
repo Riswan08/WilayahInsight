@@ -118,6 +118,45 @@
     if (map) drawMap(mapLayer);
     renderTags();
   }
+  /* Sistem · HOP BBM pembangkit & rekap beban puncak bulanan (Google Sheets via sistem-data.js, sama dengan menu Sistem di MATA) */
+  let hopFilter = 'semua';
+  const hopPill = st => pill(st || '—', st === 'Aman' ? 'ok' : st === 'Siaga' ? 'warn' : st === 'Kritis' || st === 'Defisit' ? 'bad' : 'muted');
+  const hopColor = st => { const a = (typeof SIS_HOP_AMBANG !== 'undefined' ? SIS_HOP_AMBANG : []).find(x => x.id === st); return a ? a.color : C.muted; };
+  function renderSistemHop() {
+    if (typeof sisHop !== 'function' || !$('#hopCards')) return;
+    let H, S, N, B, ym; try { ym = sisCurMonth(); H = sisHop(null); S = sisHopSummary(H); N = sisNeraca(null); B = sisNeracaBulanan(ym); } catch (e) { return; }
+    const loading = SIS.live && SIS.live.status === 'loading' && !H.rows.length;
+    const live = SIS.live && (SIS.live.status === 'ok' || SIS.live.status === 'cache' || SIS.live.status === 'partial') && H.rows.length > 0;
+    const badge = $('#hopBadge'); badge.className = 'pf-badge live' + (loading ? ' loading' : live ? '' : ' fallback');
+    badge.textContent = loading ? 'memuat data langsung…' : H.tgl ? `${live ? 'LIVE' : 'MATA'} · monitoring ${sisTglLabel(H.tgl)}` : 'belum ada data';
+    if (!H.rows.length) { $('#hopCards').innerHTML = `<div class="pf-stat"><div class="lbl">HOP BBM</div><div class="val">—</div><div class="sub">${loading ? 'memuat data langsung…' : 'data HOP belum tersedia'}</div></div>`; $('#cntHop').textContent = ''; $('#tblHop tbody').innerHTML = ''; return; }
+    const perhatian = S.Defisit + S.Kritis;
+    $('#hopCards').innerHTML = [
+      statCard({ cls: perhatian ? 'red' : S.Siaga ? 'amber' : 'green', lbl: 'Pembangkit dipantau', val: num(S.n), unit: 'unit', sub: `${S.Aman} aman · ${S.Siaga} siaga · ${S.Kritis} kritis · ${S.Defisit} defisit`, delta: perhatian ? `${perhatian} perlu perhatian` : 'tidak ada kritis/defisit', deltaCls: perhatian ? 'warn' : 'up' }),
+      statCard({ cls: 'blue', lbl: 'Stock BBM total', val: num(S.stock, 1), unit: 'KL', sub: `kapasitas tangki ${num(S.kap)} KL · terisi ${pct(S.isiPct, 0)}` }),
+      statCard({ cls: 'amber', lbl: 'Pemakaian harian', val: num(S.avg, 1), unit: 'KL/hari', sub: `HOP agregat ${S.hopAgregat != null ? num(S.hopAgregat, 1) : '—'} hari (stock ÷ pemakaian)` }),
+      S.min ? statCard({ cls: S.min.status === 'Aman' ? 'green' : S.min.status === 'Siaga' ? 'amber' : 'red', lbl: 'HOP terendah', val: num(S.min.hop), unit: 'hari', sub: `${esc(S.min.pembangkit)} · stock ${num(S.min.stock, 1)} KL · ${num(S.min.avg, 2)} KL/hari`, delta: S.min.status, deltaCls: S.min.status === 'Aman' ? 'up' : 'warn' }) : '',
+    ].join('');
+    // peta sistem/ULP untuk tiap pembangkit
+    const rows = H.rows.map(r => { const m = N.rows.find(x => sisMatchHop(x.sistem, [r])); return { ...r, sistem: m ? m.sistem : '', ulp: m ? m.ulp : '' }; });
+    const list = rows.filter(r => hopFilter === 'semua' || (hopFilter === 'perhatian' ? (r.status === 'Kritis' || r.status === 'Defisit') : r.status === hopFilter));
+    $('#cntHop').textContent = `${list.length} pembangkit · ${sisTglLabel(H.tgl)}`;
+    $('#tblHop tbody').innerHTML = list.map(r => { const isi = r.kap ? Math.min(100, (r.stock || 0) / r.kap * 100) : 0; return `<tr><td><b>${esc(r.pembangkit)}</b>${r.unit ? `<span class="sub">${esc(r.unit)}</span>` : ''}</td><td>${esc(r.sistem || '—')}${r.ulp ? `<span class="sub">${esc(r.ulp)}</span>` : ''}</td><td>${hopPill(r.status)}</td><td class="num">${num(r.kap)}</td><td class="num">${num(r.avg, 2)}</td><td class="num">${num(r.stock, 1)}</td><td class="num"><b style="color:${hopColor(r.status)}">${r.hop != null ? num(r.hop) : '—'}</b></td><td>${bar(isi, hopColor(r.status))}</td></tr>`; }).join('') + `<tr class="total"><td colspan="3">Total ${list.length} pembangkit</td><td class="num">${num(list.reduce((a, r) => a + (r.kap || 0), 0))}</td><td class="num">${num(list.reduce((a, r) => a + (r.avg || 0), 0), 2)}</td><td class="num">${num(list.reduce((a, r) => a + (r.stock || 0), 0), 1)}</td><td class="num">${(() => { const a = list.reduce((x, r) => x + (r.avg || 0), 0); return a ? num(list.reduce((x, r) => x + (r.stock || 0), 0) / a, 1) : '—'; })()}</td><td></td></tr>`;
+    $('#hopNote').innerHTML = `HOP = hari operasi persediaan BBM = stock ÷ rata-rata pemakaian harian. Ambang: ${SIS_HOP_AMBANG.map(a => `<b style="color:${a.color}">${a.id}</b> ${a.hint}`).join(' · ')}. ${live ? `Ditarik langsung dari Google Sheets sumber <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Laporan Monitoring BBM UP3 Masohi</a>, sama dengan halaman Sistem › HOP BBM di MATA.` : 'Sumber: data tersimpan aplikasi MATA (halaman Sistem › HOP BBM).'}`;
+    // grafik HOP per pembangkit (urut terendah)
+    const withHop = rows.filter(r => r.hop != null);
+    $('#chSisHop').parentElement.style.height = Math.max(240, withHop.length * 20 + 40) + 'px';
+    mkChart('#chSisHop', { type: 'bar', data: { labels: withHop.map(r => r.pembangkit.replace(/^PLTD\s+/i, '')), datasets: [{ label: 'HOP (hari)', data: withHop.map(r => r.hop), backgroundColor: withHop.map(r => hopColor(r.status)), borderRadius: 6, maxBarThickness: 14 }] }, options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => { const r = withHop[c.dataIndex]; return ` ${num(r.hop)} hari · stock ${num(r.stock, 1)} KL · ${num(r.avg, 2)} KL/hari · ${r.status}`; } } } }, scales: { x: scaleY(v => num(v)), y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10.5 }, autoSkip: false } } } } });
+    $('#hopLegend').innerHTML = SIS_HOP_AMBANG.map(a => `<span class="dot" style="background:${a.color}"></span>${a.id} ${a.hint} (${S[a.id]})`).join(' &nbsp; ');
+    // rekap beban puncak bulanan
+    $('#cntBulan').textContent = sisMonthLabel(ym);
+    if (B && B.n) {
+      $('#peakNote').textContent = B.peak ? `puncak ${num(B.peak.bp, 2)} MW · ${sisTglLabel(B.peak.tgl)}` : '';
+      $('#bulanNote').innerHTML = `${B.n} hari data · batang = beban puncak (BP) total UP3 per tanggal, garis = daya mampu (DM) total · merah = hari puncak bulan ini${B.perTgl.some(d => d.Defisit || d.Siaga) ? ` · ${B.perTgl.filter(d => d.Defisit).length} hari ada sistem defisit, ${B.perTgl.filter(d => d.Siaga).length} hari ada sistem siaga` : ''}.`;
+      mkChart('#chSisBulan', { type: 'bar', data: { labels: B.perTgl.map(d => +d.tgl.slice(8)), datasets: [{ label: 'BP total (MW)', data: B.perTgl.map(d => +d.bp.toFixed(2)), backgroundColor: B.perTgl.map(d => d.tgl === (B.peak || {}).tgl ? C.red : d.Defisit ? C.orange : d.Siaga ? C.yellow : C.primary), borderRadius: 5, maxBarThickness: 18 }, { type: 'line', label: 'DM total (MW)', data: B.perTgl.map(d => +d.dm.toFixed(2)), borderColor: C.green, backgroundColor: C.green, borderWidth: 2, pointRadius: 2, tension: .3, fill: false }] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { title: it => sisTglLabel(B.perTgl[it[0].dataIndex].tgl), label: c => ` ${c.dataset.label}: ${num(c.parsed.y, 2)} MW`, afterBody: it => { const d = B.perTgl[it[0].dataIndex]; return [`CAD ${num(d.cad, 2)} MW · ${d.n} sistem${d.Defisit ? ` · ${d.Defisit} defisit` : ''}${d.Siaga ? ` · ${d.Siaga} siaga` : ''}`]; } } } }, scales: { x: scaleX(), y: scaleY(v => num(v) + ' MW') } } });
+    } else { $('#peakNote').textContent = ''; $('#bulanNote').textContent = loading ? 'Memuat data harian dari Google Sheets…' : 'Belum ada data harian untuk bulan ini.'; }
+  }
+  $('#segHop').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segHop button').forEach(x => x.classList.toggle('on', x === b)); hopFilter = b.dataset.f; renderSistemHop(); });
   $('#segSis').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segSis button').forEach(x => x.classList.toggle('on', x === b)); sisFilter = b.dataset.f; renderPembangkit(); });
 
   /* Neraca pelanggan per unit */
@@ -295,8 +334,9 @@
 
   /* ---------- Data langsung neraca daya ---------- */
   renderPembangkit();
+  try { renderSistemHop(); } catch (e) { console.warn('HOP profil:', e); }
   if (typeof sisLiveFetch === 'function') {
-    document.addEventListener('sistem:update', () => { renderPembangkit(); renderMods(); });
+    document.addEventListener('sistem:update', () => { renderPembangkit(); renderSistemHop(); renderMods(); });
     try { sisLiveFetch(); } catch (e) { /* tetap pakai cadangan */ }
   }
 
