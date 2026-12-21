@@ -154,6 +154,11 @@ pemilik laporan menonaktifkan penyematan (embed), sehingga MATA menyimpan datany
 - Kedua halaman menyematkan laporan Looker Studio (iframe `lookerstudio.google.com/embed/reporting/…/page/…`, tombol
   Tampilkan/Sembunyikan). Penyematan sudah diaktifkan pemilik laporan (File → Sematkan laporan → aktifkan → Publikasikan); bila dinonaktifkan lagi,
   Google menampilkan pesan "Melihat di situs lain telah dinonaktifkan" di dalam bingkai. Iframe tanpa atribut `sandbox` (kanvas kosong bila dipasang).
+- **Filter tanggal pada sematan**: Looker Studio tidak menerima filter lewat parameter URL biasa, tetapi menerima kode
+  *tampilan tersimpan* (`?s=<kode>`, dari Bagikan → Dapatkan link laporan → "Tautkan ke tampilan laporan saat ini" →
+  `lookerstudio.google.com/s/<kode>`). Kode bawaan per halaman ada di `SIS_VIEW` (`js/sistem-data.js`); editor dapat menempel
+  tautan baru di bawah bingkai (tersimpan di browser, `wilayah-sistem-ui-v1`). Tampilan tersimpan bersifat statis (satu tanggal),
+  jadi perlu diganti saat tanggal berganti; solusi permanen ada di sisi laporan (kontrol rentang tanggal dengan default "Hari ini").
 
 ## Koneksi Lisdes Monitor (UP3 Masohi)
 

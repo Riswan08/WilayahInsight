@@ -14,6 +14,12 @@
 
 const SIS_SOURCE_URL = 'https://lookerstudio.google.com/reporting/cdaeba7d-f5bd-4e72-b5fd-789d82b78cee';
 const SIS_PAGE = { neraca: 'p_ndx1ez840d', hop: 'p_w67wmh460d' }; // id halaman laporan Looker Studio
+/* Kode "tampilan tersimpan" Looker Studio (Bagikan → Dapatkan link laporan → "Tautkan ke tampilan laporan saat ini"
+   → https://lookerstudio.google.com/s/<kode>). Menyimpan pilihan filter (mis. Tanggal) agar bingkai langsung terfilter.
+   Nilai awal di bawah; editor dapat menimpanya dari halaman Sistem (tersimpan di browser). */
+const SIS_VIEW = { neraca: '', hop: 'iHOqQjQxp28' };
+const sisViewCode = v => { const m = String(v || '').trim().match(/(?:\/s\/|[?&]s=)([A-Za-z0-9_-]{6,})|^([A-Za-z0-9_-]{6,})$/); return m ? (m[1] || m[2]) : ''; };
+const sisViewOf = view => { const o = (SIS.ui.view || {})[view]; return o === undefined ? SIS_VIEW[view] : o; };
 const SIS_KEY = 'wilayah-sistem-data-v1', SIS_UI_KEY = 'wilayah-sistem-ui-v1';
 const SIS_STATUS = {
   Aman: { cls: 'bg-green', color: C.green }, Siaga: { cls: 'bg-amber', color: C.yellow }, Defisit: { cls: 'bg-red', color: C.red },
@@ -56,7 +62,7 @@ const SIS_SEED = {
 };
 
 /* ---------- Penyimpanan ---------- */
-const SIS = { data: null, ui: { neracaTgl: null, hopTgl: null, ulp: 'all' }, origin: 'awal' };
+const SIS = { data: null, ui: { neracaTgl: null, hopTgl: null, ulp: 'all', view: {} }, origin: 'awal' };
 function sisLoad() {
   try { const d = JSON.parse(localStorage.getItem(SIS_KEY)); if (d && d.neraca && d.hop) { SIS.data = d; SIS.origin = 'impor'; } } catch (e) { /* abaikan */ }
   if (!SIS.data) SIS.data = JSON.parse(JSON.stringify(SIS_SEED));

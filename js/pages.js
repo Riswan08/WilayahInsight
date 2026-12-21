@@ -689,7 +689,7 @@ const sisViewSelect = () => selectHtml('sisView', [{ v: 'neraca', label: 'Neraca
 const sisBadge = st => { const o = SIS_STATUS[st]; return `<span class="badge ${o ? o.cls : 'bg-purple'}">${esc(st === 'Aman' ? 'Normal' : st)}</span>`; };
 const sisHopBadge = r => r.status ? `<span class="badge ${r.stCls}">${esc(r.status)}</span>` : '<span class="badge bg-purple no-dot">Tidak ada data</span>';
 const sisLooker = view => `${SIS_SOURCE_URL}${SIS_PAGE[view] ? '/page/' + SIS_PAGE[view] : ''}`;
-const sisEmbedUrl = view => `https://lookerstudio.google.com/embed/reporting/${SIS_SOURCE_URL.split('/reporting/')[1]}${SIS_PAGE[view] ? '/page/' + SIS_PAGE[view] : ''}`;
+const sisEmbedUrl = view => { const code = sisViewOf(view); return `https://lookerstudio.google.com/embed/reporting/${SIS_SOURCE_URL.split('/reporting/')[1]}${SIS_PAGE[view] ? '/page/' + SIS_PAGE[view] : ''}${code ? '?s=' + encodeURIComponent(code) : ''}`; };
 /* Sematan laporan Looker Studio (iframe). Tampil hanya bila pemilik laporan mengaktifkan File → Embed report;
    bila belum, Google menampilkan "Melihat di situs lain telah dinonaktifkan" di dalam bingkai (tidak bisa dideteksi lintas-origin). */
 function sisEmbed(view, title) {
@@ -697,7 +697,8 @@ function sisEmbed(view, title) {
   return `<section class="card">
     ${cardHead(`Laporan Looker Studio · ${title}`, `Tampilan langsung halaman sumber (filter tanggal di dalam laporan) · <a href="${sisLooker(view)}" target="_blank" rel="noopener">buka di tab baru</a>`, `<button class="btn btn-outline btn-sm" type="button" data-sis="embed-toggle">${show ? icon('eyeOff') + ' Sembunyikan' : icon('eye') + ' Tampilkan'}</button>`)}
     ${show ? `<div class="sis-embed"><iframe src="${sisEmbedUrl(view)}" title="Looker Studio · ${esc(title)}" loading="lazy" allowfullscreen></iframe></div>
-    <div class="small muted" style="margin-top:8px">Laporan langsung dari Looker Studio (tanpa login). Angka pada kartu-kartu MATA berasal dari data tersimpan/impor. Bila bingkai menampilkan "Melihat di situs lain telah dinonaktifkan": pemilik laporan membuka <b>File → Sematkan laporan</b>, mengaktifkan penyematan, lalu <b>Publikasikan</b>.</div>` : ''}
+    <div class="small muted" style="margin-top:8px">Laporan langsung dari Looker Studio (tanpa login)${sisViewOf(view) ? ` · dibuka dengan <b>tampilan tersimpan</b> <code>${esc(sisViewOf(view))}</code> (filter tanggal ikut tersimpan; tanggal lain tetap bisa dipilih di dalam bingkai)` : ' · tanpa tampilan tersimpan, sehingga laporan menjumlah semua tanggal sampai Tanggal dipilih di dalam bingkai'}. Angka pada kartu-kartu MATA berasal dari data tersimpan/impor.</div>
+    ${AUTH.can('data.edit') ? `<form class="sis-view-form" data-sis-view="${view}"><label class="small muted" for="sisViewIn-${view}">Ganti tampilan tersimpan: di Looker Studio pilih Tanggal terbaru → panah di tombol <b>Bagikan</b> → <b>Dapatkan link laporan</b> → centang <b>Tautkan ke tampilan laporan saat ini</b> → salin tautan <code>…/s/kode</code> dan tempel di sini</label><div class="sis-view-row"><input id="sisViewIn-${view}" class="input" type="text" placeholder="https://lookerstudio.google.com/s/…" value="${esc(sisViewOf(view))}" autocomplete="off"><button class="btn btn-outline btn-sm" type="submit">${icon('check')} Terapkan</button>${(SIS.ui.view || {})[view] !== undefined ? `<button class="btn btn-ghost btn-sm" type="button" data-sis="view-reset">Bawaan</button>` : ''}</div></form>` : ''}` : ''}
   </section>`;
 }
 function sistemListener() { const on = () => { if (location.hash.startsWith('#/sistem') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('sistem:update', on); return () => document.removeEventListener('sistem:update', on); }
@@ -712,6 +713,12 @@ function sisBind(root, kind) {
     if (b.dataset.sis === 'import') sisOpenImport(kind);
     if (b.dataset.sis === 'reset' && confirm('Hapus semua data impor Sistem di browser ini dan kembali ke data awal laporan?')) { sisReset(); toast('Data Sistem dikembalikan ke data awal.'); }
     if (b.dataset.sis === 'embed-toggle') { SIS.ui.embed = SIS.ui.embed === false; sisSaveUi(); navigate({ soft: true }); }
+    if (b.dataset.sis === 'view-reset') { const f = b.closest('[data-sis-view]'); if (f) { SIS.ui.view = SIS.ui.view || {}; delete SIS.ui.view[f.dataset.sisView]; sisSaveUi(); navigate({ soft: true }); toast('Tampilan tersimpan dikembalikan ke bawaan.'); } }
+  }));
+  root.querySelectorAll('form[data-sis-view]').forEach(f => f.addEventListener('submit', e => {
+    e.preventDefault(); const raw = f.querySelector('input').value.trim(); const code = sisViewCode(raw);
+    if (raw && !code) { toast('Tautan tidak dikenali. Tempel tautan https://lookerstudio.google.com/s/… dari "Dapatkan link laporan".', true); return; }
+    SIS.ui.view = SIS.ui.view || {}; SIS.ui.view[f.dataset.sisView] = code; sisSaveUi(); navigate({ soft: true }); toast(code ? `Tampilan tersimpan ${code} diterapkan.` : 'Tampilan tersimpan dikosongkan.');
   }));
   const vs = $('#sisView'); if (vs) vs.addEventListener('change', e => { sisView = e.target.value; history.replaceState(null, '', '#/sistem?view=' + sisView); navigate({ soft: true }); });
 }
