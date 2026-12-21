@@ -541,6 +541,20 @@ input[type="date"].select { padding-right: 14px; background-image: none; }
 .g-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .kin-charts { gap: 12px; }
 .kin-mini { border: 1px solid var(--border); border-radius: 14px; padding: 12px; min-width: 0; }
+/* Tabel KPI utama: baris induk bisa dibuka untuk melihat sub-indikator */
+tr.kin-exp { cursor: pointer; }
+tr.kin-exp:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+tr.kin-exp[aria-expanded="true"] td { background: var(--primary-soft); border-bottom-color: transparent; }
+.kin-chev { display: inline-flex; width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; color: var(--primary); transition: transform .2s; }
+.kin-chev svg { width: 16px; height: 16px; }
+tr.kin-exp[aria-expanded="true"] .kin-chev { transform: rotate(180deg); }
+tr.kin-subwrap > td { padding: 0 10px 12px; background: var(--primary-soft); }
+tr.kin-subwrap:hover { background: transparent; }
+.kin-subbox { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.kin-subtable th { font-size: 11px; padding: 6px 8px; }
+.kin-subtable td { padding: 8px 8px; font-size: 12.5px; }
+.kin-subtable td:first-child { min-width: 0; }
+tr.kin-sub:hover { background: #F6F8FC; }
 .kin-mini-title { min-width: 0; }
 .kin-mini-title b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kin-mini-title small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
