@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/site.css?v=12">
-  <link rel="stylesheet" href="css/profil.css?v=6">
+  <link rel="stylesheet" href="css/profil.css?v=7">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
@@ -63,7 +63,8 @@
       <a href="#wilayah"><b>03</b> Wilayah kerja</a>
       <a href="#anggaran"><b>04</b> Anggaran</a>
       <a href="#kinerja"><b>05</b> Kinerja</a>
-      <a href="#mata"><b>06</b> Di dalam MATA</a>
+      <a href="#risiko"><b>06</b> Profil risiko</a>
+      <a href="#mata"><b>07</b> Di dalam MATA</a>
     </nav>
 
     <!-- ===== Diagram satu garis pengusahaan ===== -->
@@ -193,9 +194,24 @@
       </div>
     </section>
 
-    <!-- ===== 06 MATA ===== -->
+    <!-- ===== 06 RISIKO ===== -->
+    <section class="pf-sec" id="risiko" aria-labelledby="risTitle">
+      <div class="pf-sechead reveal"><span class="pf-no">06</span><div><h2 id="risTitle">Profil risiko 2026 <span class="pf-badge" id="risBadge"></span></h2><p id="risLede"></p></div></div>
+      <div class="pf-cards reveal" id="risCards"></div>
+      <div class="pf-grid2 reveal" style="margin-top:16px">
+        <div class="pf-card"><div class="pf-cardhead wrap"><h3>Peta risiko · <span id="risMapLabel">residu</span></h3><div class="pf-seg" id="segRis" role="group" aria-label="Pilih tingkat"><button class="on" data-f="residu" type="button">Residu</button><button data-f="inheren" type="button">Inheren</button><button data-f="target" type="button">Target</button></div></div><div class="ris-map-wrap" id="risMap"></div><div id="risLegend"></div></div>
+        <div class="pf-card"><div class="pf-cardhead"><h3>Sebaran tingkat risiko</h3></div><div id="risDist"></div><p class="pf-note" id="risDistNote" style="margin-top:10px"></p></div>
+      </div>
+      <div class="pf-card reveal" style="margin-top:16px">
+        <div class="pf-cardhead wrap"><h3>Daftar risiko &amp; KRI · <span id="risBulan"></span></h3><a class="btn btn-outline btn-sm" href="app.html#/risiko" data-gate>Buka di MATA</a></div>
+        <div class="pf-tbl pf-ris"><table id="tblRis"><thead><tr><th>No</th><th>ID Risk · Deskripsi</th><th>Sasaran</th><th>Inheren</th><th>Residu</th><th>Target</th><th>Indikator risiko utama (KRI)</th><th>Capaian</th><th>Perlakuan</th></tr></thead><tbody></tbody></table></div>
+        <p class="pf-note">Tingkat risiko dari matriks 5×5 kemungkinan × dampak (kriteria PLN). Capaian KRI = realisasi sub-indikator Kinerja yang ditautkan pada bulan pemantauan terakhir; lampu hijau ≥ 100%, kuning ≥ 95%, merah &lt; 95% pencapaian. Angka sama dengan modul Manajemen Risiko di MATA.</p>
+      </div>
+    </section>
+
+    <!-- ===== 07 MATA ===== -->
     <section class="pf-sec" id="mata" aria-labelledby="mataTitle">
-      <div class="pf-sechead reveal"><span class="pf-no">06</span><div><h2 id="mataTitle">Di dalam aplikasi MATA</h2><p>Profil ini adalah pintu masuk. Rincian harian ada di aplikasi MATA — Manajemen Aktivitas Terintegrasi &amp; Aktual — yang terhubung ke data sumber tiap modul.</p></div></div>
+      <div class="pf-sechead reveal"><span class="pf-no">07</span><div><h2 id="mataTitle">Di dalam aplikasi MATA</h2><p>Profil ini adalah pintu masuk. Rincian harian ada di aplikasi MATA — Manajemen Aktivitas Terintegrasi &amp; Aktual — yang terhubung ke data sumber tiap modul.</p></div></div>
       <div class="pf-modules reveal" id="mataModules"></div>
       <div class="cta-band reveal" style="margin-top:28px">
         <h2>Lihat rincian terkini di MATA</h2>
@@ -219,7 +235,10 @@
   <script src="js/sistem-data.js?v=8"></script>
   <script src="js/niaga-data.js?v=3"></script>
   <script src="js/master-data.js?v=1"></script>
-  <script src="js/profil.js?v=10"></script>
+  <script src="js/kinerja.js?v=4"></script>
+  <script src="js/risiko-data.js?v=2"></script>
+  <script src="js/risiko.js?v=3"></script>
+  <script src="js/profil.js?v=11"></script>
   <script src="js/site.js?v=6"></script>
 </body>
 </html>

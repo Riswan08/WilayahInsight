@@ -7,7 +7,9 @@
    ============================================================ */
 'use strict';
 (async () => {
-  if (typeof MASTER !== 'undefined' && MASTER.ready) { try { await MASTER.ready; } catch (e) { /* pakai data bawaan */ } } // data master (profil, foto, pegawai, aset) diterapkan ke PROFIL dulu
+  if (typeof MASTER !== 'undefined' && MASTER.ready) { try { await MASTER.ready; } catch (e) { /* pakai data bawaan */ } }
+  try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (e) { /* abaikan */ }
+  try { if (typeof risApplyMaster === 'function') risApplyMaster(false); } catch (e) { /* abaikan */ } // data master (profil, foto, pegawai, aset) diterapkan ke PROFIL dulu
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -344,7 +346,29 @@
     }).join('');
   }
 
-  /* ---------- 06 Modul MATA ---------- */
+  /* ---------- 06 Profil risiko (RIS · sama dengan modul Manajemen Risiko MATA) ---------- */
+  let risLatest = null;
+  if (typeof risRingkas === 'function' && typeof RIS !== 'undefined' && RIS.data) {
+    const R = risRingkas(), { D, m, S } = R;
+    risLatest = { n: D.risks.length, hiR: R.hiR, green: S.kri.green, bulan: m.nm, year: D.year };
+    $('#risBadge').textContent = `Profil Risiko ${D.year} · KRI ${m.nm}`;
+    $('#risLede').innerHTML = `Profil Risiko ${esc(D.unitLong)} ${D.year} memuat <b>${D.risks.length} risiko</b> pada sasaran penjualan, keandalan, efisiensi, dan layanan pelanggan. Setelah kontrol eksisting, <b>${R.hiR}</b> risiko masih di tingkat Tinggi ke atas (target akhir tahun: ${R.hiT}). Pada ${esc(m.label)}, <b>${S.kri.green} dari ${D.risks.length}</b> indikator risiko utama (KRI) berada di zona hijau${S.kri.red ? `, ${S.kri.red} merah` : ''}${S.kri.amber ? `, ${S.kri.amber} kuning` : ''}${S.kri.none ? `, ${S.kri.none} belum terukur` : ''}; ${S.st.PS} dari ${S.st.total} butir perlakuan sudah diterapkan seluruhnya.`;
+    $('#risCards').innerHTML = [
+      statCard({ cls: 'blue', lbl: 'Risiko teridentifikasi', val: D.risks.length, unit: 'risiko', sub: `${R.hiI} inheren di tingkat Tinggi ke atas` }),
+      statCard({ cls: R.stPlus ? 'red' : R.hiR ? 'orange' : 'green', lbl: 'Residu Tinggi ke atas', val: R.hiR, unit: `/ ${D.risks.length}`, sub: `${R.stPlus} sangat tinggi+ · target ${R.hiT} Tinggi+ akhir tahun` }),
+      statCard({ cls: S.kri.red ? 'red' : S.kri.amber ? 'amber' : 'green', lbl: `KRI hijau · ${esc(m.nm)}`, val: S.kri.green, unit: `/ ${D.risks.length}`, sub: `${S.kri.amber} kuning · ${S.kri.red} merah${S.kri.none ? ` · ${S.kri.none} belum ada data` : ''}` }),
+      statCard({ cls: 'green', lbl: 'Perlakuan tuntas', val: S.st.PS, unit: `/ ${S.st.total} butir`, sub: `${S.st.BS} diterapkan sebagian · ${S.st.BP} belum diterapkan` }),
+    ].join('');
+    const drawMapRis = f => { $('#risMap').innerHTML = risMapHtml(f, { small: true }); $('#risLegend').innerHTML = risLegendHtml(); $('#risMapLabel').textContent = f; };
+    drawMapRis('residu');
+    $('#segRis').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segRis button').forEach(x => x.classList.toggle('on', x === b)); drawMapRis(b.dataset.f); });
+    $('#risDist').innerHTML = risDistHtml('Inheren', R.cI) + risDistHtml('Residu', R.cR) + risDistHtml('Target', R.cT);
+    $('#risDistNote').textContent = `Kontrol eksisting menurunkan ${R.hiI - R.hiR} risiko dari tingkat Tinggi ke atas; rencana perlakuan ${D.year} menargetkan ${D.risks.length - R.hiT} risiko berada di Moderat/Rendah.`;
+    $('#risBulan').textContent = m.label;
+    $('#tblRis tbody').innerHTML = R.rows.map(r => `<tr><td class="pf-muted">${esc(r.no)}</td><td><b>${esc(r.k.deskripsi)}</b><span class="sub">${esc(r.k.id)}</span></td><td>${esc(r.k.sasaran)}<span class="sub">${esc(r.k.subSasaran || '')}</span></td><td>${risLevelChip(r.k.inheren, true)}</td><td>${risLevelChip(r.k.residu, true)}</td><td>${risLevelChip(r.k.target, true)}</td><td>${esc(r.k.kri.nama || '–')}<span class="sub">target ${esc(r.k.kri.target || '–')}</span></td><td class="num">${risLamp(r.e.zone)}${r.e.capai == null ? '—' : rNum(r.e.capai)}${r.e.pen != null ? `<span class="sub">${rNum(r.e.pen, 1)}% dari target Kinerja</span>` : ''}</td><td class="num">${r.ps}/${r.nPerl}<span class="sub">tuntas</span></td></tr>`).join('');
+  } else { const sec = $('#risiko'); if (sec) sec.hidden = true; const a = document.querySelector('#pfChapters a[href="#risiko"]'); if (a) a.hidden = true; }
+
+  /* ---------- 07 Modul MATA ---------- */
   const ic = {
     wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M16 12h4"/></svg>',
     layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>',
@@ -352,6 +376,7 @@
     zap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>',
     activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
   };
   const AI = window.__PF_AI;
   const mods = [
@@ -362,6 +387,7 @@
     { ic: 'zap', bg: 'var(--red)', t: 'Pantau Padam', d: 'Gangguan dan padam berlangsung per penyulang, pelanggan terdampak, dan riwayat per tanggal dari sistem sumber UP3 Masohi.', live: true, href: 'app.html#/padam' },
     { ic: 'activity', bg: 'var(--blue)', t: 'Kinerja', d: 'NKO UP3 dan 5 ULP, 13 KPI utama dengan sub-indikatornya, peta infografis unit, impor laporan Excel.', fact: kinLatest ? `${num(kinLatest.nko, 2)} <small>NKO UP3 · ${esc(kinLatest.bulan)}</small>` : '', href: 'app.html#/kinerja' },
     { ic: 'box', bg: 'var(--dark)', t: 'Material MDU', d: 'Monitoring material distribusi utama untuk program Lisdes: stok, kebutuhan, dan realisasi per material.', live: true, href: 'app.html#/material' },
+    { ic: 'shield', bg: 'var(--orange)', t: 'Manajemen Risiko', d: 'Profil risiko unit: risk register, peta risiko 5×5, pemantauan KRI bulanan dari data Kinerja, pemantauan perlakuan, dan cetak dokumen sesuai format resmi.', fact: risLatest ? `${risLatest.green}/${risLatest.n} <small>KRI hijau · ${esc(risLatest.bulan)}</small>` : '', href: 'app.html#/risiko' },
   ];
   const sisFact = () => { const R = sisRows(); const S = typeof sisNeracaSummary === 'function' ? sisNeracaSummary({ rows: R.rows }) : null; return S ? `${num(S.bp, 2)} MW <small>beban puncak · ${esc(sisTglLabel(R.tgl))}</small>` : ''; };
   const renderMods = () => { $('#mataModules').innerHTML = mods.map(mo => `<article class="pf-mod"><span class="ic" style="background:${mo.bg}">${ic[mo.ic]}</span>${mo.live ? '<span class="live-pill">Data langsung</span>' : ''}<h3>${esc(mo.t)}</h3><p>${esc(mo.d)}</p>${(mo.t === 'Sistem' ? sisFact() : mo.fact) ? `<div class="fact"><b>${mo.t === 'Sistem' ? sisFact() : mo.fact}</b></div>` : ''}<a class="btn btn-outline btn-sm" href="${mo.href}" data-gate>Buka ${esc(mo.t)} →</a></article>`).join(''); };

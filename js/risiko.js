@@ -119,6 +119,46 @@ function risMapHtml(field, opts = {}) {
 }
 const risLegendHtml = () => `<div class="ris-legend">${RIS_LEVELS.map(l => `<span><i style="background:${RISIKO_MATRIX.level[l].color}"></i>${rE(l)}</span>`).join('')}</div>`;
 
+/* ---------- ringkasan bersama (Dashboard MATA & Profil Pengusahaan) ---------- */
+const RIS_ZONE_ORDER = { red: 0, amber: 1, none: 2, green: 3 };
+function risRingkas(mon) {
+  const D = RIS.data, m = mon || risMonth(), S = risMonthStats(m), cI = risLevelCounts('inheren'), cR = risLevelCounts('residu'), cT = risLevelCounts('target');
+  const hi = c => c.Ekstrem + c['Sangat Tinggi'] + c.Tinggi;
+  const rows = D.risks.map(k => { const e = risKriEval(k, m), rs = risPerlakuanRows(k, m.key); return { k, e, no: risRiskNo(k), lvlI: risLevel(k.inheren), lvlR: risLevel(k.residu), lvlT: risLevel(k.target), ps: rs.filter(r => r.status === 'PS').length, nPerl: rs.length }; });
+  const perhatian = [...rows].sort((a, b) => (RIS_ZONE_ORDER[a.e.zone] - RIS_ZONE_ORDER[b.e.zone]) || ((b.lvlR ? b.lvlR.rank : 0) - (a.lvlR ? a.lvlR.rank : 0)));
+  return { D, m, S, cI, cR, cT, hiI: hi(cI), hiR: hi(cR), hiT: hi(cT), stPlus: cR['Sangat Tinggi'] + cR.Ekstrem, rows, perhatian };
+}
+const risDistHtml = (label, c) => `<div class="ris-dist"><b>${rE(label)}</b><div class="ris-dist-bar">${RIS_LEVELS.map(l => c[l] ? `<i style="flex:${c[l]};background:${RISIKO_MATRIX.level[l].color}" title="${rE(l)}: ${c[l]}"></i>` : '').join('')}</div><span>${RIS_LEVELS.filter(l => c[l]).map(l => `${c[l]} ${rE(l)}`).join(' · ') || '–'}</span></div>`;
+const risKriTxt = e => e.capai == null ? 'belum ada data' : `${rNum(e.capai)}${e.satuan ? ' ' + rE(e.satuan) : ''}${e.target != null && e.target !== '' ? ` · target ${rNum(e.target)}` : ''}${e.pen != null ? ` · ${rNum(e.pen, 1)}%` : ''}`;
+/* Kartu ringkasan untuk Dashboard MATA (butuh helper app.js: cardHead, icon, esc) */
+function risDashHtml() {
+  const R = risRingkas(), { D, m, S } = R;
+  const zoneCls = S.kri.red ? 'c-red' : S.kri.amber ? 'c-amber' : 'c-green';
+  return `<div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead(`Manajemen Risiko · KRI ${esc(m.label)}`, `Profil Risiko ${esc(D.unit)} ${D.year} · ${D.risks.length} risiko · batas yang dicapai ditarik dari realisasi Kinerja`, `<a class="btn btn-ghost btn-sm" href="#/risiko">Lihat Semua</a>`)}
+        <div class="status-tiles" style="margin-top:0">
+          <div class="status-tile"><span class="pct c-muted">${R.hiI} inheren Tinggi+</span><b>${D.risks.length}</b><small>Risiko teridentifikasi</small></div>
+          <div class="status-tile"><span class="pct ${R.stPlus ? 'c-red' : R.hiR ? 'c-amber' : 'c-green'}">${R.stPlus} sangat tinggi+</span><b>${R.hiR}<span class="small muted">/${D.risks.length}</span></b><small>Residu Tinggi ke atas</small></div>
+          <div class="status-tile"><span class="pct ${zoneCls}">${S.kri.amber} kuning · ${S.kri.red} merah</span><b>${S.kri.green}<span class="small muted">/${D.risks.length}</span></b><small>KRI hijau · ${esc(m.nm)}</small></div>
+          <div class="status-tile"><span class="pct ${S.st.BP ? 'c-red' : 'c-green'}">${S.st.BS} sebagian · ${S.st.BP} belum</span><b>${S.st.PS}<span class="small muted">/${S.st.total}</span></b><small>Perlakuan tuntas</small></div>
+        </div>
+        <div class="small muted" style="margin:14px 0 8px"><b>${S.kri.red + S.kri.amber ? `${S.kri.red + S.kri.amber} KRI di luar/menuju ambang` : 'Semua KRI yang terukur aman'}</b> · lampu dari pencapaian Kinerja (≥100% hijau, ≥95% kuning)</div>
+        <div class="ranked">${R.perhatian.slice(0, 5).map(r => `<div class="ranked-item"><span class="ranked-thumb" style="background:${r.lvlR ? r.lvlR.color : '#EDF1F7'};color:${r.lvlR ? r.lvlR.text : 'inherit'};font-weight:800;font-size:12px">${esc(r.no)}</span><div class="ranked-text"><b>${risLamp(r.e.zone)}${esc(r.k.deskripsi)}</b><span>${esc(r.k.kri.nama || '–')} · ${risKriTxt(r.e)}${r.e.perluTL === 'Ya' ? ' · <b class="c-red">perlu TL</b>' : ''}</span></div><span class="ranked-val">${risLevelChip(r.k.residu, true)}</span></div>`).join('')}</div>
+      </section>
+      <section class="card">
+        ${cardHead('Peta Risiko Residu', 'Angka di sel = nomor urut risiko · setelah kontrol eksisting')}
+        <div class="ris-map-wrap">${risMapHtml('residu', { small: true })}</div>${risLegendHtml()}
+        <div style="margin-top:14px">${risDistHtml('Inheren', R.cI)}${risDistHtml('Residu', R.cR)}${risDistHtml('Target', R.cT)}</div>
+      </section>
+    </div>`;
+}
+function risikoListener() {
+  const onUpd = () => { if (typeof navigate === 'function') navigate({ soft: true }); };
+  document.addEventListener('risiko:update', onUpd);
+  return () => document.removeEventListener('risiko:update', onUpd);
+}
+
 /* ============================================================
    DOKUMEN CETAK — meniru format resmi
    ============================================================ */

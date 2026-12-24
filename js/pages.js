@@ -136,7 +136,8 @@ function pageDashboard(root) {
         </div>
         <div class="insight-foot">${KS.tercapai}/${KS.total} sub-indikator tercapai. ${KS.worst ? `Fokus: ${esc(KS.worst.name.replace(/\s*\(.*?\)/g, ''))} (${fmt.pct(KS.worst.pencapaian[KM])}).` : ''} <a href="#/kinerja">Lihat Kinerja →</a></div>
       </section>
-    </div>`;
+    </div>
+    ${typeof risDashHtml === 'function' ? risDashHtml() : ''}`;
 
   // charts
   mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
@@ -150,7 +151,8 @@ function pageDashboard(root) {
   const offKin = kinerjaListener();
   const offNia = typeof niagaListener === 'function' ? niagaListener() : () => {};
   const offSis = typeof sistemListener === 'function' ? sistemListener() : () => {};
-  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); offNia(); offSis(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(SS ? [['Daya mampu total (MW) ' + sisTglLabel(SN.tgl), SS.dm], ['Beban puncak total (MW)', SS.bp], ['Cadangan daya (MW)', SS.cad], ['Sistem siaga/defisit', SS.Siaga + SS.Defisit]] : []), ...(SHS ? [['Stock BBM total (KL) ' + sisTglLabel(SH.tgl), SHS.stock], ['HOP agregat (hari)', SHS.hopAgregat], ['Pembangkit kritis/defisit', SHS.Kritis + SHS.Defisit]] : []), ...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
+  const offRis = typeof risikoListener === 'function' ? risikoListener() : () => {};
+  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); offNia(); offSis(); offRis(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(SS ? [['Daya mampu total (MW) ' + sisTglLabel(SN.tgl), SS.dm], ['Beban puncak total (MW)', SS.bp], ['Cadangan daya (MW)', SS.cad], ['Sistem siaga/defisit', SS.Siaga + SS.Defisit]] : []), ...(SHS ? [['Stock BBM total (KL) ' + sisTglLabel(SH.tgl), SHS.stock], ['HOP agregat (hari)', SHS.hopAgregat], ['Pembangkit kritis/defisit', SHS.Kritis + SHS.Defisit]] : []), ...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
 }
 
 /* ======================= ANGGARAN ======================= */

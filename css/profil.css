@@ -237,3 +237,60 @@
 .pf-kin tr.grp td { background: var(--cream); font-weight: 600; }
 .pf-kin tr.sub td:first-child { font-weight: 600; }
 .pf-kin .pf-bar { min-width: 110px; }
+
+/* ===== 06 Profil risiko (salinan aturan .ris-* dari css/style.css) ===== */
+.ris-lvl { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid rgba(0,0,0,.08); white-space: nowrap; }
+.ris-lvl.sm { padding: 2px 8px; font-size: 11px; }
+.ris-lvl small { font-weight: 600; opacity: .75; font-size: .9em; }
+.ris-lvl.muted { background: #EDF1F7; color: var(--muted); }
+.ris-lvls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.ris-arrow { color: var(--muted); font-weight: 700; }
+.ris-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ris-tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--cream, #F7F8FB); white-space: nowrap; }
+.ris-tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.ris-tbl td.num { text-align: right; }
+.ris-tbl td.ris-top { vertical-align: top; }
+.ris-tbl tr.ris-row { cursor: pointer; }
+.ris-tbl tr.ris-row:hover td { background: var(--primary-soft); }
+.ris-tbl .progress-row { min-width: 110px; }
+.ris-tbl.is-edit td { padding: 6px 6px; }
+.ris-tbl.ris-kri { min-width: 1480px; }
+.ris-tbl.ris-kri td:nth-child(9), .ris-tbl.ris-kri td:nth-child(4), .ris-tbl.ris-kri td:nth-child(5), .ris-tbl.ris-kri td:nth-child(6) { white-space: nowrap; }
+.ris-tbl.ris-kri td:nth-child(2), .ris-tbl.ris-kri td:nth-child(3) { min-width: 200px; }
+.ris-tbl.ris-reg { min-width: 1380px; }
+.ris-tbl.ris-perl { min-width: 1100px; }
+.ris-tbl .kin-in { width: 100%; min-width: 90px; height: 34px; font-size: 12.5px; }
+.ris-tbl textarea.kin-in { height: auto; padding: 6px 10px; min-width: 160px; resize: vertical; }
+.ris-link { cursor: pointer; }
+.ris-link:hover { color: var(--primary-600); text-decoration: underline; }
+.ris-pre { white-space: pre-line; }
+.ris-lamp { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 0 0 1px rgba(0,0,0,.08); }
+.ris-lamp.g { background: var(--green); } .ris-lamp.a { background: var(--amber); } .ris-lamp.r { background: var(--red); } .ris-lamp.n { background: #CBD5E1; }
+.ris-map-wrap { overflow-x: auto; }
+.ris-map { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 11px; }
+.ris-map td, .ris-map th { border: 1px solid #fff; }
+.ris-map tbody tr:nth-child(-n+5) td { height: 64px; position: relative; vertical-align: top; padding: 3px 5px; }
+.ris-map.sm tbody tr:nth-child(-n+5) td { height: 34px; padding: 1px 3px; }
+.ris-map-code { font-size: 9px; color: rgba(0,0,0,.45); font-weight: 600; }
+.ris-map-dots { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.ris-map-dots b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #fff; color: var(--text); font-size: 11px; font-weight: 800; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.ris-map.sm .ris-map-dots b { min-width: 15px; height: 15px; font-size: 9px; padding: 0 3px; }
+.ris-map-l { background: #F3F4F6; text-align: left; padding: 4px 6px; width: 96px; font-weight: 600; font-size: 10.5px; white-space: normal; }
+.ris-map-l i { display: block; font-style: normal; font-size: 10px; color: var(--muted); }
+.ris-map-y { width: 22px; background: #E5E7EB; }
+.ris-map-y span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .08em; font-weight: 700; color: var(--text-2); }
+.ris-map-x { background: #F3F4F6; text-align: center; padding: 4px 2px; font-weight: 600; font-size: 10.5px; }
+.ris-map-x i { display: block; font-style: normal; color: var(--muted); font-size: 10px; }
+.ris-map-xt { background: #E5E7EB; text-align: center; font-size: 10px; letter-spacing: .08em; font-weight: 700; color: var(--text-2); padding: 4px; }
+.ris-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11.5px; color: var(--text-2); }
+.ris-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ris-legend i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.1); }
+.ris-dist { margin-bottom: 12px; font-size: 12px; }
+.ris-dist b { display: block; margin-bottom: 4px; }
+.ris-dist-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #EDF1F7; }
+.ris-dist-bar i { display: block; min-width: 10px; }
+.ris-dist span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.pf-ris td .sub { display: block; font-size: 11.5px; color: var(--muted); }
+.pf-ris table { min-width: 980px; }
+.pf-ris .ris-lamp { margin-right: 6px; }
+.pf-ris td.num { text-align: right; }
