@@ -1,0 +1,123 @@
+/* Dokumen cetak Manajemen Risiko (cetak-risiko.html) — meniru tata letak PROFIL RISIKO UP3 MASOHI & PEMANTAUAN KRI.
+   Layar: tiap halaman tampil sebagai lembar putih; cetak: @page A4, halaman tabel memakai named page "land" (landscape). */
+:root { --ink: #111; --line: #444; --soft: #f3f4f6; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: var(--ink); background: #e5e7eb; }
+body.embed { background: #fff; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #0f172a; color: #fff; font-size: 13px; flex-wrap: wrap; }
+.bar .back { color: #fff; text-decoration: none; font-weight: 700; }
+.bar-mid { display: flex; gap: 14px; flex-wrap: wrap; }
+.bar label { display: inline-flex; align-items: center; gap: 6px; }
+.bar select { height: 32px; border-radius: 8px; border: 1px solid #94a3b8; padding: 0 8px; font-size: 13px; }
+.bar .btn { height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 800; cursor: pointer; }
+.loading, .gate { padding: 60px 20px; text-align: center; color: #475569; font-size: 14px; background: #fff; }
+.gate a { color: #1d4ed8; }
+
+.doc { padding: 18px 0 40px; }
+.pg { background: #fff; width: 210mm; min-height: 297mm; margin: 0 auto 18px; padding: 14mm 12mm; box-shadow: 0 4px 20px rgba(0,0,0,.12); position: relative; }
+.pg.land { width: 297mm; min-height: 210mm; }
+body.embed .pg { box-shadow: none; margin-bottom: 8px; border-bottom: 1px dashed #cbd5e1; }
+.doc-co { font-size: 8.5pt; margin-bottom: 8px; }
+.doc-title { text-align: center; margin: 2px 0 12px; }
+.doc-title b { display: block; font-size: 12pt; color: #1f3864; }
+.doc-title span { display: block; font-size: 11pt; font-weight: 700; color: #1f3864; margin-top: 2px; }
+.doc-lt { font-size: 9.5pt; font-weight: 700; margin: 2px 0 10px; }
+.doc-h { background: #dde3ea; font-weight: 700; padding: 3px 6px; margin: 12px 0 4px; font-size: 9.5pt; }
+.doc-h.plain { background: none; padding: 0; border-bottom: 1px solid #999; }
+.doc-sub { font-weight: 700; margin: 6px 0 2px 10px; font-size: 9pt; }
+.doc-p { margin: 4px 0 4px 10px; line-height: 1.45; }
+.doc-p.r { text-align: right; margin-right: 0; }
+.doc-ol { margin: 2px 0 4px 32px; padding: 0; line-height: 1.4; }
+.doc-ol.a { list-style: lower-alpha; }
+.doc-ol.n { list-style: decimal; }
+.doc-ol li { margin: 1px 0; padding-left: 2px; }
+.doc-note { font-size: 8pt; margin-top: 8px; }
+.doc-tgl { text-align: right; margin: 10px 20px 4px 0; }
+
+/* tabel umum */
+.doc-tbl { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin: 4px 0 8px; }
+.doc-tbl th, .doc-tbl td { border: 1px solid var(--line); padding: 3px 5px; vertical-align: top; line-height: 1.3; }
+.doc-tbl th { background: #dde3ea; font-weight: 700; text-align: center; }
+.doc-tbl td.c { text-align: center; }
+.doc-tbl tr.num td { text-align: center; background: #f8fafc; font-size: 7.5pt; font-weight: 700; padding: 1px; }
+.doc-tbl.wide { font-size: 7.6pt; }
+.doc-tbl.wide th, .doc-tbl.wide td { padding: 3px 4px; }
+.doc-tbl th.grp { color: #fff; }
+.g-src { background: #c55a11; } .g-id { background: #e97132; } .g-an { background: #2e75b6; } .g-ev { background: #548235; } .g-pl { background: #7f6000; } .g-tg { background: #7030a0; } .g-kr { background: #0e7490; }
+.doc-tbl.kri th { background: #fde9d9; }
+.doc-tbl.kri thead tr:first-child th:nth-child(5), .doc-tbl.kri thead tr:first-child th:nth-child(9) { background: #f8cbad; }
+.doc-tbl.perl th { background: #e2efda; }
+.doc-tbl.krit td:first-child { text-align: center; }
+.doc-tbl tr.grp-row td { background: #f1f5f9; }
+
+/* cover */
+.pg.cover { display: flex; align-items: center; justify-content: center; }
+.cover-box { border: 1.5px solid #000; width: 100%; min-height: 250mm; padding: 26mm 14mm 14mm; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.cover-box .pln { width: 32mm; height: auto; margin-bottom: 24mm; }
+.cover-t1 { font-size: 16pt; margin-bottom: 22mm; letter-spacing: .5px; }
+.cover-t2 { font-size: 15pt; font-weight: 700; line-height: 1.5; }
+.cover-foot { margin-top: auto; font-size: 9.5pt; font-weight: 700; line-height: 1.5; }
+
+/* ringkasan eksekutif */
+.rk-boxes { display: flex; gap: 4px; margin: 6px 0 8px 10px; }
+.rk-box { flex: 1; display: flex; align-items: center; justify-content: space-between; border: 1px solid #999; padding: 4px 6px; font-size: 8pt; font-weight: 700; min-height: 34px; }
+.rk-box b { font-size: 12pt; margin-left: 6px; }
+.rk-box.tot { background: #9ca3af; color: #000; }
+.rk-desc { font-weight: 600; margin-bottom: 3px; }
+.rk-lvl { width: 100%; border-collapse: collapse; font-size: 7.8pt; }
+.rk-lvl td { border: 0 !important; padding: 1px 2px !important; color: #1d4ed8; }
+.rk-lvl td:last-child { text-align: right; color: #111; font-weight: 700; }
+.doc-tbl.rk td { background: #fff; }
+.doc-tbl.rk tbody tr:nth-child(odd) td { background: #f6fbff; }
+
+/* peta risiko */
+.ris-map { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 8pt; margin: 4px 0 10px; }
+.ris-map td, .ris-map th { border: 1px solid #000; }
+.ris-map tbody tr:nth-child(-n+5) td { height: 24mm; position: relative; vertical-align: top; padding: 2px 4px; }
+.ris-map.sm tbody tr:nth-child(-n+5) td { height: 9mm; padding: 1px 2px; }
+.ris-map-code { font-size: 7pt; font-weight: 700; color: #333; }
+.ris-map-dots { position: absolute; left: 3px; right: 3px; bottom: 3px; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
+.ris-map-dots b { display: inline-grid; place-items: center; min-width: 14px; height: 14px; padding: 0 3px; border: 1px solid #333; background: #fff; font-size: 7.5pt; font-weight: 700; }
+.ris-map.sm .ris-map-dots b { min-width: 10px; height: 10px; font-size: 6pt; padding: 0 2px; }
+.ris-map-l { background: #fff; text-align: center; width: 16mm; font-weight: 400; }
+.ris-map-l b { display: block; font-weight: 400; font-size: 7.5pt; }
+.ris-map-l i { display: block; font-style: normal; font-weight: 700; }
+.ris-map-y { width: 7mm; background: #fff; }
+.ris-map-y span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 7.5pt; font-weight: 700; letter-spacing: .5px; }
+.ris-map-x { background: #fff; text-align: center; font-weight: 400; padding: 2px; }
+.ris-map-x i { display: block; font-style: normal; font-weight: 700; }
+.ris-map-x b { font-weight: 400; font-size: 7.5pt; }
+.ris-map-xt { background: #fff; text-align: center; font-weight: 700; padding: 2px; }
+.map-mini { display: flex; gap: 10mm; margin: 4px 0 8px; }
+.map-mini > div { flex: 1; }
+.map-mini .doc-sub { margin-left: 0; text-align: center; }
+
+/* tanda tangan */
+.ttd { width: 100%; border-collapse: collapse; margin-top: 16px; page-break-inside: avoid; break-inside: avoid; }
+.ttd td { width: 50%; text-align: center; padding: 6px 10px; vertical-align: top; font-size: 9pt; }
+.ttd .ttd-h { font-weight: 700; }
+.ttd .ttd-sp { height: 22mm; }
+.ttd .ttd-nm { font-weight: 700; text-decoration: underline; }
+.pg.land .ttd td { width: 40%; }
+.pg.land .ttd td:first-child { padding-left: 30mm; }
+.pg.land .ttd td:last-child { padding-right: 30mm; }
+.pg:not(.land) .ttd { max-width: 100%; }
+.pg:not(.land) .ttd td { border: 1px solid #000; }
+
+/* cetak */
+@page { size: A4 portrait; margin: 10mm 10mm 12mm; }
+@page land { size: A4 landscape; margin: 10mm 10mm 12mm; }
+@media print {
+  body { background: #fff; font-size: 9pt; }
+  .no-print, .bar { display: none !important; }
+  .doc { padding: 0; }
+  .pg { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .pg.land { page: land; }
+  .pg:last-child { break-after: auto; page-break-after: auto; }
+  .pg.cover { min-height: 265mm; }
+  .doc-tbl thead { display: table-header-group; }
+  .doc-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  body.embed .pg { border: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

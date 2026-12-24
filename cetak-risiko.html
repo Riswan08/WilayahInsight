@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cetak Profil Risiko — MATA UP3 Masohi</title>
+  <link rel="icon" href="img/brand/favicon-32.png" sizes="32x32">
+  <link rel="stylesheet" href="css/cetak-risiko.css?v=1">
+</head>
+<body>
+  <div class="bar no-print" id="bar">
+    <a class="back" href="app.html#/risiko?view=dokumen">← MATA · Manajemen Risiko</a>
+    <div class="bar-mid">
+      <label>Dokumen <select id="docSel"><option value="profil">Profil Risiko (lengkap)</option><option value="kri">Pemantauan KRI (bulanan)</option><option value="perlakuan">Pemantauan Perlakuan Risiko (bulanan)</option></select></label>
+      <label id="bulanWrap">Periode <select id="bulanSel"></select></label>
+    </div>
+    <button class="btn" type="button" id="btnPrint">Simpan PDF / Cetak</button>
+  </div>
+  <div id="doc" class="doc"><div class="loading">Menyiapkan dokumen…</div></div>
+  <script src="js/auth.js?v=3"></script>
+  <script src="js/profil-data.js?v=2"></script>
+  <script src="js/kinerja-data.js?v=3"></script>
+  <script src="js/master-data.js?v=1"></script>
+  <script src="js/kinerja.js?v=4"></script>
+  <script src="js/risiko-data.js?v=1"></script>
+  <script src="js/risiko.js?v=1"></script>
+  <script>
+    (async () => {
+      const q = new URLSearchParams(location.search), embed = q.get('embed') === '1';
+      const docEl = document.getElementById('doc'), bar = document.getElementById('bar');
+      if (embed) { document.body.classList.add('embed'); bar.hidden = true; }
+      if (!AUTH.session()) { docEl.innerHTML = '<div class="gate">Masuk ke MATA terlebih dahulu untuk membuka dokumen ini.<br><a href="login.html">Ke halaman masuk</a></div>'; return; }
+      try { if (MASTER.ready) await MASTER.ready; } catch (e) { /* lanjut dengan data lokal */ }
+      try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (e) { /* abaikan */ }
+      try { risApplyMaster(false); } catch (e) { /* abaikan */ }
+      const docSel = document.getElementById('docSel'), bulanSel = document.getElementById('bulanSel'), bulanWrap = document.getElementById('bulanWrap');
+      const months = risMonths(); bulanSel.innerHTML = months.map(m => `<option value="${m.key}">${m.label}</option>`).join('');
+      let doc = ['profil', 'kri', 'perlakuan'].includes(q.get('doc')) ? q.get('doc') : 'profil';
+      let bulan = months.some(m => m.key === q.get('bulan')) ? q.get('bulan') : risMonth().key;
+      const render = () => {
+        docSel.value = doc; bulanSel.value = bulan; bulanWrap.style.visibility = doc === 'profil' ? 'hidden' : 'visible';
+        const out = risDocHtml(doc, { month: bulan }); document.title = out.title + ' — MATA UP3 Masohi'; docEl.innerHTML = out.html;
+        const u = new URL(location.href); u.searchParams.set('doc', doc); if (doc !== 'profil') u.searchParams.set('bulan', bulan); else u.searchParams.delete('bulan'); history.replaceState(null, '', u);
+      };
+      docSel.addEventListener('change', () => { doc = docSel.value; render(); });
+      bulanSel.addEventListener('change', () => { bulan = bulanSel.value; render(); });
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+      render();
+      if (q.get('print') === '1') setTimeout(() => window.print(), 400);
+    })();
+  </script>
+</body>
+</html>

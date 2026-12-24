@@ -15,7 +15,7 @@ const MST_TABS = [
   { v: 'jaringan', label: 'Jaringan & aset' }, { v: 'niaga', label: 'Niaga & neraca' }, { v: 'modul', label: 'Modul bulanan' }, { v: 'riwayat', label: 'Riwayat' },
 ];
 const MST_PROFIL_KEYS = ['posisiData', 'sdmPosisi', 'org', 'wilayah', 'niaga', 'neraca', 'indukNer', 'jaringan', 'aset'];
-const MST_SECTION_LABEL = { profil: 'Profil pengusahaan', kinerja: 'Kinerja', anggaranAi: 'Anggaran Investasi' };
+const MST_SECTION_LABEL = { profil: 'Profil pengusahaan', kinerja: 'Kinerja', anggaranAi: 'Anggaran Investasi', risiko: 'Manajemen Risiko' };
 const mstLabel = n => MST_SECTION_LABEL[n] || n;
 /* Skema editor profil per tab: fields = isian tunggal; object = satu baris kolom; table = daftar baris */
 const MST_SCHEMA = {
@@ -141,6 +141,13 @@ function mstModulHtml() {
       </section>
     </div>
     <section class="card">
+      ${cardHead('Manajemen Risiko', 'Sumber: Risk Register, konteks, dan pemantauan bulanan KRI/perlakuan di menu Manajemen Risiko (tersimpan di browser).')}
+      <div class="kv"><span>Data aktif di browser ini</span><b>${typeof RIS !== 'undefined' ? esc(RIS.origin === 'local' ? 'editan lokal browser ini' : RIS.origin === 'master' ? 'data master' : 'data bawaan (js/risiko-data.js)') : '—'}</b></div>
+      <div class="kv"><span>Cakupan</span><b>${typeof RIS !== 'undefined' && RIS.data ? `${esc(String(RIS.data.year))} · ${RIS.data.risks.length} risiko · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan` : '—'}</b></div>
+      <div class="kv"><span>Di master</span><b>${MASTER.has('risiko') ? `ada · ${esc(mstWhen(info.risiko.at))}${info.risiko.by ? ` · ${esc(info.risiko.by)}` : ''}` : 'belum ada'}</b></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" type="button" data-mod="ris-save" ${typeof RIS === 'undefined' || MASTER.available === false ? 'disabled' : ''}>${icon('check')} Simpan data aktif ke master</button><a class="btn btn-outline" href="#/risiko">${icon('shield')} Buka Manajemen Risiko</a>${MASTER.has('risiko') ? `<button class="btn btn-ghost" type="button" data-mod="ris-use">${icon('refresh')} Pakai master di browser ini</button><button class="btn btn-ghost" type="button" data-rm="risiko">${icon('trash')} Hapus dari master</button>` : ''}</div>
+    </section>
+    <section class="card">
       ${cardHead('Modul dengan sumber live (tidak lewat master)', 'Diperbarui langsung di sumbernya; MATA membacanya saat halaman dibuka.')}
       <div class="table-wrap"><table><thead><tr><th>Modul</th><th>Sumber</th><th>Cara memperbarui</th></tr></thead><tbody>
         <tr><td><b>Sistem</b></td><td>Google Sheets Neraca Daya & HOP BBM</td><td>Isi tab bulan berjalan di sheet; aplikasi menarik per gid</td></tr>
@@ -152,7 +159,7 @@ function mstModulHtml() {
     </section>`;
 }
 function mstRiwayatHtml() {
-  const names = [...new Set(['profil', 'kinerja', 'anggaranAi', ...Object.keys(MASTER.info || {})])];
+  const names = [...new Set(['profil', 'kinerja', 'anggaranAi', 'risiko', ...Object.keys(MASTER.info || {})])];
   const H = MST.hist;
   return `<section class="card">
     ${cardHead('Riwayat versi', 'Setiap simpan menyimpan versi sebelumnya (maks 24 per bagian). Pulihkan mengembalikan versi itu sebagai data aktif.', `<select class="input" id="mstHistName">${names.map(n => `<option value="${esc(n)}"${n === MST.histName ? ' selected' : ''}>${esc(mstLabel(n))}</option>`).join('')}</select><button class="btn btn-outline btn-sm" type="button" id="mstHistReload">${icon('refresh')} Muat</button>`)}
@@ -184,18 +191,20 @@ function pageMaster(root) {
     if (MST.hist == null || Date.now() - MST.histAt > 1000) { MST.histAt = Date.now(); masterHistory(MST.histName).then(h => { MST.hist = h; if (mstTab === 'riwayat') rerender(); }).catch(err => { MST.hist = { error: err.message }; if (mstTab === 'riwayat') rerender(); }); }
     root.querySelector('#mstHistName').addEventListener('change', e => { MST.histName = e.target.value; MST.hist = null; rerender(); });
     root.querySelector('#mstHistReload').addEventListener('click', () => { MST.hist = null; rerender(); });
-    root.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', () => { if (!confirm(`Pulihkan ${mstLabel(MST.histName)} ke versi ini? Versi aktif sekarang ikut dicadangkan.`)) return; guard(b, async () => { await masterRestore(MST.histName, b.dataset.restore); MST.hist = null; MST.draft = null; if (MST.histName === 'kinerja' && typeof kinApplyMaster === 'function') kinApplyMaster(true); }, 'Versi dipulihkan.'); }));
+    root.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', () => { if (!confirm(`Pulihkan ${mstLabel(MST.histName)} ke versi ini? Versi aktif sekarang ikut dicadangkan.`)) return; guard(b, async () => { await masterRestore(MST.histName, b.dataset.restore); MST.hist = null; MST.draft = null; if (MST.histName === 'kinerja' && typeof kinApplyMaster === 'function') kinApplyMaster(true); if (MST.histName === 'risiko' && typeof risApplyMaster === 'function') risApplyMaster(true); }, 'Versi dipulihkan.'); }));
   }
   if (mstTab === 'modul') {
     root.querySelectorAll('[data-mod]').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.mod;
+      if (a === 'ris-save') guard(b, () => masterSave('risiko', RIS.data, `Risiko ${RIS.data.year} · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan`).then(() => { localStorage.removeItem(RIS_KEY); risApplyMaster(true); }), 'Profil risiko disimpan ke master dan dipakai di browser ini.');
+      if (a === 'ris-use') { localStorage.removeItem(RIS_KEY); risApplyMaster(true); toast('Memakai profil risiko dari master.'); navigate({ soft: true }); }
       if (a === 'kin-save') guard(b, () => masterSave('kinerja', KIN.data, `Kinerja s.d. ${KIN.data.months[KIN.data.months.length - 1]}`).then(() => { localStorage.removeItem(KIN_DATA_KEY); kinApplyMaster(true); }), 'Data kinerja disimpan ke master dan dipakai di browser ini.');
       if (a === 'kin-use') { if (!confirm('Buang editan kinerja lokal di browser ini dan pakai data master?')) return; localStorage.removeItem(KIN_DATA_KEY); kinApplyMaster(true); toast('Browser ini memakai data kinerja master.'); rerender(); }
       if (a === 'ai-save') guard(b, () => masterSave('anggaranAi', AI_IMPORT, `Anggaran Investasi ${AI_IMPORT.file || ''}`).then(() => { aiClearImport(); }), 'Impor anggaran disimpan ke master dan dipakai di browser ini.');
       if (a === 'ai-use') { if (!confirm('Buang impor anggaran lokal di browser ini dan pakai data master?')) return; aiClearImport(); toast('Browser ini memakai data anggaran master.'); rerender(); }
     }));
   }
-  root.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.rm; if (!confirm(`Hapus bagian "${mstLabel(n)}" dari master? Aplikasi kembali memakai data bawaan; versi terakhir tetap ada di Riwayat.`)) return; guard(b, async () => { await masterDelete(n); if (n === 'profil') { MST.draft = null; location.reload(); } if (n === 'kinerja' && typeof kinApplyMaster === 'function') kinApplyMaster(true); }, `Bagian ${mstLabel(n)} dihapus dari master.`); }));
+  root.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.rm; if (!confirm(`Hapus bagian "${mstLabel(n)}" dari master? Aplikasi kembali memakai data bawaan; versi terakhir tetap ada di Riwayat.`)) return; guard(b, async () => { await masterDelete(n); if (n === 'profil') { MST.draft = null; location.reload(); } if (n === 'kinerja' && typeof kinApplyMaster === 'function') kinApplyMaster(true); if (n === 'risiko' && typeof risApplyMaster === 'function') risApplyMaster(true); }, `Bagian ${mstLabel(n)} dihapus dari master.`); }));
   root.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.dl; const blob = new Blob([JSON.stringify({ name: n, exportedAt: new Date().toISOString(), info: MASTER.info[n], data: MASTER.get(n) }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `master-${n}-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }));
 
   if (MST_SCHEMA[mstTab]) {

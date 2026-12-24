@@ -1776,6 +1776,12 @@ const ROUTES = {
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
   kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },
   material: { title: 'Material MDU', icon: 'package', render: pageMaterial },
+  risiko: {
+    title: 'Manajemen Risiko', icon: 'shield', render: pageRisiko, parentQuery: 'view=ringkasan',
+    children: [{ v: 'ringkasan', q: 'view=ringkasan', title: 'Ringkasan & Peta Risiko' }, { v: 'register', q: 'view=register', title: 'Risk Register' }, { v: 'kri', q: 'view=kri', title: 'Pemantauan KRI' }, { v: 'perlakuan', q: 'view=perlakuan', title: 'Pemantauan Perlakuan' }, { v: 'dokumen', q: 'view=dokumen', title: 'Dokumen & Cetak' }],
+    current: () => risView, count: () => { try { return risMonthStats().kri.red; } catch (e) { return 0; } },
+    applyQuery: q => { const v = q.get('view'); if (v && ['ringkasan', 'register', 'kri', 'perlakuan', 'dokumen'].includes(v)) risView = v; },
+  },
   master: { title: 'Data Master', icon: 'layers', render: pageMaster, hidden: () => !AUTH.can('master.edit'), group: true },
   pengguna: { title: 'Pengguna & Role', icon: 'users', render: pageUsers, hidden: () => !AUTH.can('users.manage'), group: true },
 };

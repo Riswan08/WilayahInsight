@@ -38,6 +38,8 @@ const fmt = {
 /* ---------- Icons (Lucide-style, inline SVG) ---------- */
 const ICON_PATHS = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
   wallet: '<path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><circle cx="17" cy="14" r="1.5"/>',
   home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M12.5 11 10 15h3l-1.5 4"/>',
   zapOff: '<path d="M12.41 6.75 13 2l-2.43 2.92"/><path d="M18.57 12.91 21 10h-5.34"/><path d="M8 8l-5 6h9l-1 8 5-6"/><path d="m2 2 20 20"/>',
@@ -368,4 +370,4 @@ $('#globalSearch').addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', navigate);
 /* Data master berubah (dimuat dari server / disimpan di menu Data Master): modul tanpa editan lokal mengikuti, halaman dirender ulang */
-document.addEventListener('master:update', e => { if (!e.detail || !e.detail.changed) return; try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (err) { /* abaikan */ } if (routeKey() !== 'master') navigate({ soft: true }); });
+document.addEventListener('master:update', e => { if (!e.detail || !e.detail.changed) return; try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (err) { /* abaikan */ } try { if (typeof risApplyMaster === 'function') risApplyMaster(false); } catch (err) { /* abaikan */ } if (routeKey() !== 'master') navigate({ soft: true }); });

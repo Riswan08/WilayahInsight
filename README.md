@@ -274,6 +274,22 @@ PIRU, KOBISONTA, BULA).
 - **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
 - `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
 
+## Manajemen Risiko
+
+Modul setelah Material MDU (`#/risiko`): profil risiko UP3 Masohi dan pemantauan bulanannya, disusun dari
+`Profil_Resiko_UP3_Masohi_dan_KR_Rev_2026.xlsx` (data awal di `js/risiko-data.js`, logika & halaman di `js/risiko.js`).
+
+- **Ringkasan & Peta Risiko**: matriks 5×5 (inheren / residu / target) dengan warna resmi PLN, sebaran tingkat, daftar risiko.
+- **Risk Register**: identifikasi, analisis (inheren, kontrol eksisting, residu), evaluasi, rencana perlakuan, tingkat target & KRI;
+  tambah/edit/hapus (hak `data.edit`), tingkat risiko dihitung otomatis dari matriks.
+- **Pemantauan KRI**: per bulan; "batas yang dicapai" diambil dari realisasi sub-indikator **Kinerja** yang ditautkan
+  (`kri.kpi`, mis. SAIDI → 3a), lampu hijau/kuning/merah dari pencapaian Kinerja (≥100 / ≥95 / <95), bisa ditimpa manual.
+- **Pemantauan Perlakuan**: catatan perkembangan tiap butir mitigasi, status BP/BS/PS, tindak lanjut.
+- **Dokumen & Cetak**: konteks, tanda tangan, cadangan JSON, simpan ke Data Master (bagian `risiko`), serta cetak PDF lewat
+  `cetak-risiko.html?doc=profil|kri|perlakuan&bulan=YYYY-MM` (format mengikuti dokumen resmi; gunakan "Simpan PDF").
+
+Penyimpanan: suntingan di `localStorage` `wilayah-risiko-v1` → superadmin menyimpannya ke Data Master supaya semua perangkat sama.
+
 ## Data Master (superadmin)
 
 Menu **Data Master** (hanya role dengan hak `master.edit`, bawaan: Superadmin) adalah basis data bersama untuk data yang tidak punya sumber live dan untuk pembaruan bulanan modul. Tersimpan di **Netlify Blobs** lewat Netlify Function `netlify/functions/master.mjs` (jalur `/api/master`), dibaca semua perangkat saat halaman dibuka (`js/master-data.js`, cache 1 salinan di `wilayah-master-v1`). Di server pengembangan lokal API ini tidak ada, aplikasi memakai data bawaan.
