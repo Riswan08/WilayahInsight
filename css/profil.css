@@ -294,3 +294,4 @@
 .pf-ris table { min-width: 980px; }
 .pf-ris .ris-lamp { margin-right: 6px; }
 .pf-ris td.num { text-align: right; }
+.leaflet-container { position: relative; z-index: 0; isolation: isolate; }
