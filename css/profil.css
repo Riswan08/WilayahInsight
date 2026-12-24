@@ -232,3 +232,8 @@
 @keyframes sldFlowV { to { background-position: 0 22px; } }
 @keyframes sldDotV { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sld-ic::after, .sld-link::before, .sld-link::after, .sld-rotor, .sld-wave, .sld-arc, .sld-coil, .sld-spark, .sld-wire, .sld-win, .sld-bolt { animation: none; } .sld-link::after { display: none; } }
+
+/* Rekapitulasi indikator kinerja (bab 05): tabel datar kelompok + sub-indikator */
+.pf-kin tr.grp td { background: var(--cream); font-weight: 600; }
+.pf-kin tr.sub td:first-child { font-weight: 600; }
+.pf-kin .pf-bar { min-width: 110px; }
