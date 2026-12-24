@@ -162,7 +162,7 @@ function risikoListener() {
 /* ============================================================
    DOKUMEN CETAK — meniru format resmi
    ============================================================ */
-const RIS_PLN_LOGO = `<svg class="pln" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-label="PLN"><rect x="12" y="4" width="96" height="96" rx="6" fill="#FFD400"/><path d="M68 8 46 58h18l-10 42 28-56H64z" fill="#E30613"/><path d="M22 86c10-8 20-8 30 0s20 8 30 0 20-8 30 0" fill="none" stroke="#0067B1" stroke-width="7" stroke-linecap="round"/><path d="M22 72c10-8 20-8 30 0s20 8 30 0 20-8 30 0" fill="none" stroke="#0067B1" stroke-width="7" stroke-linecap="round"/><text x="60" y="140" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="36" fill="#0067B1" letter-spacing="6">PLN</text></svg>`;
+const RIS_PLN_LOGO = `<img class="pln" src="img/brand/pln-logo.png" alt="Logo PLN" width="346" height="494">`; // logo resmi PT PLN (Persero)
 const risDocCo = () => `<div class="doc-co">${rE(RIS.data.company)}</div>`;
 function risTtdHtml(kind, tanggalHtml) {
   const t = RIS.data.ttd || {}, s = t.setuju || {}, u = t.susun || {};

@@ -54,7 +54,7 @@ body.embed .pg { box-shadow: none; margin-bottom: 8px; border-bottom: 1px dashed
 /* cover */
 .pg.cover { display: flex; align-items: center; justify-content: center; }
 .cover-box { border: 1.5px solid #000; width: 100%; min-height: 250mm; padding: 26mm 14mm 14mm; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.cover-box .pln { width: 32mm; height: auto; margin-bottom: 24mm; }
+.cover-box .pln { width: 30mm; height: auto; margin-bottom: 22mm; display: block; }
 .cover-t1 { font-size: 16pt; margin-bottom: 22mm; letter-spacing: .5px; }
 .cover-t2 { font-size: 15pt; font-weight: 700; line-height: 1.5; }
 .cover-foot { margin-top: auto; font-size: 9.5pt; font-weight: 700; line-height: 1.5; }
