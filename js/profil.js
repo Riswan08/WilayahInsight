@@ -141,21 +141,20 @@
   function renderSld() {
     const el = $('#sld'); if (!el) return;
     const F = P.pembangkitFallback;
-    let dp = F.dp, dm = F.dm, genSrc = 'dokumen ' + sisTglLabel(F.tgl);
-    try { const R = sisRows(); const S = typeof sisNeracaSummary === 'function' ? sisNeracaSummary({ rows: R.rows }) : null; if (S && S.dp) { dp = S.dp; dm = S.dm; genSrc = (R.src === 'live' ? 'live ' : '') + sisTglLabel(R.tgl); } } catch (e) { /* cadangan dokumen */ }
-    let plg = NG.pelanggan, va = NG.dayaVA, kwh = NG.penjualanKwh, plgSrc = 'dokumen ' + (NG.posisi || P.posisiData), jualLbl = 'bulan';
-    if (niaOk()) { const ms = niaMonths(), m = ms[ms.length - 1], T = niaTotal('UP3 MASOHI', m); plg = T.plg; va = T.va; kwh = T.kwh; plgSrc = 'live ' + niaMonthLabel(m); jualLbl = niaMonthLabel(m).split(' ')[0]; }
+    let dp = F.dp, dm = F.dm, genSrc = 'dokumen profil';
+    try { const R = sisRows(); const S = typeof sisNeracaSummary === 'function' ? sisNeracaSummary({ rows: R.rows }) : null; if (S && S.dp) { dp = S.dp; dm = S.dm; genSrc = R.src === 'live' ? 'data langsung modul Sistem' : 'data Sistem di MATA'; } } catch (e) { /* cadangan dokumen */ }
+    let plg = NG.pelanggan, va = NG.dayaVA, kwh = NG.penjualanKwh, plgSrc = 'dokumen profil';
+    if (niaOk()) { const ms = niaMonths(), m = ms[ms.length - 1], T = niaTotal('UP3 MASOHI', m); plg = T.plg; va = T.va; kwh = T.kwh; plgSrc = 'data langsung modul Niaga'; }
     const nodes = [
       { k: 'gen', cls: 'amber round', lbl: 'Pembangkit', val: `${num(F.spdPln)} SPD PLN · ${num(F.spdSewa)} sewa`, sub: `DP ${num(dp, 2)} · DM ${num(dm, 2)} MW`, end: true, tip: `Pembangkit · ${genSrc}` },
       { k: 'jtm', cls: 'blue', lbl: 'JTM 20 kV', val: `${num(J.jtm, 2)} kms`, sub: `SUTM ${num(J.sutm, 2)} · SKTM ${num(J.sktm, 2)}`, tip: 'Jaringan tegangan menengah' },
       { k: 'gardu', cls: 'blue round', lbl: 'Gardu distribusi', val: `${num(J.gardu)} unit · ${num(J.kva)} kVA`, sub: `+ ${num(J.gh)} gardu hubung`, tip: 'Gardu distribusi (trafo)' },
       { k: 'jtr', cls: 'blue', lbl: 'JTR 220/380 V', val: `${num(J.jtr, 2)} kms`, sub: 'tegangan rendah', tip: 'Jaringan tegangan rendah' },
-      { k: 'plg', cls: 'green round', lbl: 'Pelanggan', val: `${num(plg)} plg · ${num(va / 1e6, 2)} MVA`, sub: `jual ${jualLbl} ${num(kwh / 1e6, 2)} GWh`, end: true, tip: `Pelanggan · ${plgSrc}` },
+      { k: 'plg', cls: 'green round', lbl: 'Pelanggan', val: `${num(plg)} plg · ${num(va / 1e6, 2)} MVA`, sub: `penjualan ${num(kwh / 1e6, 2)} GWh / bulan`, end: true, tip: `Pelanggan · ${plgSrc}` },
     ];
     const links = ['amber-blue', 'blue', 'blue', 'blue-green'];
     el.innerHTML = nodes.map((n, i) => `<div class="sld-node ${n.cls}${n.end ? ' end' : ''}" style="--d:${i * .45}s" title="${esc(n.tip)}"><div class="sld-top">${n.end ? '' : esc(n.lbl)}</div><div class="sld-ic">${SLD_ICON[n.k]}</div><div class="sld-bot" data-lbl="${esc(n.lbl)}">${n.end ? `<b>${esc(n.lbl)}</b>` : ''}<div class="sld-val">${esc(n.val)}</div><div class="sld-sub">${esc(n.sub)}</div></div></div>` + (i < links.length ? `<div class="sld-link ${links[i]}" style="--d:${i * .3}s" aria-hidden="true"></div>` : '')).join('');
-    $('#sldPosisi').textContent = `Posisi data · jaringan ${P.posisiData} · pembangkit ${genSrc} · pelanggan ${plgSrc}`;
-    $('#sldNote').textContent = 'Aliran daya dari pembangkit ke pelanggan. Angka jaringan distribusi dari data master/dokumen profil; pembangkit dan pelanggan mengikuti data langsung modul Sistem dan Niaga bila tersedia.';
+    $('#sldNote').textContent = `Aliran daya dari pembangkit ke pelanggan. Jaringan distribusi dari data master/dokumen profil · pembangkit dari ${genSrc} · pelanggan dari ${plgSrc}.`;
   }
   /* Sistem · HOP BBM pembangkit & rekap beban puncak bulanan (Google Sheets via sistem-data.js, sama dengan menu Sistem di MATA) */
   let hopFilter = 'semua';
