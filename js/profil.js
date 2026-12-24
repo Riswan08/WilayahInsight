@@ -43,7 +43,8 @@
   mkChart('#chPegawai', { type: 'doughnut', data: { labels: P.org.pegawai.map(r => r.unit.replace(' (kantor induk)', '')), datasets: [{ data: P.org.pegawai.map(r => r.n), backgroundColor: pegColors, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] }, options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed} pegawai (${pct(c.parsed / pegTotal * 100, 1)})` } } } } });
 
   /* ---------- 02 Niaga, jaringan, pembangkitan ---------- */
-  /* Niaga & pelanggan: data langsung modul Niaga (Google Sheets Rekap 309 via js/niaga-data.js) → cadangan dokumen profil */
+  /* Niaga & pelanggan: data langsung modul Niaga (Google Sheets Laporan 309, tab RAW 309 DOWNLOAD, via js/niaga-data.js) → cadangan dokumen profil.
+     Rasio prabayar dan BPP tidak ada di laporan 309, jadi tetap dari dokumen profil. */
   const NG = P.niaga;
   const niaOk = () => { try { return typeof niaData === 'function' && !!niaData() && niaMonths().length > 0; } catch (e) { return false; } };
   const niaUnitName = u => u === 'UP3 MASOHI' ? 'UP3 Masohi' : 'ULP ' + u.replace('ULP ', '').charAt(0) + u.replace('ULP ', '').slice(1).toLowerCase();
@@ -52,9 +53,17 @@
     $$('[data-niaga-posisi]').forEach(e => { e.className = 'pf-badge live' + (loading ? ' loading' : live ? '' : ' fallback'); e.textContent = loading ? 'memuat data langsung…' : live ? 'LIVE · posisi ' + niaMonthLabel(niaMonths().slice(-1)[0]) + ' · Laporan 309' : 'Dokumen · posisi ' + (NG.posisi || P.posisiData); });
     const docCards = [
       statCard({ lbl: 'Pelanggan TR', val: num(NG.tr), sub: `TM ${num(NG.tm)} · TT ${num(NG.tt)} · ${pct(NG.tr / NG.pelanggan * 100, 2)} dari total (${NG.posisi || P.posisiData})` }),
-      statCard({ lbl: 'Rasio prabayar', val: pct(NG.prabayar / NG.pelanggan * 100, 1), sub: `${num(NG.prabayar)} prabayar · ${num(NG.pascabayar)} pascabayar` }),
-      statCard({ lbl: 'BPP', val: 'Rp ' + num(NG.bppRpKwh), unit: '/kWh', sub: 'biaya pokok penyediaan' }),
+      statCard({ lbl: 'Rasio prabayar', val: pct(NG.prabayar / NG.pelanggan * 100, 1), sub: `${num(NG.prabayar)} prabayar · ${num(NG.pascabayar)} pascabayar${live ? ` · dokumen ${NG.posisi || P.posisiData}` : ''}` }),
+      statCard({ lbl: 'BPP', val: 'Rp ' + num(NG.bppRpKwh), unit: '/kWh', sub: `biaya pokok penyediaan${live ? ` · dokumen ${NG.posisi || P.posisiData}` : ''}` }),
     ];
+    /* Pelanggan per tegangan dari label tarif laporan 309: > 200 kVA = TM, ≥ 30.000 kVA = TT, sisanya TR */
+    const liveTegangan = m => {
+      const rows = niaTarifRows('UP3 MASOHI', m).filter(r => r.tipe === 'tarif');
+      const tt = rows.filter(r => /30\.000 kVA ke atas|\/\s*TT\b/i.test(r.label)).reduce((a, r) => a + r.plg, 0);
+      const tm = rows.filter(r => /> ?200 kVA|\/\s*TM\b/i.test(r.label)).reduce((a, r) => a + r.plg, 0) - tt;
+      const tot = rows.reduce((a, r) => a + r.plg, 0), tr = tot - tm - tt;
+      return [statCard({ lbl: 'Pelanggan TR', val: num(tr), sub: `TM ${num(tm)} · TT ${num(tt)} · ${pct(tot ? tr / tot * 100 : 0, 2)} dari total (${niaMonthLabel(m)})` })];
+    };
     if (!live) {
       $('#niagaCards').innerHTML = [
         statCard({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(NG.pelanggan), unit: 'plg', sub: `prabayar ${num(NG.prabayar)} · pascabayar ${num(NG.pascabayar)}` }),
@@ -74,11 +83,11 @@
       statCard({ cls: 'blue', lbl: 'Daya tersambung', val: num(T.va / 1e6, 2), unit: 'MVA', sub: `${num(T.va)} VA · rata-rata ${num(T.vaplg, 0)} VA/plg`, delta: Pv ? `${T.va - Pv.va >= 0 ? '+' : ''}${num((T.va - Pv.va) / 1e6, 2)} MVA` : '', deltaCls: 'up' }),
       statCard({ cls: 'blue', lbl: 'Penjualan tenaga listrik', val: num(T.kwh / 1e6, 2), unit: 'GWh / bln', sub: `${num(T.kwh)} kWh · kumulatif ${num(yJ[2026][m], 2)} GWh`, delta: `${yoy(pj)} YoY`, deltaCls: pj >= 0 ? 'up' : 'warn' }),
       statCard({ cls: 'blue', lbl: 'Pendapatan penjualan', val: 'Rp ' + rpM(T.rp), sub: `harga rata-rata Rp ${num(T.rpkwh, 0)}/kWh · kumulatif Rp ${rpM(kumRp)}`, delta: Pv ? `${T.rp - Pv.rp >= 0 ? '+' : ''}${rpM(T.rp - Pv.rp)}` : '', deltaCls: 'up' }),
-      ...docCards].join('');
+      ...liveTegangan(m), docCards.slice(1)].join('');
     const units = [...NIA_UNITS.filter(u => u !== 'UP3 MASOHI'), 'UP3 MASOHI'];
     $('#cntNia').textContent = `${NIA_UNITS.length - 1} ULP · ${niaMonthLabel(m)}`;
     $('#tblNiaga tbody').innerHTML = units.map(u => { const t = niaTotal(u, m), b = niaSeri('plg', 'bulanan', u)[m], k = niaSeri('plg', 'kumulatif', u)[m], up3 = u === 'UP3 MASOHI'; return `<tr${up3 ? ' class="total"' : ''}><td><b>${esc(niaUnitName(u))}</b></td><td class="num">${num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${num(b)}</td><td class="num">+${num(k)}</td><td class="num">${num(t.va / 1e6, 2)}</td><td class="num">${num(t.kwh)}</td><td class="num">Rp ${rpM(t.rp)}</td><td class="num">${num(t.rpkwh, 0)}</td></tr>`; }).join('');
-    $('#niaNote').innerHTML = `Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> (Laporan Penjualan Tenaga Listrik 309), sama dengan modul Niaga &amp; Pelanggan di MATA. Penambahan pelanggan adalah angka netto bulan berjalan.`;
+    $('#niaNote').innerHTML = `Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Laporan 309 UP3 Masohi</a> (tab RAW 309 DOWNLOAD · Laporan Penjualan Tenaga Listrik 309 per unit per bulan), sama dengan modul Niaga &amp; Pelanggan di MATA. Penambahan pelanggan adalah selisih posisi pelanggan terhadap bulan sebelumnya. Rasio prabayar, BPP, dan neraca per kantor pelayanan di bawah tetap dari dokumen profil (${NG.posisi || P.posisiData}).`;
     $('#niagaUlpCard').hidden = false;
     renderNerCharts(units.filter(u => u !== 'UP3 MASOHI').map(u => ({ u: niaUnitName(u), p: niaTotal(u, m).plg, k: niaTotal(u, m).kwh })), `LIVE · ${niaMonthLabel(m)}`);
   }
@@ -169,7 +178,7 @@
   }
   renderNerCharts(aggUlp, `Dokumen · ${P.posisiData}`);
   renderNiaga();
-  document.addEventListener('niaga:update', renderNiaga);
+  document.addEventListener('niaga:update', () => { renderNiaga(); try { renderTags(); } catch (e) { /* hero belum siap */ } });
   try { if (typeof niaLiveFetch === 'function') niaLiveFetch(); } catch (e) { /* modul niaga tidak tersedia */ }
   let nerF = 'semua', nerQ = '';
   function renderNer() {
@@ -324,10 +333,10 @@
     const R = sisRows(); const S = typeof sisNeracaSummary === 'function' ? sisNeracaSummary({ rows: R.rows }) : null;
     $('#pfTags').innerHTML = [
       `Wilayah <b>${P.wilayah.kabupaten} kabupaten · Pulau Seram</b>`, `Unit <b>${P.wilayah.ulp} ULP · ${P.wilayah.kp} KP</b>`, `Pegawai <b>${num(pegTotal)} orang</b>`,
-      `Pelanggan <b>${num(NG.pelanggan)}</b>`, S ? `Beban puncak <b>${num(S.bp, 2)} MW · ${R.rows.length} sistem</b>` : '',
+      `Pelanggan <b>${num(niaOk() ? niaTotal('UP3 MASOHI', niaMonths().slice(-1)[0]).plg : NG.pelanggan)}</b>`, S ? `Beban puncak <b>${num(S.bp, 2)} MW · ${R.rows.length} sistem</b>` : '',
       kinLatest ? `NKO ${esc(kinLatest.bulan.slice(0, 3))} <b>${num(kinLatest.nko, 2)} / 110</b>` : '',
     ].filter(Boolean).map(t => `<span class="pf-tag">${t}</span>`).join('');
-    $('#pfPosisi').textContent = `Posisi data · pengusahaan ${P.posisiData}${kinLatest ? ` · kinerja ${kinLatest.bulan} ${KIN_SNAPSHOT.year}` : ''}`;
+    $('#pfPosisi').textContent = `Posisi data · pengusahaan ${P.posisiData}${niaOk() ? ` · niaga ${niaMonthLabel(niaMonths().slice(-1)[0])}` : ''}${kinLatest ? ` · kinerja ${kinLatest.bulan} ${KIN_SNAPSHOT.year}` : ''}`;
     $('#pfFoot').textContent = `© ${new Date().getFullYear()} MATA — Profil pengusahaan UP3 Masohi · posisi data pengusahaan ${P.posisiData}${kinLatest ? ` · kinerja s.d. ${kinLatest.bulan} ${KIN_SNAPSHOT.year}` : ''}${R.tgl ? ` · neraca daya ${sisTglLabel(R.tgl)}` : ''}`;
   }
 
