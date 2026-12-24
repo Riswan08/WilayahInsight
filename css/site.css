@@ -184,7 +184,7 @@ img, svg { display: block; }
 .mini-head { display: flex; align-items: center; justify-content: space-between; }
 .mini-head h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
 .mini-user { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 10.5px; }
-.mini-user .av { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-100); color: var(--primary-600); display: grid; place-items: center; font-weight: 700; font-size: 9px; }
+.mini-user .av { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; letter-spacing: .2px; background: var(--primary-100); color: var(--primary-600); display: grid; place-items: center; font-weight: 700; font-size: 9px; }
 .mini-user b { display: block; font-size: 10.5px; } .mini-user span { color: var(--muted); font-size: 9px; }
 .mini-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .mk { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 12px 8px; box-shadow: var(--shadow); min-width: 0; }
