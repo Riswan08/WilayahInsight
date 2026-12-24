@@ -1,6 +1,6 @@
 /* ============================================================
    MATA — Landing: seksi "Niaga & Pelanggan" dengan data langsung
-   dari Google Sheets Rekap 309 (js/niaga-data.js). Tanpa login.
+   dari Google Sheets Laporan 309, tab RAW 309 DOWNLOAD (js/niaga-data.js). Tanpa login.
    ============================================================ */
 'use strict';
 (() => {
@@ -39,7 +39,7 @@
     $('#niagaCnt').textContent = `${units.length} ULP · ${niaMonthLabel(m)}`;
     $('#niagaTbl tbody').innerHTML = units.map(u => { const t = niaTotal(u, m), b = niaSeri('plg', 'bulanan', u)[m]; return `<tr><td><span class="dot" style="background:${COLOR[u] || '#74819A'}"></span><b>${esc(niaUnitLabel(u))}</b></td><td class="num">${num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${num(b)}</td><td class="num">${num(t.kwh)}</td><td class="num">${rp(t.rp)}</td><td>${bar(t.kwh / (T.kwh || 1) * 100, COLOR[u] || '#74819A')}</td></tr>`; }).join('')
       + `<tr class="total"><td>UP3 Masohi</td><td class="num">${num(T.plg)}</td><td class="num">+${num(tb[m])}</td><td class="num">${num(T.kwh)}</td><td class="num">${rp(T.rp)}</td><td></td></tr>`;
-    $('#niagaNote').innerHTML = `Sumber: <a href="${NIA_GS.url}" target="_blank" rel="noopener">Google Sheets Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> · diperbarui ${new Date(L.at || Date.now()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · rincian per tarif, golongan, dan tren bulanan ada di modul Niaga &amp; Pelanggan.`;
+    $('#niagaNote').innerHTML = `Sumber: <a href="${NIA_GS.url}" target="_blank" rel="noopener">Google Sheets Laporan 309 UP3 Masohi</a> (tab RAW 309 DOWNLOAD) · diperbarui ${new Date(L.at || Date.now()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · rincian per tarif, golongan, dan tren bulanan ada di modul Niaga &amp; Pelanggan.`;
     // angka statis di seksi lain ikut diperbarui
     const fv = $('#niagaFactVal'), fs = $('#niagaFactSub'), sv = $('#niagaStatVal'), ss = $('#niagaStatSub');
     if (fv) { fv.dataset.count = T.plg; if (fv.dataset.done) fv.textContent = num(T.plg); }

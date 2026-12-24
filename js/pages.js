@@ -99,7 +99,7 @@ function pageDashboard(root) {
     </div>
 
     <section class="card">
-      ${cardHead(NT ? 'Niaga & Pelanggan · Live' : 'Niaga & Pelanggan', NT ? `Posisi ${esc(niaMonthLabel(NM))} · UP3 Masohi · Laporan 309 dari Google Sheets Rekap 309 ${NIA_GS.tahun}` : 'Sumber: Google Sheets Rekap 309 UP3 Masohi', `<a class="btn btn-ghost btn-sm" href="#/niaga?view=ringkasan">Lihat Niaga</a>`)}
+      ${cardHead(NT ? 'Niaga & Pelanggan · Live' : 'Niaga & Pelanggan', NT ? `Posisi ${esc(niaMonthLabel(NM))} · UP3 Masohi · Laporan 309 dari Google Sheets (tab RAW 309 DOWNLOAD)` : 'Sumber: Google Sheets Laporan 309 UP3 Masohi (tab RAW 309 DOWNLOAD)', `<a class="btn btn-ghost btn-sm" href="#/niaga?view=ringkasan">Lihat Niaga</a>`)}
       ${NT ? `<div class="grid grid-4-8">
         <div class="status-tiles nia-tiles">
           <div class="status-tile"><span class="pct ${NTb[NM] >= 0 ? 'c-green' : 'c-red'}">${NTb[NM] >= 0 ? '+' : ''}${fmt.num(NTb[NM])} plg</span><b>${fmt.num(NT.plg)}</b><small>Pelanggan</small></div>
@@ -933,7 +933,7 @@ function pageSistem(root) {
 }
 
 /* ======================= NIAGA & PELANGGAN ======================= */
-/* Sumber: Google Sheets "Rekap 309 UP3 Masohi 2026" (js/niaga-data.js). Tiga tampilan: ringkasan, pelanggan & daya, penjualan. */
+/* Sumber: Google Sheets "Laporan 309 UP3 Masohi", tab RAW 309 DOWNLOAD (js/niaga-data.js). Tiga tampilan: ringkasan, pelanggan & daya, penjualan. */
 let niaView = 'ringkasan';
 const NIA_GOL_COLOR = { S: C.purple, R: C.primary, B: C.orange, I: C.amber, P: C.green, L: C.teal, T: C.muted, C: C.muted };
 const niaViewSelect = () => selectHtml('niaView', [{ v: 'ringkasan', label: 'Ringkasan Niaga' }, { v: 'pelanggan', label: 'Pelanggan & Daya' }, { v: 'penjualan', label: 'Penjualan Tenaga Listrik' }], niaView);
@@ -951,7 +951,7 @@ function niaBar() {
   const L = NIA.live, ok = L.status === 'ok' || L.status === 'cache', ms = niaMonths();
   const b = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, '#fee2e2', C.red] : ok ? ['LIVE', C.green, '#dcfce7', '#15803d'] : ['MENUNGGU', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
   return `<div class="live-bar"><span class="live" style="color:${b[3]};background:${b[2]}"><i style="background:${b[1]}"></i>${b[0]}</span>
-    <span class="muted small">Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> (tab RAW 309 DOWNLOAD · laporan 309 per unit per bulan, diolah di aplikasi)${ms.length ? ` · data s.d. <b>${esc(niaMonthLabel(ms[ms.length - 1]))}</b>` : ''}${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''}</span></div>`;
+    <span class="muted small">Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Laporan 309 UP3 Masohi</a> (tab RAW 309 DOWNLOAD · laporan 309 per unit per bulan, diolah di aplikasi)${ms.length ? ` · data s.d. <b>${esc(niaMonthLabel(ms[ms.length - 1]))}</b>` : ''}${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''}</span></div>`;
 }
 function niaBind(root) {
   root.querySelectorAll('[data-nia="refresh"]').forEach(b => b.addEventListener('click', () => niaLiveFetch(true).then(() => toast(NIA.live.error ? 'Gagal menarik data: ' + NIA.live.error : 'Data Niaga diperbarui dari Google Sheets.', !!NIA.live.error))));
