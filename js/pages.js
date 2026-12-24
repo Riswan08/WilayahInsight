@@ -1374,7 +1374,6 @@ function pageKinerja(root) {
   const nilaiTotal = mains.reduce((s, k) => s + (kinHasVal(k.nilai100[m]) ? k.nilai100[m] : 0), 0);
   const chartKpis = KIN_CHART_PICKS.map(re => u.kpi.find(k => !k.isGroup && re.test(k.name))).filter(k => k && k.realisasi.some(kinHasVal));
   let gaugeFilter = root.dataset.kinFilter || 'all';
-  const kinOpen = new Set((root.dataset.kinOpen || '').split(',').filter(Boolean));
   const shortName = n => n.replace(/\s*\((sesuai kewenangan|diluar Clear Tamper|seluruh Pelanggan PLN)\)/gi, '').replace('Gangguan TM- Permanen', 'Gangguan TM Permanen');
   const unitOpts = kinUnits().map(x => ({ v: x.key, label: x.label }));
   const monthOpts = months.map((nm, i) => ({ v: String(i), label: `${nm} ${D.year}` }));
@@ -1432,16 +1431,12 @@ function pageKinerja(root) {
     </section>
 
     <section class="card">
-      ${cardHead('Bobot & Nilai per KPI Utama', `Nilai tertimbang per KPI · total ${fmt.dec(nilaiTotal, 2)} = NKO ${fmt.dec(S.nko, 2)}`)}
-      <div class="table-wrap"><table><thead><tr><th>No</th><th>KPI Utama</th><th class="num">Bobot</th><th class="num">Pencapaian</th><th class="num">Nilai</th><th style="min-width:180px">Nilai / Bobot maks (110%)</th><th>Status</th></tr></thead><tbody>
-        ${mains.map(k => { const nilai = k.nilai100[m], bobot = Number(k.bobot); const maxN = bobot ? bobot * 1.1 : null; const pct = maxN && kinHasVal(nilai) ? nilai / maxN * 100 : null;
-          const sub = k.isGroup ? u.kpi.filter(x => !x.isGroup && x.no.startsWith(k.no) && /[a-z]$/.test(x.no)) : [k];
-          const pen = k.isGroup ? (sub.filter(x => kinHasVal(x.pencapaian[m])).length ? sub.filter(x => kinHasVal(x.pencapaian[m])).reduce((s, x) => s + x.pencapaian[m], 0) / sub.filter(x => kinHasVal(x.pencapaian[m])).length : null) : k.pencapaian[m];
-          const st = kinStatus(kinHasVal(pen) ? pen : null);
-          const open = kinOpen.has(k.no), canOpen = k.isGroup && sub.length > 0;
-          const subRows = canOpen ? sub.map(x => { const sp = x.pencapaian[m], sst = kinStatus(kinHasVal(sp) ? sp : null), sb = kinNumBobot(x), smax = sb ? sb * 1.1 : null, sn = x.nilai100[m], spct = smax && kinHasVal(sn) ? sn / smax * 100 : null, pol = kinPolarity(x);
-              return `<tr class="kin-sub"><td class="muted">${esc(x.no)}</td><td><b>${esc(shortName(x.name))}</b><div class="small muted">${esc(x.satuan || '—')} · ${pol === 'min' ? 'lebih kecil lebih baik' : 'lebih besar lebih baik'}</div></td><td class="num">${sb != null ? fmt.dec(sb, 1) : '—'}</td><td class="num"><span class="small muted">T</span> ${esc(kinVal(x.target[m], x.satuan))}<br><span class="small muted">R</span> <b>${esc(kinVal(x.realisasi[m], x.satuan))}</b></td><td class="num" style="color:${sst.color}">${kinHasVal(sp) ? fmt.pct(sp) : '—'}</td><td class="num"><b>${kinHasVal(sn) ? fmt.dec(sn, 2) : '—'}</b></td><td>${spct != null ? progressRow(spct, sst.color) : '<span class="small muted">belum dinilai</span>'}</td><td>${badge(sst.label)}</td></tr>`; }).join('') : '';
-          return `<tr class="${canOpen ? 'kin-exp' : ''}"${canOpen ? ` data-kin-row="${esc(k.no)}" role="button" tabindex="0" aria-expanded="${open}" title="${open ? 'Sembunyikan' : 'Tampilkan'} sub-indikator"` : ''}><td class="muted">${canOpen ? `<span class="kin-chev">${icon('chevronDown')}</span>` : ''}${esc(k.no)}</td><td><b>${esc(shortName(k.name))}</b>${k.isGroup ? `<div class="small muted">${sub.length} sub-indikator${canOpen ? ` · <span class="c-primary">${open ? 'tutup' : 'klik untuk rincian'}</span>` : ''}</div>` : `<div class="small muted">${esc(k.satuan)}</div>`}</td><td class="num">${bobot ? fmt.dec(bobot, 1) : esc(String(k.bobot ?? '—'))}</td><td class="num" style="color:${st.color}">${kinHasVal(pen) ? fmt.pct(pen) : '—'}</td><td class="num"><b>${kinHasVal(nilai) ? fmt.dec(nilai, 2) : '—'}</b></td><td>${pct != null ? progressRow(pct, st.color) : '<span class="small muted">kualitatif / belum dinilai</span>'}</td><td>${badge(st.label)}</td></tr>${canOpen ? `<tr class="kin-subwrap" data-kin-sub="${esc(k.no)}"${open ? '' : ' hidden'}><td colspan="7"><div class="kin-subbox"><div class="small muted" style="margin-bottom:6px">Sub-indikator <b>${esc(shortName(k.name))}</b> · ${esc(kinMonthName(m))} ${D.year} · T = target kumulatif, R = realisasi</div><table class="kin-subtable"><thead><tr><th>No</th><th>Sub-indikator</th><th class="num">Bobot</th><th class="num">Target / Realisasi</th><th class="num">Pencapaian</th><th class="num">Nilai</th><th style="min-width:160px">Nilai / Bobot maks</th><th>Status</th></tr></thead><tbody>${subRows}</tbody></table></div></td></tr>` : ''}`; }).join('')}
+      ${cardHead(`Rekapitulasi Indikator Kinerja – ${esc(kinMonthName(m))} ${D.year}`, `Bobot, target, realisasi, pencapaian dan nilai (maks 110%) tiap indikator · total nilai KPI utama ${fmt.dec(nilaiTotal, 2)} = NKO ${fmt.dec(S.nko, 2)}`)}
+      <div class="table-wrap"><table class="kin-flat"><thead><tr><th>No</th><th>Indikator Kinerja</th><th>Satuan</th><th class="num">Bobot</th><th class="num">Target</th><th class="num">Realisasi</th><th>Pencapaian</th><th class="num">Nilai 110</th><th style="min-width:120px">Status</th></tr></thead><tbody>
+        ${u.kpi.map(k => { const b = kinNumBobot(k), bobotTxt = b != null ? fmt.dec(b, b % 1 ? 1 : 0) : esc(String(k.bobot ?? '–')), nilai = k.nilai100[m], nilaiTxt = kinHasVal(nilai) ? fmt.dec(nilai, 2) : '—', isSub = !!k.parent;
+          if (k.isGroup) return `<tr class="kin-g"><td>${esc(k.no)}</td><td><b>${esc(shortName(k.name))}</b></td><td>–</td><td class="num"><b>${bobotTxt}</b></td><td class="num">–</td><td class="num">–</td><td>–</td><td class="num"><b>${nilaiTxt}</b></td><td>–</td></tr>`;
+          const pen = k.pencapaian[m], st = kinStatus(kinHasVal(pen) ? pen : null), maxN = b ? b * 1.1 : null, pct = maxN && kinHasVal(nilai) ? nilai / maxN * 100 : null;
+          return `<tr class="${isSub ? 'kin-s' : 'kin-m'}"><td class="muted">${esc(k.no)}</td><td>${isSub ? esc(shortName(k.name)) : `<b>${esc(shortName(k.name))}</b>`}</td><td>${esc(k.satuan || '–')}</td><td class="num">${bobotTxt}</td><td class="num">${esc(kinVal(k.target[m], k.satuan))}</td><td class="num">${esc(kinVal(k.realisasi[m], k.satuan))}</td><td>${kinHasVal(pen) ? `<span class="badge ${st.cls}">${fmt.pct(pen, 1)}</span>` : '<span class="muted">—</span>'}</td><td class="num"><b>${nilaiTxt}</b></td><td>${pct != null ? progressRow(pct, st.color) : `<span class="small muted">${b == null ? 'kualitatif' : 'belum dinilai'}</span>`}</td></tr>`; }).join('')}
       </tbody></table></div>
     </section>`;
 
@@ -1458,8 +1453,6 @@ function pageKinerja(root) {
   };
   drawGauges();
   $('[data-chips="kinGauge"]').addEventListener('chipchange', e => { gaugeFilter = e.detail; root.dataset.kinFilter = gaugeFilter; drawGauges(); });
-  const kinToggle = no => { const tr = root.querySelector(`[data-kin-row="${CSS.escape(no)}"]`), sub = root.querySelector(`[data-kin-sub="${CSS.escape(no)}"]`); if (!tr || !sub) return; const open = !kinOpen.has(no); if (open) kinOpen.add(no); else kinOpen.delete(no); root.dataset.kinOpen = [...kinOpen].join(','); sub.hidden = !open; tr.setAttribute('aria-expanded', String(open)); tr.title = (open ? 'Sembunyikan' : 'Tampilkan') + ' sub-indikator'; const hint = tr.querySelector('.c-primary'); if (hint) hint.textContent = open ? 'tutup' : 'klik untuk rincian'; };
-  root.querySelectorAll('[data-kin-row]').forEach(tr => { tr.addEventListener('click', () => kinToggle(tr.dataset.kinRow)); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kinToggle(tr.dataset.kinRow); } }); });
 
   /* ---- tren NKO ---- */
   const nkoData = mode => {
