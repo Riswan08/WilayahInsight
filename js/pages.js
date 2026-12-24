@@ -1397,6 +1397,12 @@ function pageKinerja(root) {
       ${S.worst ? kpiCard({ icon: 'alert', color: kinStatus(S.worst.pencapaian[m]).zone === 'green' ? 'green' : 'red', label: 'Pencapaian Terendah', value: fmt.pct(S.worst.pencapaian[m]), foot: `<span title="${esc(S.worst.name)}">${esc(shortName(S.worst.name))}</span>`, spark: S.worst.pencapaian.slice(0, m + 1).map(v => kinHasVal(v) ? Math.max(0, v) : 0) }) : ''}
     </div>
 
+    ${(() => { const low = S.subs.filter(k => kinHasVal(k.pencapaian[m]) && k.pencapaian[m] < 100).sort((a, b) => a.pencapaian[m] - b.pencapaian[m]); const unit = k => (k.satuan && k.satuan !== '%' ? ` ${esc(k.satuan)}` : '');
+      return `<section class="card kin-warn${low.length ? '' : ' ok'}">
+      <div class="kin-warn-head">${icon(low.length ? 'alert' : 'check')} ${low.length ? 'Perlu Perhatian' : 'Semua Indikator Tercapai'}</div>
+      <div class="kin-warn-n"><b>${low.length}</b><span>indikator &lt; 100% <small>· ${esc(kinMonthName(m))} ${D.year} · ${esc(u.label)}</small></span></div>
+      ${low.length ? `<div class="kin-warn-list">${low.map(k => { const pen = k.pencapaian[m], zone = kinStatus(pen).zone; return `<div class="kin-warn-item ${zone}" title="${esc(k.no)} · ${esc(k.name)}"><div class="kin-warn-row"><span class="nm">${esc(shortName(k.name))}</span><b class="pct">${fmt.dec(pen, 1)}%</b></div><div class="kin-warn-bar"><i style="width:${Math.max(2, Math.min(100, pen))}%"></i></div><div class="kin-warn-tr"><span>Target: <b>${kinVal(k.target[m], k.satuan)}${unit(k)}</b></span><span>Realisasi: <b>${kinVal(k.realisasi[m], k.satuan)}${unit(k)}</b></span></div></div>`; }).join('')}</div>` : `<p class="small muted" style="margin:0">Seluruh ${S.total} sub-indikator terukur mencapai ≥ 100% dari target.</p>`}
+    </section>`; })()}
     <section class="card">
       ${cardHead('Infografis NKO · Peta Unit', `Klik titik unit untuk melihat foto kantor & NKO ${esc(kinMonthName(m))} ${D.year}`, `<button class="btn btn-outline btn-sm" type="button" id="kinMapToggle">${root.dataset.kinMap === 'hide' ? icon('eye') + ' Tampilkan' : icon('eyeOff') + ' Sembunyikan'}</button>`)}
       <div id="kinMapWrap"${root.dataset.kinMap === 'hide' ? ' hidden' : ''}>
