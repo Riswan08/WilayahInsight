@@ -126,6 +126,36 @@
     $('#sisNote').innerHTML = `DP = daya terpasang · DM = daya mampu · BP = beban puncak malam · CAD = DM − BP. ${R.src === 'live' ? `Ditarik langsung dari Google Sheets sumber laporan <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Looker Studio Monitoring Beban Puncak Sistem UP3 Masohi</a>, sama dengan halaman Sistem di MATA.` : R.src === 'doc' ? 'Sumber: monitoring beban puncak malam 9 September 2026 (dokumen profil); data langsung belum tersedia.' : 'Sumber: data Sistem di aplikasi MATA.'}`;
     if (map) drawMap(mapLayer);
     renderTags();
+    renderSld();
+  }
+
+  /* Diagram satu garis pengusahaan: pembangkit → JTM 20 kV → gardu distribusi → JTR → pelanggan.
+     Simbol SVG beranimasi; angka dari data master/dokumen (jaringan), Sistem (pembangkit) dan Niaga (pelanggan) bila live. */
+  const SLD_ICON = {
+    gen: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="sld-rotor" cx="24" cy="24" r="19" stroke-dasharray="4 5"/><circle cx="24" cy="24" r="13"/><text x="24" y="29.5" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor" stroke="none" font-family="Inter,system-ui,sans-serif">G</text><path class="sld-wave" d="M18 12c2-2.6 4-2.6 6 0s4 2.6 6 0"/></svg>',
+    jtm: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 44 22 10h4l3 34"/><path d="M14 20h20M12 28h24M10 36h28M19 44h10M16 14h16"/><path d="M20 20l8 8M28 20l-8 8M19 28l10 8M29 28l-10 8" opacity=".55"/><path d="M14 20l-4 4M34 20l4 4"/><circle cx="10" cy="24" r="1.6"/><circle cx="38" cy="24" r="1.6"/><path class="sld-arc" d="M6 21.5q-3 2.5 0 5"/><path class="sld-arc d2" d="M42 21.5q3 2.5 0 5"/></svg>',
+    gardu: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 24h7M39 24h7"/><circle class="sld-coil" cx="18" cy="24" r="10"/><circle class="sld-coil d2" cx="30" cy="24" r="10"/><path d="M15 20v8M18 20v8M21 20v8M27 20v8M30 20v8M33 20v8" opacity=".55"/><circle class="sld-spark" cx="24" cy="24" r="2.2" fill="currentColor" stroke="none"/></svg>',
+    jtr: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v36"/><path d="M10 14h28M14 14v-3M24 14v-3M34 14v-3"/><path d="M24 14l-9 7M24 14l9 7" opacity=".55"/><path class="sld-wire" d="M2 7q6 5 12 4M34 11q6 1 12-4"/><path d="M18 44h12"/></svg>',
+    plg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 24 24 10l16 14"/><path d="M12 21v19h24V21"/><path d="M21 40V30h6v10"/><rect class="sld-win" x="14" y="25" width="5" height="5" rx="1" fill="currentColor" stroke="none"/><rect class="sld-win d2" x="29" y="25" width="5" height="5" rx="1" fill="currentColor" stroke="none"/><path class="sld-bolt" d="M37 4l-3 5h4l-3 5" fill="none"/></svg>',
+  };
+  function renderSld() {
+    const el = $('#sld'); if (!el) return;
+    const F = P.pembangkitFallback;
+    let dp = F.dp, dm = F.dm, genSrc = 'dokumen ' + sisTglLabel(F.tgl);
+    try { const R = sisRows(); const S = typeof sisNeracaSummary === 'function' ? sisNeracaSummary({ rows: R.rows }) : null; if (S && S.dp) { dp = S.dp; dm = S.dm; genSrc = (R.src === 'live' ? 'live ' : '') + sisTglLabel(R.tgl); } } catch (e) { /* cadangan dokumen */ }
+    let plg = NG.pelanggan, va = NG.dayaVA, kwh = NG.penjualanKwh, plgSrc = 'dokumen ' + (NG.posisi || P.posisiData), jualLbl = 'bulan';
+    if (niaOk()) { const ms = niaMonths(), m = ms[ms.length - 1], T = niaTotal('UP3 MASOHI', m); plg = T.plg; va = T.va; kwh = T.kwh; plgSrc = 'live ' + niaMonthLabel(m); jualLbl = niaMonthLabel(m).split(' ')[0]; }
+    const nodes = [
+      { k: 'gen', cls: 'amber round', lbl: 'Pembangkit', val: `${num(F.spdPln)} SPD PLN · ${num(F.spdSewa)} sewa`, sub: `DP ${num(dp, 2)} · DM ${num(dm, 2)} MW`, end: true, tip: `Pembangkit · ${genSrc}` },
+      { k: 'jtm', cls: 'blue', lbl: 'JTM 20 kV', val: `${num(J.jtm, 2)} kms`, sub: `SUTM ${num(J.sutm, 2)} · SKTM ${num(J.sktm, 2)}`, tip: 'Jaringan tegangan menengah' },
+      { k: 'gardu', cls: 'blue round', lbl: 'Gardu distribusi', val: `${num(J.gardu)} unit · ${num(J.kva)} kVA`, sub: `+ ${num(J.gh)} gardu hubung`, tip: 'Gardu distribusi (trafo)' },
+      { k: 'jtr', cls: 'blue', lbl: 'JTR 220/380 V', val: `${num(J.jtr, 2)} kms`, sub: 'tegangan rendah', tip: 'Jaringan tegangan rendah' },
+      { k: 'plg', cls: 'green round', lbl: 'Pelanggan', val: `${num(plg)} plg · ${num(va / 1e6, 2)} MVA`, sub: `jual ${jualLbl} ${num(kwh / 1e6, 2)} GWh`, end: true, tip: `Pelanggan · ${plgSrc}` },
+    ];
+    const links = ['amber-blue', 'blue', 'blue', 'blue-green'];
+    el.innerHTML = nodes.map((n, i) => `<div class="sld-node ${n.cls}${n.end ? ' end' : ''}" style="--d:${i * .45}s" title="${esc(n.tip)}"><div class="sld-top">${n.end ? '' : esc(n.lbl)}</div><div class="sld-ic">${SLD_ICON[n.k]}</div><div class="sld-bot" data-lbl="${esc(n.lbl)}">${n.end ? `<b>${esc(n.lbl)}</b>` : ''}<div class="sld-val">${esc(n.val)}</div><div class="sld-sub">${esc(n.sub)}</div></div></div>` + (i < links.length ? `<div class="sld-link ${links[i]}" style="--d:${i * .3}s" aria-hidden="true"></div>` : '')).join('');
+    $('#sldPosisi').textContent = `Posisi data · jaringan ${P.posisiData} · pembangkit ${genSrc} · pelanggan ${plgSrc}`;
+    $('#sldNote').textContent = 'Aliran daya dari pembangkit ke pelanggan. Angka jaringan distribusi dari data master/dokumen profil; pembangkit dan pelanggan mengikuti data langsung modul Sistem dan Niaga bila tersedia.';
   }
   /* Sistem · HOP BBM pembangkit & rekap beban puncak bulanan (Google Sheets via sistem-data.js, sama dengan menu Sistem di MATA) */
   let hopFilter = 'semua';
@@ -179,7 +209,7 @@
   }
   renderNerCharts(aggUlp, `Dokumen · ${P.posisiData}`);
   renderNiaga();
-  document.addEventListener('niaga:update', () => { renderNiaga(); try { renderTags(); } catch (e) { /* hero belum siap */ } });
+  document.addEventListener('niaga:update', () => { renderNiaga(); try { renderTags(); renderSld(); } catch (e) { /* hero belum siap */ } });
   try { if (typeof niaLiveFetch === 'function') niaLiveFetch(); } catch (e) { /* modul niaga tidak tersedia */ }
   let nerF = 'semua', nerQ = '';
   function renderNer() {

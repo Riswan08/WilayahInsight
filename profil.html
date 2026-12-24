@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/site.css?v=12">
-  <link rel="stylesheet" href="css/profil.css?v=3">
+  <link rel="stylesheet" href="css/profil.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
@@ -83,6 +83,12 @@
     <!-- ===== 02 PENGUSAHAAN & KELISTRIKAN ===== -->
     <section class="pf-sec" id="pengusahaan" aria-labelledby="pengTitle">
       <div class="pf-sechead reveal"><span class="pf-no">02</span><div><h2 id="pengTitle">Profil pengusahaan &amp; kelistrikan</h2><p>Indikator pengusahaan utama UP3 Masohi — sisi niaga &amp; pelanggan, jaringan distribusi, dan pembangkitan — beserta neraca pelanggan dan aset jaringan per unit.</p></div></div>
+
+      <div class="pf-card pf-sld reveal" id="sldCard">
+        <div class="pf-docline sld-head"><span>Diagram satu garis pengusahaan</span><span id="sldPosisi">Posisi data · —</span></div>
+        <div class="sld" id="sld" role="img" aria-label="Diagram satu garis pengusahaan: pembangkit, jaringan tegangan menengah 20 kV, gardu distribusi, jaringan tegangan rendah, pelanggan"></div>
+        <p class="pf-note sld-note" id="sldNote"></p>
+      </div>
 
       <h3 class="pf-blok reveal">Niaga &amp; pelanggan <span class="pf-badge" data-niaga-posisi></span></h3>
       <div class="pf-cards reveal" id="niagaCards"></div>
@@ -209,7 +215,7 @@
   <script src="js/sistem-data.js?v=8"></script>
   <script src="js/niaga-data.js?v=3"></script>
   <script src="js/master-data.js?v=1"></script>
-  <script src="js/profil.js?v=7"></script>
+  <script src="js/profil.js?v=8"></script>
   <script src="js/site.js?v=6"></script>
 </body>
 </html>
