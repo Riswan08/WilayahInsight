@@ -6,7 +6,8 @@
    (js/sistem-data.js). Halaman publik: tidak memerlukan login.
    ============================================================ */
 'use strict';
-(() => {
+(async () => {
+  if (typeof MASTER !== 'undefined' && MASTER.ready) { try { await MASTER.ready; } catch (e) { /* pakai data bawaan */ } } // data master (profil, foto, pegawai, aset) diterapkan ke PROFIL dulu
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

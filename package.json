@@ -1,0 +1,8 @@
+{
+  "name": "mata-up3masohi",
+  "private": true,
+  "description": "MATA — Manajemen Aktivitas Terintegrasi & Aktual, PLN UP3 Masohi (situs statis + Netlify Functions)",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

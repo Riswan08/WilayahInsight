@@ -367,3 +367,5 @@ $('#globalSearch').addEventListener('keydown', e => {
   if (hit && !$('[data-table-search]')) location.hash = '#/' + hit[0];
 });
 window.addEventListener('hashchange', navigate);
+/* Data master berubah (dimuat dari server / disimpan di menu Data Master): modul tanpa editan lokal mengikuti, halaman dirender ulang */
+document.addEventListener('master:update', e => { if (!e.detail || !e.detail.changed) return; try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (err) { /* abaikan */ } if (routeKey() !== 'master') navigate({ soft: true }); });

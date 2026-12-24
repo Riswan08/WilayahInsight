@@ -17,6 +17,7 @@ const AUTH = (() => {
     { k: 'live.config', label: 'Mengatur sumber data live (API & kunci)' },
     { k: 'users.manage', label: 'Mengelola pengguna (buat, edit, nonaktifkan)' },
     { k: 'roles.manage', label: 'Mengelola role & hak akses' },
+    { k: 'master.edit', label: 'Mengelola Data Master (profil, pegawai, aset, pembaruan bulanan modul)' },
   ];
   const ALL = PERMS.map(p => p.k);
   const DEFAULT_ROLES = [
@@ -47,6 +48,8 @@ const AUTH = (() => {
     if (!Array.isArray(store.roles)) { store.roles = []; dirty = true; }
     // lengkapi role & akun bawaan yang belum ada (idempoten, tidak menimpa data yang sudah ada)
     DEFAULT_ROLES.forEach(r => { if (!store.roles.some(x => x.key === r.key)) { store.roles.push({ ...r, perms: r.perms.slice() }); dirty = true; } });
+    // role terkunci (superadmin) selalu memegang seluruh hak, termasuk hak baru yang ditambahkan belakangan
+    store.roles.forEach(r => { if (r.locked && ALL.some(k => !r.perms.includes(k))) { r.perms = ALL.slice(); dirty = true; } });
     // akun bawaan ditanam sekali saja (dicatat di store.seeded) agar yang sudah dihapus admin tidak muncul lagi
     if (!Array.isArray(store.seeded)) store.seeded = [];
     DEFAULT_USERS.forEach(u => {

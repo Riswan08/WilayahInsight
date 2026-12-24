@@ -37,9 +37,21 @@ const kinClone = o => JSON.parse(JSON.stringify(o));
   let local = null;
   try { local = JSON.parse(localStorage.getItem(KIN_DATA_KEY)); } catch (e) { local = null; }
   if (local && local.units && local.months) { KIN.data = local; KIN.origin = 'local'; }
-  else KIN.data = kinClone(snap);
+  else { const m = kinMasterData(); if (m) { KIN.data = kinClone(m); KIN.origin = 'master'; } else KIN.data = kinClone(snap); }
   localStorage.removeItem('wilayah-kinerja-cache-v1'); // sisa mode sinkron lama
 })();
+/* Data master (js/master-data.js) bila bentuknya dikenali */
+function kinMasterData() { try { const m = typeof MASTER !== 'undefined' ? MASTER.get('kinerja') : null; return m && m.units && m.months ? m : null; } catch (e) { return null; } }
+/* Dipanggil saat master berubah: browser tanpa editan lokal mengikuti master (force = buang editan lokal) */
+function kinApplyMaster(force) {
+  if (!force && KIN.origin === 'local') return false;
+  const m = kinMasterData();
+  const next = m ? kinClone(m) : kinClone(KIN_SNAPSHOT), origin = m ? 'master' : 'snapshot';
+  if (!force && origin === KIN.origin && JSON.stringify(next) === JSON.stringify(KIN.data)) return false;
+  KIN.data = next; KIN.origin = origin; KIN.month = null; kinSaveUi();
+  document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } }));
+  return true;
+}
 function kinSaveData(note) {
   KIN.data.updatedAt = new Date().toISOString();
   if (note) KIN.data.lastNote = note;
@@ -47,7 +59,7 @@ function kinSaveData(note) {
   KIN.origin = 'local';
   document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } }));
 }
-function kinResetData() { localStorage.removeItem(KIN_DATA_KEY); KIN.data = kinClone(KIN_SNAPSHOT); KIN.origin = 'snapshot'; KIN.month = null; kinSaveUi(); document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } })); }
+function kinResetData() { localStorage.removeItem(KIN_DATA_KEY); const m = kinMasterData(); KIN.data = kinClone(m || KIN_SNAPSHOT); KIN.origin = m ? 'master' : 'snapshot'; KIN.month = null; kinSaveUi(); document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } })); }
 
 /* ---------- Pembacaan data ---------- */
 const kinUnits = () => KIN.data.units;
@@ -91,7 +103,7 @@ function kinSummary(u = kinUnit(), m = kinMonthIdx()) {
   return { nko: u.nko[m], prev: m > 0 ? u.nko[m - 1] : null, subs, tercapai, total: subs.length, avg, avgSeries, worst: sorted[0] || null, best: sorted[sorted.length - 1] || null, below: subs.filter(k => k.pencapaian[m] < 100) };
 }
 function kinRanking(m = kinMonthIdx()) { return kinUnits().map(u => ({ key: u.key, label: u.label, isUP3: u.isUP3, nko: u.nko[m] })).filter(u => kinHasVal(u.nko)).sort((a, b) => b.nko - a.nko); }
-const kinSourceLabel = () => KIN.origin === 'local' ? `Data lokal · diperbarui ${fmt.date(KIN.data.updatedAt)}` : `Data awal · ${fmt.date(KIN.data.fetchedAt)}`;
+const kinSourceLabel = () => KIN.origin === 'local' ? `Data lokal · diperbarui ${fmt.date(KIN.data.updatedAt)}` : KIN.origin === 'master' ? `Data master · ${fmt.date(((typeof MASTER !== 'undefined' && MASTER.info.kinerja) || {}).at || KIN.data.updatedAt || Date.now())}` : `Data awal · ${fmt.date(KIN.data.fetchedAt)}`;
 
 /* ---------- Rumus ---------- */
 const kinNumBobot = k => (typeof k.bobot === 'number' ? k.bobot : (kinHasVal(k.bobot) ? Number(k.bobot) : null));

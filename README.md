@@ -274,6 +274,24 @@ PIRU, KOBISONTA, BULA).
 - **Kelola Data**: unggah Excel, tambah/hapus bulan, unduh `kinerja-data.js`, impor berkas, pulihkan data awal.
 - `tools/sync_kinerja.py` masih ada untuk menarik snapshot lama dari situs dashboard sumber bila diperlukan.
 
+## Data Master (superadmin)
+
+Menu **Data Master** (hanya role dengan hak `master.edit`, bawaan: Superadmin) adalah basis data bersama untuk data yang tidak punya sumber live dan untuk pembaruan bulanan modul. Tersimpan di **Netlify Blobs** lewat Netlify Function `netlify/functions/master.mjs` (jalur `/api/master`), dibaca semua perangkat saat halaman dibuka (`js/master-data.js`, cache 1 salinan di `wilayah-master-v1`). Di server pengembangan lokal API ini tidak ada, aplikasi memakai data bawaan.
+
+| Tab | Isi yang diedit | Dipakai di |
+|---|---|---|
+| Organisasi & SDM | Manager, Asman/TL, MULP (nama, jabatan, **foto** diunggah ke master), jumlah pegawai per unit, posisi data SDM | Profil (bab 01), teaser landing |
+| Wilayah kerja | Kabupaten/ULP/KP/desa, desa per kabupaten, desa belum berlistrik | Profil (bab 03), landing |
+| Jaringan & aset | Total jaringan distribusi, aset per ULP (KP, JTM, JTR, gardu, kVA), posisi data dokumen | Profil (bab 02) |
+| Niaga & neraca | Prabayar/pascabayar, BPP, TR/TM/TT (dokumen), neraca pelanggan per ULP & KP beserta ULP induk | Profil (bab 02), peta |
+| Modul bulanan | **Kinerja**: data aktif browser (editor/impor Excel) → master; **Anggaran Investasi**: impor aktif → master. Browser tanpa editan lokal otomatis memakai master | Kinerja, Anggaran, Dashboard, Profil |
+| Riwayat | Versi sebelumnya tiap bagian (maks 24), bisa dipulihkan | — |
+| Status & kunci | Status API, kunci tulis, daftar bagian (unduh/impor JSON, hapus), catatan perubahan | — |
+
+**Kunci tulis.** Penulisan memerlukan header `X-Master-Key` yang cocok dengan variabel lingkungan Netlify **`MASTER_KEY`** (Site configuration → Environment variables, lalu deploy ulang). Superadmin menempel kunci itu sekali di tab *Status & kunci* (disimpan di browser, `wilayah-master-key-v1`); kunci tidak pernah ditulis ke kode. Mengganti nilai `MASTER_KEY` mencabut semua kunci lama. Pembacaan (`GET`) terbuka seperti berkas data lainnya.
+
+API: `GET /api/master` (semua bagian), `GET /api/master/status`, `GET|PUT|DELETE /api/master/:bagian`, `GET /api/master/:bagian/riwayat[/:ts]`, `POST /api/master/:bagian/pulihkan {ts}`, `POST /api/master/foto {name,type,data}` → `GET /api/master/foto/:id`. Bagian yang dikenal aplikasi: `profil` (menimpa kunci tingkat atas `PROFIL` di `js/profil-data.js`), `kinerja` (bentuk `KIN_SNAPSHOT`), `anggaranAi` (bentuk impor Anggaran Investasi). Dependensi fungsi: `@netlify/blobs` (`package.json`).
+
 ## REST API Kinerja (hanya-baca)
 
 Data modul Kinerja dapat dibaca aplikasi lain lewat REST API publik (JSON, CORS terbuka, GET saja), dilayani Netlify Function `netlify/functions/kinerja.js` dan dipetakan ke `/api/kinerja` di `netlify.toml`. Sumber datanya `js/kinerja-data.js` (snapshot yang sama dengan aplikasi), sehingga API ikut berubah setiap snapshot diganti dan di-deploy; suntingan lokal di browser (localStorage) tidak ikut terbaca API. Basis: `https://mata-up3masohi.netlify.app/api/kinerja`.

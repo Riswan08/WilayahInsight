@@ -107,7 +107,8 @@ const AI_IMPORT_KEY = 'wilayah-ai-import-v1';
 let AI_IMPORT = (() => { try { const x = JSON.parse(localStorage.getItem(AI_IMPORT_KEY)); return x && Array.isArray(x.kontrak) && Array.isArray(x.prk) ? x : null; } catch (e) { return null; } })();
 function aiImportSave() { try { if (AI_IMPORT) localStorage.setItem(AI_IMPORT_KEY, JSON.stringify(AI_IMPORT)); else localStorage.removeItem(AI_IMPORT_KEY); } catch (e) { toast('Data impor terlalu besar untuk disimpan di browser ini.', true); } }
 /* Data dasar aktif: hasil impor (bila ada) atau LKAI bawaan */
-const aiBase = () => AI_IMPORT || AI_LKAI;
+const aiMasterData = () => { try { const m = typeof MASTER !== 'undefined' ? MASTER.get('anggaranAi') : null; return m && Array.isArray(m.prk) && Array.isArray(m.kontrak) ? m : null; } catch (e) { return null; } };
+const aiBase = () => AI_IMPORT || aiMasterData() || AI_LKAI;
 
 const AI_COLS = ['Status', 'No PRK', 'Fungsi', 'Uraian Pekerjaan', 'Nomor Kontrak', 'Nilai Kontrak', 'Tgl Kontrak', 'Tgl Selesai Kontrak', 'Pelaksana Pekerjaan', 'Terbayar', 'Sisa AI/Lanjutan', 'Progres Fisik', 'Rencana Selesai', 'Rencana Bayar', 'Luncuran/Murni'];
 const AI_COLW = [10, 17, 24, 52, 36, 16, 16, 18, 38, 16, 16, 22, 16, 18, 14];

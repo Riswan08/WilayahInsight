@@ -121,15 +121,15 @@
       </div>
       <div class="profil-teaser reveal">
         <a class="pf-person manager" href="profil.html#organisasi" aria-label="Struktur organisasi UP3 Masohi">
-          <img class="ava" src="img/profil/manager-indra-wijaya.jpg?v=2" alt="Foto I Made Indra Wijaya" loading="lazy" width="96" height="96">
-          <div class="role">Manager UP3 Masohi</div>
-          <div class="nm">I Made Indra Wijaya</div>
-          <div class="ket">5 Asman · 2 TL · 5 MULP · 102 pegawai</div>
+          <img class="ava" id="teaserFoto" src="img/profil/manager-indra-wijaya.jpg?v=2" alt="Foto I Made Indra Wijaya" loading="lazy" width="96" height="96">
+          <div class="role" id="teaserRole">Manager UP3 Masohi</div>
+          <div class="nm" id="teaserNama">I Made Indra Wijaya</div>
+          <div class="ket" id="teaserKet">5 Asman · 2 TL · 5 MULP · 102 pegawai</div>
         </a>
         <div class="profil-facts">
           <a class="pf-stat blue" href="profil.html#pengusahaan"><div class="lbl">Pelanggan</div><div class="val"><span data-count="137346" id="niagaFactVal">0</span></div><div class="sub" id="niagaFactSub">163,94 MVA tersambung · posisi November 2026</div></a>
           <a class="pf-stat amber" href="profil.html#pengusahaan"><div class="lbl">Sistem kelistrikan</div><div class="val"><span data-count="26">0</span><small>sistem</small></div><div class="sub">neraca daya langsung dari Google Sheets</div></a>
-          <a class="pf-stat green" href="profil.html#wilayah"><div class="lbl">Wilayah kerja</div><div class="val"><span data-count="5">0</span><small>ULP · 26 KP</small></div><div class="sub">3 kabupaten · 475 dari 482 desa berlistrik PLN</div></a>
+          <a class="pf-stat green" href="profil.html#wilayah"><div class="lbl">Wilayah kerja</div><div class="val"><span data-count="5" id="wilUlp">0</span><small id="wilKp">ULP · 26 KP</small></div><div class="sub" id="wilDesa">3 kabupaten · 475 dari 482 desa berlistrik PLN</div></a>
           <a class="pf-stat purple" href="profil.html#kinerja"><div class="lbl">NKO UP3 · November 2026</div><div class="val"><span data-count="108.96" data-dec="2">0</span><small>/ 110</small></div><div class="sub">anggaran &amp; kinerja dari modul MATA</div></a>
           <div class="profil-cta"><p>Satu halaman lengkap: struktur organisasi, neraca pelanggan per unit, aset jaringan, peta Pulau Seram, anggaran investasi, dan kinerja.</p><a class="btn btn-primary" href="profil.html">Buka profil lengkap <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
         </div>
@@ -211,6 +211,8 @@
   </div>
 
   <script src="js/niaga-data.js?v=3"></script>
+  <script src="js/profil-data.js?v=2"></script>
+  <script src="js/master-data.js?v=1"></script>
   <script src="js/site.js?v=6"></script>
   <script src="js/landing-niaga.js?v=2"></script>
 </body>

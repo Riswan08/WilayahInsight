@@ -254,7 +254,7 @@ function aiConfirmDelete(k) {
 function aiRestoreAll() {
   openModal(`
     <div class="modal-head"><h3>Pulihkan Data Asli?</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
-    <p class="small muted" style="margin:0">${AI_IMPORT ? `Data impor <b>${esc(AI_IMPORT.file)}</b>, ` : ''}${aiSkkiCount() ? `${aiSkkiCount()} unggahan SKKI (PDF), ` : ''}${aiEditCount()} perubahan (edit/hapus) di browser ini akan dibuang dan daftar kembali ke isi LKAI asli.</p>
+    <p class="small muted" style="margin:0">${AI_IMPORT ? `Data impor <b>${esc(AI_IMPORT.file)}</b>, ` : aiMasterData() ? `Data master <b>${esc(aiMasterData().file || aiMasterData().sumber || '')}</b>, ` : ''}${aiSkkiCount() ? `${aiSkkiCount()} unggahan SKKI (PDF), ` : ''}${aiEditCount()} perubahan (edit/hapus) di browser ini akan dibuang dan daftar kembali ke isi LKAI asli.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" id="aiRestoreYes">${icon('undo')} Pulihkan</button></div>`, root => {
     root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); aiClearImport(); aiSkkiClear(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
   });
@@ -329,7 +329,7 @@ function pageAnggaranAI(root) {
         <tfoot><tr><td></td><td><b>TOTAL</b></td><td class="num"><b>${rpFull(T.nilaiAI)}</b></td><td class="num"><b>${rpFull(T.terkontrak)}</b><div class="small muted">${fmt.pct(aiPct(T.terkontrak, T.nilaiAI), 2)}</div></td><td class="num"><b>${T.proyeksi ? fmt.num(T.proyeksi) : '–'}</b></td><td class="num"><b>${T.sisaAI ? fmt.num(T.sisaAI) : '–'}</b></td><td class="num"><b>${T.sisaProyeksi ? fmt.num(T.sisaProyeksi) : '–'}</b></td><td class="num"><b>${rpFull(T.nilaiAKI)}</b></td><td class="num"><b>${rpFull(T.terbayar)}</b></td><td class="num"><b>${rpFull(T.sisaAKI)}</b></td><td class="num"><b>${rpFull(T.lanjutan2027)}</b></td><td>${progressRow(aiPct(T.terbayar, T.nilaiAKI), C.green)}</td><td class="small muted">${P.filter(p => p.skki).length} dari ${P.length} PRK ber-SKKI</td></tr></tfoot></table></div>
     </section>
     <section class="card">
-      ${cardHead('Rincian Pekerjaan (Kontrak)', `<span id="aiCount">${kerja.length}</span> pekerjaan${AI_IMPORT ? ` · <span class="c-amber">data impor ${esc(AI_IMPORT.file)}</span>` : ''}${aiEditCount() ? ` · <span class="c-amber">${aiEditCount()} perubahan tersimpan di browser</span>` : ''}`, `<div class="table-tools">${aiLocalCount() ? `<button class="btn btn-ghost btn-xs" type="button" id="aiRestore">${icon('undo')} Pulihkan data asli</button>` : ''}<input class="input" data-table-search placeholder="Cari pekerjaan / kontrak / pelaksana…" aria-label="Cari pekerjaan" value="${esc(aiQ)}">${selectHtml('aiFungsi', fungsiOpts, aiFungsi)}${selectHtml('aiProg', progOpts, aiProg)}</div>`)}
+      ${cardHead('Rincian Pekerjaan (Kontrak)', `<span id="aiCount">${kerja.length}</span> pekerjaan${AI_IMPORT ? ` · <span class="c-amber">data impor ${esc(AI_IMPORT.file)}</span>` : aiMasterData() ? ` · <span class="c-green">data master</span>` : ''}${aiEditCount() ? ` · <span class="c-amber">${aiEditCount()} perubahan tersimpan di browser</span>` : ''}`, `<div class="table-tools">${aiLocalCount() ? `<button class="btn btn-ghost btn-xs" type="button" id="aiRestore">${icon('undo')} Pulihkan data asli</button>` : ''}<input class="input" data-table-search placeholder="Cari pekerjaan / kontrak / pelaksana…" aria-label="Cari pekerjaan" value="${esc(aiQ)}">${selectHtml('aiFungsi', fungsiOpts, aiFungsi)}${selectHtml('aiProg', progOpts, aiProg)}</div>`)}
       <div class="table-wrap"><table><thead><tr><th>Uraian Pekerjaan</th><th>PRK</th><th>Pelaksana</th><th class="num">Nilai Kontrak</th><th class="num">AKI</th><th>Kontrak</th><th style="min-width:140px">Progres</th><th>Rencana Bayar</th><th>Aksi</th></tr></thead><tbody id="aiKontrakBody"></tbody></table></div>
     </section>`;
 
@@ -1783,6 +1783,7 @@ const ROUTES = {
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
   kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },
   material: { title: 'Material MDU', icon: 'package', render: pageMaterial },
+  master: { title: 'Data Master', icon: 'layers', render: pageMaster, hidden: () => !AUTH.can('master.edit'), group: true },
   pengguna: { title: 'Pengguna & Role', icon: 'users', render: pageUsers, hidden: () => !AUTH.can('users.manage'), group: true },
 };
 renderNav();
