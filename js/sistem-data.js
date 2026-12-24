@@ -288,8 +288,8 @@ function gsParseNdTable(rows, y, m, rek) {
 /* Tab bulanan BBM → per tanggal per pembangkit */
 function gsParseHopTab(rows, y) {
   const h = gsHeader(rows, ['TANGGAL', 'NAMA PEMBANGKIT', 'STOCK']); if (!h) throw new Error('kolom tab BBM tidak dikenali');
-  const c = { tgl: gsCol(h.up, /^TANGGAL/), nama: gsCol(h.up, /^NAMA PEMBANGKIT/), unit: gsCol(h.up, /^UNIT PELAKSANA/), kap: gsCol(h.up, /^KAPASITAS PENYIMPANAN/), death: gsCol(h.up, /^DEATH STOCK/), avg: gsCol(h.up, /^RATA-?RATA PEMAKAIAN/), stock: gsCol(h.up, /STOCK \(KILO LITER\)$/), hop: gsCol(h.up, /^SHO \(HARI\)/), hopB: gsCol(h.up, /^SHO BRUTO/), maxHop: gsCol(h.up, /^MAX HOP/), kirim: gsCol(h.up, /^DURASI PENGIRIMAN/), ket: gsCol(h.up, /^KETERANGAN/), st: gsCol(h.up, /^STATUS/), terima: gsCol(h.up, /TERIMA HARIAN/) };
-  if (c.stock < 0) c.stock = h.up.findIndex(x => /STOCK/.test(x) && !/DEATH/.test(x));
+  const c = { tgl: gsCol(h.up, /^TANGGAL/), nama: gsCol(h.up, /^NAMA PEMBANGKIT/), unit: gsCol(h.up, /^UNIT PELAKSANA/), kap: gsCol(h.up, /^KAPASITAS PENYIMPANAN/), death: gsCol(h.up, /^DEATH STOCK/), avg: gsCol(h.up, /^RATA-?RATA PEMAKAIAN/), stock: gsCol(h.up, /^STOCK \(KILO LITER\)/), hop: gsCol(h.up, /^SHO \(HARI\)/), hopB: gsCol(h.up, /^SHO BRUTO/), maxHop: gsCol(h.up, /^MAX HOP/), kirim: gsCol(h.up, /^DURASI PENGIRIMAN/), ket: gsCol(h.up, /^KETERANGAN/), st: gsCol(h.up, /^STATUS/), terima: gsCol(h.up, /TERIMA HARIAN/) };
+  if (c.stock < 0) c.stock = h.up.findIndex(x => /STOCK/.test(x) && !/DEATH/.test(x)); // jangan tertukar dengan kolom Death Stock
   const byTgl = new Map();
   rows.slice(h.i + 1).forEach(r => { const nama = (r[c.nama] || '').trim(); if (!nama) return; const tgl = gsDate(r[c.tgl], y); if (!tgl || tgl > sisToday()) return; // baris hari mendatang = proyeksi, bukan realisasi
     const stock = gsNum(r[c.stock]); const hop = gsNum(r[c.hop]); if (stock == null && hop == null) return; // hari belum diisi
