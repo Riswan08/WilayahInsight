@@ -47,10 +47,28 @@ function risApplyMaster(force) {
   const m = risMasterData(); if (!m) return false;
   RIS.data = risNormalize(risClone(m)); RIS.origin = 'master'; risEmit(true); return true;
 }
+/* Superadmin: setiap simpan langsung ditulis ke Data Master (basis data bersama), bukan hanya ke browser ini */
+const risIsSuper = () => { try { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; return !!(s && s.role === 'superadmin'); } catch (e) { return false; } };
+const risAutoMaster = () => risIsSuper() && typeof MASTER !== 'undefined' && typeof masterSave === 'function' && MASTER.available !== false && !!MASTER.writeKey();
+let risMasterBusy = false;
 function risSave(note) {
   RIS.data.updatedAt = Date.now(); RIS.data.lastNote = note || ''; RIS.origin = 'local';
   try { localStorage.setItem(RIS_KEY, JSON.stringify(RIS.data)); } catch (e) { if (typeof toast === 'function') toast('Penyimpanan lokal penuh; data tidak tersimpan.', true); }
   risEmit(true);
+  if (risAutoMaster()) return risPushMaster(note);
+  if (risIsSuper() && typeof MASTER !== 'undefined' && MASTER.available !== false && !MASTER.writeKey() && typeof toast === 'function') toast('Tersimpan di browser ini saja: kunci master belum diisi (menu Data Master → Kunci tulis).', true);
+  return Promise.resolve(false);
+}
+function risPushMaster(note) {
+  if (risMasterBusy) return Promise.resolve(false);
+  risMasterBusy = true; const snap = risClone(RIS.data);
+  return masterSave('risiko', snap, note || `Risiko ${snap.year}`).then(() => {
+    risMasterBusy = false;
+    if ((RIS.data.updatedAt || 0) > (snap.updatedAt || 0)) return risPushMaster(RIS.data.lastNote); // ada simpanan baru selama menunggu
+    localStorage.removeItem(RIS_KEY); RIS.origin = 'master'; risEmit(false);
+    if (typeof toast === 'function') toast('Tersimpan ke Data Master · semua perangkat memakai data ini.');
+    return true;
+  }).catch(e => { risMasterBusy = false; if (typeof toast === 'function') toast(`Tersimpan lokal; gagal menulis ke Data Master: ${e.message}`, true); return false; });
 }
 function risResetData() { localStorage.removeItem(RIS_KEY); const m = risMasterData(); RIS.data = risNormalize(risClone(m || RISIKO_SNAPSHOT)); RIS.origin = m ? 'master' : 'snapshot'; risEmit(true); }
 const risSourceLabel = () => RIS.origin === 'local' ? `Data lokal · diperbarui ${new Date(RIS.data.updatedAt || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}` : RIS.origin === 'master' ? `Data master · ${new Date(((typeof MASTER !== 'undefined' && MASTER.info && MASTER.info.risiko) || {}).at || RIS.data.updatedAt || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}` : `Data awal · Profil Risiko ${RIS.data.year} (${risTglLong(RIS.data.tanggal)})`;
@@ -444,7 +462,7 @@ function risOpenForm(id) {
       if (orig) { if (orig.id !== o.id) Object.values(D.bulanan).forEach(bm => { ['kri', 'perlakuan'].forEach(s => { if (bm[s] && bm[s][orig.id]) { bm[s][o.id] = bm[s][orig.id]; delete bm[s][orig.id]; } }); }); Object.assign(orig, o); }
       else D.risks.push(o);
       D.risks.sort((a, b) => (parseInt(a.kode, 10) || 999) - (parseInt(b.kode, 10) || 999));
-      risSave(`${orig ? 'Edit' : 'Tambah'} ${o.id}`); closeModal(); toast(orig ? 'Risiko diperbarui.' : 'Risiko ditambahkan.');
+      risSave(`${orig ? 'Edit' : 'Tambah'} ${o.id}`); closeModal(); if (!risAutoMaster()) toast(orig ? 'Risiko diperbarui.' : 'Risiko ditambahkan.');
     });
   });
 }
@@ -478,7 +496,7 @@ function risPageKri(root) {
     if (!edit) { RIS.edit = true; navigate({ soft: true }); return; }
     const B = risMonthEnsure(m.key);
     root.querySelectorAll('tbody tr[data-id]').forEach(tr => { const id = tr.dataset.id, o = B.kri[id] || {}; const g = f => tr.querySelector(`[data-f="${f}"]`); const cap = g('capai').value.trim(); o.capai = cap === '' ? null : Number(cap); o.perluTL = g('perluTL').value; o.jenis = g('jenis').value; o.uraian = g('uraian').value.trim(); B.kri[id] = o; });
-    RIS.edit = false; risSave(`Pemantauan KRI ${m.label}`); toast(`Pemantauan KRI ${m.label} disimpan.`);
+    RIS.edit = false; risSave(`Pemantauan KRI ${m.label}`); if (!risAutoMaster()) toast(`Pemantauan KRI ${m.label} disimpan.`);
   });
   return { export: () => ({ name: `Pemantauan-KRI-${m.key}`, headers: ['No/ID Risk', 'Deskripsi Risiko', 'KRI', 'Target', 'Batas Bawah', 'Batas Atas', 'Parameter', 'Batas yang Dicapai', 'Pencapaian Kinerja %', 'Perlu TL', 'Preventif/Responsif', 'Uraian'], rows: D.risks.map(k => { const e = risKriEval(k, m); return [k.id, k.deskripsi, k.kri.nama, k.kri.target, k.kri.bawah, k.kri.atas, k.kri.parameter, e.capai == null ? '' : e.capai, e.pen == null ? '' : e.pen, e.perluTL, e.jenis, e.uraian]; }) }) };
 }
@@ -513,7 +531,7 @@ function risPagePerlakuan(root) {
     if (b.dataset.ris === 'toggle') {
       if (!edit) { RIS.edit = true; navigate({ soft: true }); return; }
       const B = risMonthEnsure(m.key), cur = collect(); D.risks.forEach(k => { B.perlakuan[k.id] = (cur[k.id] || []).filter(r => r.uraian); });
-      RIS.edit = false; risSave(`Pemantauan perlakuan ${m.label}`); toast(`Pemantauan perlakuan ${m.label} disimpan.`);
+      RIS.edit = false; risSave(`Pemantauan perlakuan ${m.label}`); if (!risAutoMaster()) toast(`Pemantauan perlakuan ${m.label} disimpan.`);
     }
     if (b.dataset.ris === 'add-item' || b.dataset.ris === 'del-item') {
       const B = risMonthEnsure(m.key), cur = collect(); D.risks.forEach(k => { B.perlakuan[k.id] = cur[k.id] || []; });
@@ -536,7 +554,7 @@ const RIS_KONTEKS_FIELDS = [
 const risLinesOut = (f, v) => (v || []).map(x => f.cols ? f.cols.map(c => String(x[c] || '').replace(/\n/g, '; ')).join(' | ') : x).join('\n');
 const risLinesIn = (f, txt) => txt.split('\n').map(s => s.trim()).filter(Boolean).map(s => { if (!f.cols) return s; const parts = s.split('|').map(x => x.trim()); const o = {}; f.cols.forEach((c, i) => { o[c] = (parts[i] || '').replace(/;\s*/g, '\n'); }); return o; });
 function risPageDokumen(root) {
-  const D = RIS.data, m = risMonth(), edit = risCan('data.edit'), t = D.ttd, master = typeof MASTER !== 'undefined';
+  const D = RIS.data, m = risMonth(), sup = risIsSuper(), edit = sup && risCan('data.edit'), t = D.ttd, master = typeof MASTER !== 'undefined', auto = risAutoMaster();
   const ta = (id, label, val, rows, hint) => `<div class="field full"><label for="${id}">${label}</label><textarea id="${id}" rows="${rows}"${edit ? '' : ' readonly'}>${esc(val)}</textarea>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
   const inp = (id, label, val, type = 'text') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val == null ? '' : val)}"${edit ? '' : ' readonly'}></div>`;
   root.innerHTML = `
@@ -552,8 +570,8 @@ function risPageDokumen(root) {
             <a class="ris-doc" href="${risCetakUrl('perlakuan', m.key)}" target="_blank" rel="noopener"><span class="kpi-icon bg-orange">${icon('check')}</span><div><b>Pemantauan Perlakuan Risiko · ${esc(m.label)}</b><span>Catatan perkembangan tiap butir perlakuan, status BP/BS/PS, tindak lanjut</span></div>${icon('arrowRight')}</a>
           </div>
         </section>
-        <section class="card">
-          ${cardHead('Konteks profil risiko', edit ? 'Satu baris = satu butir · tersimpan di browser ini (lokal) sampai disimpan ke Data Master' : 'Hanya dapat disunting oleh role dengan hak edit data')}
+        ${sup ? `        <section class="card">
+          ${cardHead('Konteks profil risiko', `Hanya superadmin · satu baris = satu butir · ${auto ? 'simpan langsung masuk ke Data Master (semua perangkat)' : 'tersimpan di browser ini sampai kunci master diisi'}`)}
           <form id="risKonForm" class="ris-form one"><div class="form-row"><div class="field"><label for="risTgl">Tanggal penyampaian</label><input id="risTgl" type="date" value="${esc(D.tanggal || '')}"${edit ? '' : ' readonly'}></div>${inp('risOleh', 'Disampaikan oleh', D.disampaikanOleh)}</div>
             ${RIS_KONTEKS_FIELDS.map(f => ta('risK_' + f.k, f.label, risLinesOut(f, D.konteks[f.k]), f.rows)).join('')}
             <div class="ris-form-sec"><h4>Tanda tangan dokumen</h4></div>
@@ -562,7 +580,7 @@ function risPageDokumen(root) {
             <div class="form-row">${inp('risTtdSJabP', 'Jabatan (profil risiko)', t.setuju.jabatanProfil)}${inp('risTtdUJabP', 'Jabatan (profil risiko)', t.susun.jabatanProfil)}</div>
             ${edit ? `<div class="modal-foot full" style="justify-content:space-between"><button class="btn btn-ghost" type="button" data-ris="ttd-profil" title="Isi nama Manager & Asman Perencanaan dari data Profil Pengusahaan">${icon('users')} Ambil nama dari Profil</button><button class="btn btn-primary" type="submit">${icon('check')} Simpan konteks & tanda tangan</button></div>` : ''}
           </form>
-        </section>
+        </section>` : ''}
       </div>
       <div>
         <section class="card">
@@ -575,7 +593,7 @@ function risPageDokumen(root) {
               <button class="btn btn-outline btn-sm" type="button" data-ris="json-dl">${icon('download')} Unduh cadangan (JSON)</button>
               ${edit ? `<label class="btn btn-outline btn-sm" style="cursor:pointer">${icon('arrowUp')} Impor cadangan<input type="file" accept="application/json,.json" id="risJsonUp" hidden></label><button class="btn btn-ghost btn-sm" type="button" data-ris="reset">${icon('undo')} Reset ke data awal</button>` : ''}
             </div>
-            <p class="small muted mt-2">Perubahan di modul ini tersimpan di browser (lokal). Superadmin dapat menyimpannya ke Data Master supaya perangkat lain memakai profil risiko yang sama; riwayat versi ada di menu Data Master.</p>
+            <p class="small muted mt-2">${auto ? 'Setiap simpan oleh superadmin langsung ditulis ke Data Master, sehingga semua perangkat dan pengguna memakai profil risiko yang sama; riwayat versi ada di menu Data Master.' : sup ? 'Kunci master belum diisi di browser ini: simpanan hanya tersimpan lokal. Isi kunci di menu Data Master → Kunci tulis agar simpanan langsung ke basis data bersama.' : 'Perubahan di modul ini tersimpan di browser (lokal). Superadmin yang menyimpannya ke Data Master supaya perangkat lain memakai profil risiko yang sama.'}</p>
           </div>
         </section>
         <section class="card">
@@ -589,13 +607,13 @@ function risPageDokumen(root) {
       <iframe class="ris-preview" id="risPreview" src="${risCetakUrl('profil')}&embed=1" title="Pratinjau dokumen Profil Risiko" loading="lazy"></iframe>
     </section>`;
   const form = root.querySelector('#risKonForm');
-  form.addEventListener('submit', e => {
+  if (form) form.addEventListener('submit', e => {
     e.preventDefault(); if (!edit) return;
     D.tanggal = root.querySelector('#risTgl').value || D.tanggal; D.disampaikanOleh = root.querySelector('#risOleh').value.trim();
     RIS_KONTEKS_FIELDS.forEach(f => { D.konteks[f.k] = risLinesIn(f, root.querySelector('#risK_' + f.k).value); });
     const g = id => root.querySelector('#' + id).value.trim();
     D.ttd = { setuju: { nama: g('risTtdSNama'), jabatan: g('risTtdSJab'), jabatanProfil: g('risTtdSJabP') }, susun: { nama: g('risTtdUNama'), jabatan: g('risTtdUJab'), jabatanProfil: g('risTtdUJabP') } };
-    risSave('Konteks & tanda tangan'); toast('Konteks dan tanda tangan disimpan.');
+    risSave('Konteks & tanda tangan'); if (!risAutoMaster()) toast('Konteks dan tanda tangan disimpan.');
   });
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-ris]'); if (!b) return; const a = b.dataset.ris;
