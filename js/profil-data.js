@@ -11,7 +11,7 @@ const PROFIL = {
   posisiData: 'Mei 2026',
   sdmPosisi: 'Juni 2026',
   org: {
-    manager: { nama: 'I Made Indra Wijaya', jabatan: 'Manager UP3 Masohi', foto: 'img/profil/manager-indra-wijaya.jpg' },
+    manager: { nama: 'I Made Indra Wijaya', jabatan: 'Manager UP3 Masohi', foto: 'img/profil/manager-indra-wijaya.jpg?v=2' },
     induk: [
       { nama: 'Fuad Ardiansyah', jabatan: 'Asman REN', ket: 'Perencanaan', foto: 'img/profil/asman-ren-fuad-ardiansyah.png' },
       { nama: 'Niarritssa Latupeirissa', jabatan: 'Asman TEL', ket: 'Transaksi Energi Listrik', foto: 'img/profil/asman-tel-niarritssa-latupeirissa.png' },
