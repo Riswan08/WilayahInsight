@@ -144,8 +144,12 @@ Sumber: laporan Looker Studio [Monitoring Beban Puncak Sistem UP3 Masohi](https:
 (halaman *Dashboard UP3 Masohi* dan *Laporan Monitoring BBM UP3 Masohi*). Looker Studio tidak menyediakan API data, maka MATA
 membaca langsung **Google Sheets sumber laporan** (`js/sistem-data.js`, `SIS_GS`), yang dibagikan "siapa pun dengan tautan":
 
-- **Tarik langsung (LIVE)**: endpoint gviz CSV `docs.google.com/spreadsheets/d/<id>/gviz/tq?tqx=out:csv&sheet=<tab>` (CORS diizinkan,
-  tanpa kunci API). Neraca daya dari sheet *NeracaDaya 2026 MASOHI*: tab `Table<bulan>` (per mesin per hari; DM & BP malam dijumlahkan
+- **Tarik langsung (LIVE)**: ekspor CSV per gid `docs.google.com/spreadsheets/d/<id>/export?format=csv&gid=<gid>` (CORS diizinkan,
+  tanpa kunci API; gid tiap tab tercatat di `SIS_GS.*.gid`). Endpoint gviz per nama tab hanya cadangan bila gid tidak dikenal/gagal,
+  karena gviz ikut menyembunyikan baris yang sedang difilter operator di sheet (dulu Desember hanya tampil 1 tanggal / 1 sistem).
+  Baris tabel mesin bertanggal mendatang diabaikan; `DB Rekapan UP3` dibaca sekali (seluruh tahun) sehingga semua tanggal rekap muncul
+  di filter, nilai & status per sistem pada tiap tanggal memakai rekap resmi tanggal itu, dan sistem yang hanya ada di rekap dibawa
+  dari rekap terakhir saja. Neraca daya dari sheet *NeracaDaya 2026 MASOHI*: tab `Table<bulan>` (per mesin per hari; DM & BP malam dijumlahkan
   per SISTEM, kW → MW) + tab `DB Rekapan UP3` (rekap resmi hari terakhir: nama sistem, ULP, DP, status). PLTMG Masohi–Tehoru dan Kairatu
   tidak ada di tabel mesin, sehingga pada tanggal lain memakai rekap resmi terakhir (ditandai "rekap", tidak ikut peringkat puncak).
   HOP BBM dari sheet *Masohi BBM*: tab `<MM>. Masohi <YYYY>` (HOP = kolom *SHO (Hari)*); baris hari mendatang dan hari yang belum diisi

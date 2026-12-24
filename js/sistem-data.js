@@ -195,8 +195,11 @@ function sisOpenImport(kind) {
    HOP BBM     : "Masohi BBM" → tab "<MM>. Masohi <YYYY>" (harian; HOP = kolom "SHO (Hari)").
    ============================================================ */
 const SIS_GS = {
-  neraca: { id: '1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI', rekap: 'DB Rekapan UP3', table: m => `Table${m}`, url: 'https://docs.google.com/spreadsheets/d/1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI/edit' },
-  hop: { id: '1LrUqBeOMbQQvljKnm57MwU-RNsOizWddhKUBrxODIb0', tabs: (y, m) => { const mm = String(m).padStart(2, '0'); return [`${mm}. Masohi ${y}`, ` ${mm}. Masohi ${y}`, `${mm}. Masohi BBM ${y}`, `${m}. Masohi ${y}`]; }, url: 'https://docs.google.com/spreadsheets/d/1LrUqBeOMbQQvljKnm57MwU-RNsOizWddhKUBrxODIb0/edit' },
+  neraca: { id: '1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI', rekap: 'DB Rekapan UP3', table: m => `Table${m}`,
+    // gid tab (dibaca lewat ekspor CSV = seluruh baris; gviz per nama tab ikut menyembunyikan baris yang sedang difilter operator di sheet)
+    gid: { rekap: 263032217, table: { 1: 56683427, 2: 470137540, 3: 1671301393, 4: 505471510, 5: 1222812757, 6: 1811415997, 7: 66437305, 8: 319788910, 9: 1717831835, 10: 579876560, 11: 459745265, 12: 1416507284 } }, url: 'https://docs.google.com/spreadsheets/d/1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI/edit' },
+  hop: { id: '1LrUqBeOMbQQvljKnm57MwU-RNsOizWddhKUBrxODIb0', tabs: (y, m) => { const mm = String(m).padStart(2, '0'); return [`${mm}. Masohi ${y}`, ` ${mm}. Masohi ${y}`, `${mm}. Masohi BBM ${y}`, `${m}. Masohi ${y}`]; },
+    gid: { 2026: { 1: 838015972, 2: 1690632573, 3: 389620381, 4: 532634008, 5: 2036569707, 6: 1002893308, 7: 1223476616, 8: 1774407269, 9: 524783983, 10: 1730886564, 11: 444656457, 12: 1949652872 } }, url: 'https://docs.google.com/spreadsheets/d/1LrUqBeOMbQQvljKnm57MwU-RNsOizWddhKUBrxODIb0/edit' },
 };
 const SIS_LIVE_KEY = 'wilayah-sistem-live-v1', SIS_LIVE_TTL = 10 * 60 * 1000;
 const gsUrl = (id, sheet) => `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
@@ -212,11 +215,26 @@ function sisCsv(text) { // CSV RFC4180 (kutip, koma, baris baru di dalam kutip)
   if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim() !== ''));
 }
-async function gsFetch(id, sheet) {
-  const r = await fetch(gsUrl(id, sheet), { cache: 'no-store' });
-  if (!r.ok) throw new Error(`HTTP ${r.status} (${sheet.trim()})`);
-  const t = await r.text(); if (/^\s*<(!DOCTYPE|html)/i.test(t.slice(0, 300))) throw new Error(`Sheet tidak dapat diakses publik (${sheet.trim()})`);
+const gsExportUrl = (id, gid) => `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
+async function gsRead(url, label) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`HTTP ${r.status} (${label})`);
+  const t = await r.text(); if (/^\s*<(!DOCTYPE|html)/i.test(t.slice(0, 300))) throw new Error(`Sheet tidak dapat diakses publik (${label})`);
   return sisCsv(t);
+}
+/* Ekspor per gid = seluruh baris tab. gviz per nama tab hanya cadangan: ia ikut menyembunyikan baris yang sedang
+   difilter di sheet (mis. operator memfilter satu sistem → aplikasi dulu hanya melihat 1 tanggal / 1 sistem). */
+const gsFetchGid = (id, gid, label) => gsRead(gsExportUrl(id, gid), label || `gid ${gid}`);
+async function gsFetch(id, sheet, gid) {
+  if (gid != null) { try { return await gsFetchGid(id, gid, sheet.trim()); } catch (e) { /* lanjut ke gviz per nama tab */ } }
+  return gsRead(gsUrl(id, sheet), sheet.trim());
+}
+/* Rekap resmi (seluruh tahun) dibaca sekali per TTL, dipakai bersama semua bulan */
+let sisRekapMemo = { at: 0, p: null };
+function sisRekapRows() {
+  if (sisRekapMemo.p && Date.now() - sisRekapMemo.at < SIS_LIVE_TTL) return sisRekapMemo.p;
+  const p = gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.rekap, SIS_GS.neraca.gid.rekap); sisRekapMemo = { at: Date.now(), p };
+  p.catch(() => { if (sisRekapMemo.p === p) sisRekapMemo.p = null; }); return p;
 }
 const gsNum = v => { if (v == null) return null; let t = String(v).replace(/\s+/g, '').replace(/^-$/, ''); if (!t || /^#/.test(t)) return null; if (/^\(.*\)$/.test(t)) t = '-' + t.slice(1, -1); t = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''); const n = Number(t); return isFinite(n) ? n : null; };
 const gsHeader = (rows, must) => { for (let i = 0; i < Math.min(rows.length, 8); i++) { const up = rows[i].map(c => String(c).replace(/\s+/g, ' ').trim().toUpperCase()); if (must.every(k => up.some(h => h.includes(k)))) return { i, up }; } return null; };
@@ -238,15 +256,16 @@ function gsParseRekap(rows) {
   const map = {}, byTgl = new Map();
   rows.slice(h.i + 1).forEach(r => { const name = (r[c.sistem] || '').trim(); if (!name) return; const key = sisKey(c.key >= 0 ? r[c.key] : name.replace(/^PLT\w+\s+/i, '')); const tgl = gsDate(r[c.tgl]); if (!tgl) return;
     const row = { ulp: (r[c.ulp] || '').trim().toUpperCase(), sistem: name, status: (r[c.st] || '').trim(), dp: gsNum(r[c.dp]), dm: gsNum(r[c.dm]), bp: gsNum(r[c.bp]), cad: gsNum(r[c.cad]), key, src: 'rekap' };
-    map[key] = { sistem: name, ulp: row.ulp, dp: row.dp, tgl, row }; if (!byTgl.has(tgl)) byTgl.set(tgl, []); byTgl.get(tgl).push(row); });
-  return { map, snaps: [...byTgl.entries()].map(([tgl, rws]) => ({ tgl, rows: rws, live: true, src: 'rekap' })) };
+    if (!map[key] || tgl >= map[key].tgl) map[key] = { sistem: name, ulp: row.ulp, dp: row.dp, tgl, row }; if (!byTgl.has(tgl)) byTgl.set(tgl, []); byTgl.get(tgl).push(row); });
+  const last = [...byTgl.keys()].sort().pop() || ''; // tanggal rekap resmi terakhir
+  return { map, last, snaps: [...byTgl.entries()].map(([tgl, rws]) => ({ tgl, rows: rws, live: true, src: 'rekap' })) };
 }
 /* Tabel mesin bulanan → per tanggal per sistem (kW → MW) */
 function gsParseNdTable(rows, y, m, rek) {
   const h = gsHeader(rows, ['TANGGAL', 'SISTEM', 'DY. MAMPU']); if (!h) throw new Error('kolom tabel mesin tidak dikenali');
   const c = { tgl: gsCol(h.up, /^TANGGAL/), sistem: gsCol(h.up, /^SISTEM/), lokasi: gsCol(h.up, /^LOKASI/), dp: gsCol(h.up, /^DY\.?\s*PASANG/), dm: gsCol(h.up, /^DY\.?\s*MAMPU/), bpm: gsCol(h.up, /^BP\.?\s*MALAM/), bps: gsCol(h.up, /^BP\.?\s*SIANG/), st: gsCol(h.up, /^STATUS/) };
   const pre = `${y}-${String(m).padStart(2, '0')}`; const days = new Map();
-  rows.slice(h.i + 1).forEach(r => { const key = sisKey(r[c.sistem]); if (!key) return; const tgl = gsDate(r[c.tgl], y, m); if (!tgl || !tgl.startsWith(pre)) return;
+  rows.slice(h.i + 1).forEach(r => { const key = sisKey(r[c.sistem]); if (!key) return; const tgl = gsDate(r[c.tgl], y, m); if (!tgl || !tgl.startsWith(pre) || tgl > sisToday()) return; // baris hari mendatang = template, bukan realisasi
     if (!days.has(tgl)) days.set(tgl, new Map()); const d = days.get(tgl); const a = d.get(key) || { key, dp: 0, dm: 0, bpm: 0, bps: 0, n: 0, op: 0, lokasi: (r[c.lokasi] || '').trim() };
     a.dp += gsNum(r[c.dp]) || 0; a.dm += gsNum(r[c.dm]) || 0; a.bpm += gsNum(r[c.bpm]) || 0; a.bps += gsNum(r[c.bps]) || 0; a.n++; if (/operasi/i.test(r[c.st] || '')) a.op++; d.set(key, a); });
   const snaps = [];
@@ -255,8 +274,9 @@ function gsParseNdTable(rows, y, m, rek) {
     if (!d.size) continue; // hari kosong (belum diisi)
     const rowsOut = [];
     for (const a of d.values()) { const mp = rek.map[a.key]; rowsOut.push({ ulp: mp ? mp.ulp : '', sistem: mp ? mp.sistem : (a.lokasi ? a.lokasi.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase()) : a.key), status: '', dp: mp && mp.dp != null ? mp.dp : sisRound(a.dp / 1000), dm: sisRound(a.dm / 1000), bp: sisRound(a.bpm / 1000), bpSiang: sisRound(a.bps / 1000), mesin: a.n, mesinOp: a.op, key: a.key, src: 'mesin' }); }
-    // sistem yang hanya ada di rekap (mis. PLTMG Masohi, Kairatu): bawa dari rekap resmi, ditandai
-    Object.values(rek.map).forEach(mp => { if (!d.has(mp.row.key)) rowsOut.push({ ...mp.row, carry: mp.tgl !== tgl ? mp.tgl : '', status: mp.tgl === tgl ? mp.row.status : '' }); });
+    // sistem yang hanya ada di rekap (mis. PLTMG Masohi, Kairatu): bawa dari rekap resmi terakhir, ditandai;
+    // sistem yang sudah tidak ada di rekap terakhir (mis. ejaan lama "Pashari") tidak dibawa
+    Object.values(rek.map).forEach(mp => { if (!d.has(mp.row.key) && mp.tgl === rek.last) rowsOut.push({ ...mp.row, carry: mp.tgl !== tgl ? mp.tgl : '', status: mp.tgl === tgl ? mp.row.status : '' }); });
     // pada tanggal rekap resmi: nilai & status resmi menang
     const rs = rek.snaps.find(s => s.tgl === tgl); if (rs) rs.rows.forEach(rr => { const i = rowsOut.findIndex(x => x.key === rr.key); if (i >= 0) rowsOut[i] = { ...rowsOut[i], ...rr, src: rowsOut[i].src, carry: '' }; });
     const ulpOrder = ['MASOHI', 'KOBISONTA', 'BULA', 'PIRU', 'KAIRATU']; rowsOut.sort((p, q) => (ulpOrder.indexOf(p.ulp) - ulpOrder.indexOf(q.ulp)) || ((q.dm || 0) - (p.dm || 0)));
@@ -294,10 +314,11 @@ function sisLiveFetch(ym, force) {
   let done; SIS.live.inflight = new Promise(r => { done = r; }); // dipasang SEBELUM emit: render ulang tidak memicu fetch kedua
   SIS.live.status = 'loading'; SIS.live.error = ''; sisLiveEmit();
   (async () => {
-    try { const [rekRows, tblRows] = await Promise.all([gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.rekap), gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.table(m))]);
+    try { const [rekRows, tblRows] = await Promise.all([sisRekapRows(), gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.table(m), SIS_GS.neraca.gid.table[m])]);
       const rek = gsParseRekap(rekRows); SIS.live.map = rek.map; SIS.live.neraca[ym] = { snaps: gsParseNdTable(tblRows, y, m, rek), at: Date.now() }; }
     catch (e) { errs.push('Neraca daya: ' + e.message); }
-    try { let rows = null, last = null; for (const t of SIS_GS.hop.tabs(y, m)) { try { rows = await gsFetch(SIS_GS.hop.id, t); break; } catch (e) { last = e; } } if (!rows) throw last || new Error('tab bulan tidak ditemukan');
+    try { let rows = null, last = null; const hg = (SIS_GS.hop.gid[y] || {})[m]; if (hg) { try { rows = await gsFetchGid(SIS_GS.hop.id, hg, `${m}. Masohi ${y}`); } catch (e) { last = e; } }
+      if (!rows) for (const t of SIS_GS.hop.tabs(y, m)) { try { rows = await gsFetch(SIS_GS.hop.id, t); break; } catch (e) { last = e; } } if (!rows) throw last || new Error('tab bulan tidak ditemukan');
       SIS.live.hop[ym] = { snaps: gsParseHopTab(rows, y), at: Date.now() }; }
     catch (e) { errs.push('HOP BBM: ' + e.message); }
     SIS.live.at = Date.now(); SIS.live.error = errs.join(' · '); SIS.live.status = errs.length ? (errs.length === 2 ? 'error' : 'partial') : 'ok';
