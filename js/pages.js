@@ -951,7 +951,7 @@ function niaBar() {
   const L = NIA.live, ok = L.status === 'ok' || L.status === 'cache', ms = niaMonths();
   const b = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, '#fee2e2', C.red] : ok ? ['LIVE', C.green, '#dcfce7', '#15803d'] : ['MENUNGGU', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
   return `<div class="live-bar"><span class="live" style="color:${b[3]};background:${b[2]}"><i style="background:${b[1]}"></i>${b[0]}</span>
-    <span class="muted small">Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> (tab REKAP Penambahan Pelanggan · Penjualan · Daya Tersambung · REKAP 309)${ms.length ? ` · data s.d. <b>${esc(niaMonthLabel(ms[ms.length - 1]))}</b>` : ''}${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''}</span></div>`;
+    <span class="muted small">Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Rekap 309 UP3 Masohi ${NIA_GS.tahun}</a> (tab RAW 309 DOWNLOAD · laporan 309 per unit per bulan, diolah di aplikasi)${ms.length ? ` · data s.d. <b>${esc(niaMonthLabel(ms[ms.length - 1]))}</b>` : ''}${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''}</span></div>`;
 }
 function niaBind(root) {
   root.querySelectorAll('[data-nia="refresh"]').forEach(b => b.addEventListener('click', () => niaLiveFetch(true).then(() => toast(NIA.live.error ? 'Gagal menarik data: ' + NIA.live.error : 'Data Niaga diperbarui dari Google Sheets.', !!NIA.live.error))));
