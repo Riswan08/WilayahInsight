@@ -153,7 +153,7 @@ function sisWaMap(D, w, h) {
 async function sisWaCard(D, opt, mapCv) {
   const { N, S, P, rows, risky, snap } = D; const d2 = sisWaD2;
   try { await document.fonts.ready; await Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 16px Inter`))); } catch (e) { /* font sistem */ }
-  const [logo, pln] = await Promise.all([sisWaImg('img/brand/mata-logo-trans-560.png'), sisWaImg('img/brand/pln-logo.png')]);
+  const [logo, pln, dnt] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png')]);
   const W = 1080, PAD = 40, IW = W - PAD * 2, mapH = mapCv ? 480 : 120;
   /* susunan baris tabel dua kolom */
   const items = []; S.ulp.forEach(u => { items.push({ t: 'ulp', u }); rows.filter(r => r.ulp === u.ulp).forEach(r => items.push({ t: 'row', r })); });
@@ -167,15 +167,27 @@ async function sisWaCard(D, opt, mapCv) {
   let y = 0; const yHead = 176, yKpi = yHead + 26, kpiH = 118, yMapT = yKpi + kpiH + 30, yMap = yMapT + 30, yRiskT = yMap + mapH + 30, yRisk = yRiskT + 28, yTblT = yRisk + riskH + 30, yTbl = yTblT + 30, yNote = yTbl + tblH + 18, yFoot = yNote + noteH + 10, H = yFoot + 78;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
-  /* kepala: pita navy, logo MATA, judul, badge PLN */
+  /* kepala: pita navy, ikon aplikasi MATA, judul, pelat putih berisi logo Danantara + PLN sejajar */
   const g = ctx.createLinearGradient(0, 0, W, yHead); g.addColorStop(0, '#0B1B3A'); g.addColorStop(1, '#163A7A'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, yHead);
   ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yHead - 5, W, 5);
-  if (logo) { const lh = 84, lw = lh * logo.width / logo.height; ctx.drawImage(logo, PAD, 44, lw, lh); }
-  sisWaTxt(ctx, 'LAPORAN BEBAN PUNCAK MALAM', 150, 82, { size: 34, weight: 800, color: '#fff' });
-  sisWaTxt(ctx, `PLN UP3 Masohi · ${sisWaHari(N.tgl)}${opt.jam ? ' · ' + opt.jam : ''}`, 150, 116, { size: 19, weight: 500, color: 'rgba(255,255,255,.86)' });
-  sisWaRR(ctx, 150, 132, 300, 26, 13); ctx.fillStyle = 'rgba(255,214,107,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,214,107,.5)'; ctx.lineWidth = 1; ctx.stroke();
-  sisWaTxt(ctx, `NERACA DAYA SISTEM · ${S.n} SISTEM PEMBANGKIT`, 300, 150, { size: 12.5, weight: 700, color: '#FFD66B', align: 'center' });
-  if (pln) { const ph = 72, pw = ph * pln.width / pln.height; sisWaRR(ctx, W - PAD - pw - 28, 40, pw + 28, ph + 24, 16); ctx.fillStyle = '#fff'; ctx.fill(); ctx.drawImage(pln, W - PAD - pw - 14, 52, pw, ph); }
+  const LS = 108, LX = PAD, LY = (yHead - 5 - LS) / 2; // ikon MATA (kotak, sudut membulat) dengan bayangan lembut
+  if (logo) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; sisWaRR(ctx, LX, LY, LS, LS, LS * .22); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); ctx.save(); sisWaRR(ctx, LX, LY, LS, LS, LS * .22); ctx.clip(); ctx.drawImage(logo, LX, LY, LS, LS); ctx.restore(); }
+  const TX = LX + LS + 24;
+  sisWaTxt(ctx, 'LAPORAN BEBAN PUNCAK MALAM', TX, 79, { size: 30, weight: 800, color: '#fff' });
+  sisWaTxt(ctx, `PLN UP3 Masohi · ${sisWaHari(N.tgl)}${opt.jam ? ' · ' + opt.jam : ''}`, TX, 112, { size: 18, weight: 500, color: 'rgba(255,255,255,.86)' });
+  ctx.font = '700 12.5px Inter, system-ui, sans-serif'; const pt = `NERACA DAYA SISTEM · ${S.n} SISTEM PEMBANGKIT`; const pw = ctx.measureText(pt).width + 28;
+  sisWaRR(ctx, TX, 128, pw, 26, 13); ctx.fillStyle = 'rgba(255,214,107,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,214,107,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  sisWaTxt(ctx, pt, TX + pw / 2, 146, { size: 12.5, weight: 700, color: '#FFD66B', align: 'center' });
+  /* pelat logo mitra: Danantara (kiri) dan PLN (kanan), dipisah garis tipis, latar putih agar logo hitam/biru terbaca */
+  const dH = 34, dW = dnt ? dH * dnt.width / dnt.height : 0, pH = 40, pW = pln ? pH * pln.width / pln.height : 0, PP = 16, GAP = 16;
+  const plateW = PP + dW + (dnt && pln ? GAP * 2 + 1 : 0) + pW + PP, plateH = 76, plateX = W - PAD - plateW, plateY = (yHead - 5 - plateH) / 2;
+  if (dnt || pln) {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5; sisWaRR(ctx, plateX, plateY, plateW, plateH, 18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+    let lx = plateX + PP;
+    if (dnt) { ctx.drawImage(dnt, lx, plateY + (plateH - dH) / 2, dW, dH); lx += dW + GAP; }
+    if (dnt && pln) { ctx.fillStyle = 'rgba(20,33,61,.16)'; ctx.fillRect(lx, plateY + 16, 1, plateH - 32); lx += 1 + GAP; }
+    if (pln) ctx.drawImage(pln, lx, plateY + (plateH - pH) / 2, pW, pH);
+  }
   /* KPI 4 ubin */
   const tiles = [
     { l: 'DAYA MAMPU (DM)', v: d2(S.dm), u: 'MW', f: `DP ${d2(S.dp)} MW · derating ${d2(S.dp - S.dm)}`, c: C.primary },
@@ -241,7 +253,11 @@ async function sisWaCard(D, opt, mapCv) {
   ctx.fillStyle = '#F4F7FC'; ctx.fillRect(0, yFoot, W, H - yFoot); ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yFoot, W, 3);
   sisWaTxt(ctx, `Sumber: Neraca Daya 2026 Masohi (Google Sheets)${D.H.tgl ? ` · HOP BBM ${sisTglLabel(D.H.tgl)}` : ''} · CAD = DM − BP`, PAD, yFoot + 34, { size: 13, weight: 500, color: C.muted });
   sisWaTxt(ctx, `Dibuat otomatis oleh MATA · ${location.host} · ${new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, PAD, yFoot + 56, { size: 13, weight: 500, color: C.muted });
-  if (logo) { const lh = 40, lw = lh * logo.width / logo.height; ctx.drawImage(logo, W - PAD - lw, yFoot + 20, lw, lh); }
+  { let fx = W - PAD; const fh = 30; // kaki: PLN · Danantara · ikon MATA (kanan ke kiri)
+    if (logo) { const s2 = 44; fx -= s2; ctx.save(); sisWaRR(ctx, fx, yFoot + 17, s2, s2, s2 * .22); ctx.clip(); ctx.drawImage(logo, fx, yFoot + 17, s2, s2); ctx.restore(); fx -= 18; }
+    if (pln) { const w2 = fh * pln.width / pln.height; fx -= w2; ctx.drawImage(pln, fx, yFoot + 24, w2, fh); fx -= 18; }
+    if (dnt) { const h2 = 24, w2 = h2 * dnt.width / dnt.height; fx -= w2; ctx.drawImage(dnt, fx, yFoot + 27, w2, h2); }
+  }
   return cv;
 }
 
