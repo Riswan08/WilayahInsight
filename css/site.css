@@ -115,7 +115,8 @@ img, svg { display: block; }
    LANDING
    ============================================================ */
 .frame {
-  position: relative; max-width: 1360px; margin: 24px auto; background: var(--frame); border-radius: 36px;
+  /* Hampir penuh layar: hanya celah tipis di kiri-kanan (membesar sedikit di layar lebar) */
+  position: relative; max-width: none; margin: 20px clamp(14px, 1.6vw, 36px); background: var(--frame); border-radius: 36px;
   box-shadow: 0 30px 80px -30px rgba(15, 30, 70, .35), 0 1px 0 rgba(255, 255, 255, .6) inset; overflow: hidden;
   padding: 24px clamp(16px, 4vw, 56px) 0;
 }
@@ -176,7 +177,7 @@ img, svg { display: block; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
 /* Visual hero: tablet + kartu melayang */
-.hero-visual { position: relative; max-width: 1180px; margin: 54px auto 0; height: clamp(300px, 46vw, 520px); perspective: 1600px; }
+.hero-visual { position: relative; max-width: 1280px; margin: 54px auto 0; height: clamp(300px, 46vw, 520px); perspective: 1600px; }
 .device {
   position: absolute; left: 50%; bottom: -16px; width: min(840px, 72%); transform: translateX(-50%) rotateX(14deg) translateY(50px); transform-origin: 50% 100%;
   background: var(--dark); border-radius: 30px 30px 0 0; padding: 14px 14px 0; box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, .06) inset;
