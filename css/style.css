@@ -82,9 +82,9 @@ canvas { display: block; }
 .content { padding: 8px 28px 40px; display: flex; flex-direction: column; gap: 20px; }
 
 /* ---------- Brand ---------- */
-.brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 20px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 0 18px; }
 .brand-mark {
-  width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+  width: 58px; height: 58px; border-radius: 14px; overflow: hidden; flex-shrink: 0;
   box-shadow: 0 6px 16px -8px rgba(31, 111, 224, .55);
 }
 .brand-mark img { width: 100%; height: 100%; display: block; }
@@ -95,17 +95,15 @@ canvas { display: block; }
 @keyframes markBreathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
 @keyframes markShine { 0%, 18% { left: -70%; } 38%, 100% { left: 130%; } }
 @keyframes gradShift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-.brand-text { min-width: 0; }
-.brand-name {
-  display: block; font-weight: 900; font-size: 22px; letter-spacing: -0.03em; line-height: 1;
-  background: var(--brand-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
-  background-size: 220% 220%; animation: gradShift 7s ease-in-out infinite alternate;
-}
-/* Logo tulisan MATA di sidebar (pengganti teks) */
-.brand-name.brand-logo { background: none; color: inherit; animation: none; line-height: 0; }
-.brand-name.brand-logo img { display: block; height: 30px; width: auto; max-width: 100%; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .16)); }
-.brand-sub { display: block; font-size: 9.5px; line-height: 1.25; color: var(--muted); margin-top: 3px; font-weight: 600; }
-.brand-sub b { display: block; margin-top: 2px; font-size: 10px; color: var(--navy); letter-spacing: .02em; }
+.brand-text { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: stretch; }
+/* Lockup presisi: wordmark selebar kolom, subjudul satu baris dipaksa selebar wordmark (textLength), pil unit di bawahnya */
+.brand-word { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .16)); }
+.brand-tag { display: block; width: 100%; height: auto; margin-top: 1px; overflow: visible; }
+.brand-tag text { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; font-size: 36px; fill: #4C6A94; letter-spacing: -.01em; }
+.brand-unit { display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.brand-unit i { flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #2BB24C, #F2C400); }
+.brand-unit i:last-child { background: linear-gradient(90deg, #F2C400, #2BB24C); }
+.brand-unit b { font-size: 8.5px; font-weight: 800; font-style: italic; line-height: 1; color: #fff; background: #1E3F8F; padding: 3px 8px 3px 7px; border-radius: 999px; letter-spacing: .02em; white-space: nowrap; }
 
 /* ---------- Nav ---------- */
 .nav { display: flex; flex-direction: column; gap: 4px; }
