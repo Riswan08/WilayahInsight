@@ -665,6 +665,25 @@ tr.kin-sub:hover { background: #F6F8FC; }
 
 /* ---------- Impor data (modal unggah) ---------- */
 .modal.modal-import { max-width: 680px; }
+/* Laporan Beban Puncak · WhatsApp (js/sis-wa.js) */
+.btn-wa { color: #128C4A; border-color: rgba(37, 211, 102, .55); background: rgba(37, 211, 102, .08); }
+.btn-wa:hover { background: rgba(37, 211, 102, .16); border-color: #25D366; color: #0B6B37; }
+.modal.modal-wa { max-width: 1000px; }
+.wa-opts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: -4px 0 14px; font-size: 13px; color: var(--text); }
+.wa-opts label { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.wa-opts .input { width: 118px; height: 34px; padding: 0 10px; font-size: 13px; }
+.wa-opts input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); }
+.wa-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; align-items: start; }
+.wa-grid > * { min-width: 0; }
+.wa-img { background: #EEF2F8; border: 1px solid var(--border); border-radius: 14px; overflow: auto; min-height: 240px; max-height: 62vh; display: flex; align-items: flex-start; justify-content: center; }
+.wa-img img { display: block; width: 100%; max-width: 100%; min-width: 0; height: auto; }
+.wa-loading { align-self: center; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; padding: 40px 24px; text-align: center; }
+.wa-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: waspin .8s linear infinite; flex: none; }
+@keyframes waspin { to { transform: rotate(360deg); } }
+.wa-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.wa-text textarea.input { width: 100%; height: 62vh; min-height: 300px; font-family: inherit; font-size: 13px; line-height: 1.45; resize: vertical; padding: 10px 12px; }
+.wa-help { margin-top: 10px; line-height: 1.5; }
+@media (max-width: 760px) { .wa-grid { grid-template-columns: 1fr; } .wa-img { max-height: 48vh; } .wa-text textarea.input { height: 260px; font-size: 16px; } .modal.modal-wa { padding: 18px; } }
 .dropzone { border: 2px dashed var(--border-strong); border-radius: 16px; padding: 30px 20px; text-align: center; background: var(--bg); cursor: pointer; transition: border-color .15s, background .15s; }
 .dropzone:hover, .dropzone:focus-visible, .dropzone.drag { border-color: var(--primary); background: var(--primary-soft); outline: 0; }
 .dropzone.has-file { border-style: solid; border-color: var(--green); background: #EDF8EF; }
