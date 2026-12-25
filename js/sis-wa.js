@@ -53,10 +53,10 @@ function sisWaText(D, opt) {
     L.push('');
   } else L.push('✅ Semua sistem normal dengan cadangan memadai.', '');
   if (opt.semua) {
-    L.push('🗺️ *PER SISTEM* · BP / DM (MW) · CAD');
+    L.push('🗺️ *PER SISTEM* · DP / DM / BP (MW) · CAD');
     S.ulp.forEach(u => {
-      L.push(`*ULP ${u.ulp}* · ${d2(u.bp)} / ${d2(u.dm)} · ${d2(u.cad)}`);
-      rows.filter(r => r.ulp === u.ulp).forEach(r => L.push(`${SIS_WA_EM[r.status] || '⚪'} ${r.sistem} · ${d2(r.bp)} / ${d2(r.dm)} · ${r.cad < 0 ? '−' : ''}${d2(Math.abs(r.cad || 0))}`));
+      L.push(`*ULP ${u.ulp}* · ${d2(u.dp)} / ${d2(u.dm)} / ${d2(u.bp)} · ${d2(u.cad)}`);
+      rows.filter(r => r.ulp === u.ulp).forEach(r => L.push(`${SIS_WA_EM[r.status] || '⚪'} ${r.sistem} · ${d2(r.dp)} / ${d2(r.dm)} / ${d2(r.bp)} · ${r.cad < 0 ? '−' : ''}${d2(Math.abs(r.cad || 0))}`));
     });
     L.push('');
   }
@@ -100,17 +100,36 @@ function sisWaMap(D, w, h) {
       const P = pts.map(p => { const q = map.latLngToContainerPoint(p.c); return { ...p, x: q.x, y: q.y, r: Math.max(7, Math.min(22, Math.sqrt(p.dm || 1) * 4.2)) }; });
       P.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y + 1.5, p.r + 1, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,20,40,.25)'; ctx.fill(); });
       P.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); });
-      /* label: nama · BP MW, pil putih; hindari tumpang tindih sederhana */
-      const used = []; const hit = (a) => used.some(b => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) || a.x < 4 || a.y < 4 || a.x + a.w > w - 4 || a.y + a.h > h - 4;
-      ctx.font = '600 12.5px Inter, system-ui, sans-serif';
+      /* label: nama sistem saja dengan garis penunjuk; semua sistem diberi label, posisi dicari melingkar
+         (8–16 arah × beberapa jarak) agar tidak menutup label atau titik lain */
+      const used = P.map(p => ({ x: p.x - p.r - 2, y: p.y - p.r - 2, w: p.r * 2 + 4, h: p.r * 2 + 4 }));
+      const hit = a => used.some(b => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) || a.x < 4 || a.y < 44 || a.x + a.w > w - 4 || a.y + a.h > h - 48;
+      const LF = '600 12px Inter, system-ui, sans-serif'; ctx.font = LF; const th = 20;
+      const labels = [];
       P.forEach(p => {
-        if (p.dm < 1 && p.status === 'Aman') return;
-        const t = `${p.nama} · ${sisWaD2(p.bp)} MW`; const tw = ctx.measureText(t).width + 16, th = 22;
-        const cands = [{ x: p.x + p.r + 5, y: p.y - th / 2 }, { x: p.x - p.r - 5 - tw, y: p.y - th / 2 }, { x: p.x - tw / 2, y: p.y - p.r - th - 4 }, { x: p.x - tw / 2, y: p.y + p.r + 4 }].map(c => ({ ...c, w: tw, h: th }));
-        const box = cands.find(c => !hit(c)); if (!box) return; used.push(box);
-        sisWaRR(ctx, box.x, box.y, box.w, box.h, 11); ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,33,61,.18)'; ctx.stroke();
-        ctx.beginPath(); ctx.arc(box.x + 9, box.y + th / 2, 3.5, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.fill();
-        sisWaTxt(ctx, t, box.x + 16, box.y + th / 2 + 4.5, { size: 12.5, weight: 600, color: C.text });
+        const t = p.nama; const tw = ctx.measureText(t).width + 14;
+        const angles = [0, 180, -40, 40, -140, 140, -90, 90, -20, 20, -65, 65, -115, 115, -160, 160];
+        let box = null;
+        outer: for (const d of [p.r + 7, p.r + 22, p.r + 40, p.r + 60, p.r + 84]) {
+          for (const ang of angles) {
+            const a = ang * Math.PI / 180, ax = p.x + Math.cos(a) * d, ay = p.y + Math.sin(a) * d, cx = Math.cos(a), cy = Math.sin(a);
+            const bx = cx > .35 ? ax : cx < -.35 ? ax - tw : ax - tw / 2, by = cy > .35 ? ay : cy < -.35 ? ay - th : ay - th / 2;
+            const c = { x: bx, y: by, w: tw, h: th, ax, ay };
+            if (!hit(c)) { box = c; break outer; }
+          }
+        }
+        if (!box) return; used.push(box); labels.push({ p, box, t });
+      });
+      /* garis penunjuk dulu (di bawah pil), dari tepi titik ke titik sentuh pil */
+      labels.forEach(({ p, box }) => {
+        const dx = box.ax - p.x, dy = box.ay - p.y, L2 = Math.hypot(dx, dy) || 1; if (L2 <= p.r + 3) return;
+        ctx.beginPath(); ctx.moveTo(p.x + dx / L2 * (p.r + 1), p.y + dy / L2 * (p.r + 1)); ctx.lineTo(box.ax, box.ay);
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#2B3A55'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(box.ax, box.ay, 2, 0, Math.PI * 2); ctx.fillStyle = '#2B3A55'; ctx.fill();
+      });
+      labels.forEach(({ p, box, t }) => {
+        sisWaRR(ctx, box.x, box.y, box.w, box.h, 10); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = hexA(p.color, .9); ctx.stroke();
+        sisWaTxt(ctx, t, box.x + box.w / 2, box.y + th / 2 + 4.2, { size: 12, weight: 600, color: C.text, align: 'center' });
       });
       /* keterangan kiri-bawah + atribusi OSM kanan-bawah (wajib lisensi) */
       const lg = [['Normal', C.green], ['Siaga', C.orange], ['Defisit', C.red]]; let lx = 14; const ly = h - 36;
@@ -140,7 +159,7 @@ async function sisWaCard(D, opt, mapCv) {
   const items = []; S.ulp.forEach(u => { items.push({ t: 'ulp', u }); rows.filter(r => r.ulp === u.ulp).forEach(r => items.push({ t: 'row', r })); });
   let split = Math.ceil(items.length / 2); if (items[split] && items[split].t === 'row' && items[split - 1] && items[split - 1].t === 'ulp') split -= 1;
   const cols = [items.slice(0, split), items.slice(split)]; const RH = 30, UH = 34;
-  const colH = c => c.reduce((a, it) => a + (it.t === 'ulp' ? UH : RH), 0); const tblH = Math.max(colH(cols[0]), colH(cols[1])) + 16;
+  const HH = 30; const colH = c => c.reduce((a, it) => a + (it.t === 'ulp' ? UH : RH), 0); const tblH = Math.max(colH(cols[0]), colH(cols[1])) + HH + 16;
   const riskN = Math.min(risky.length, 4); const riskH = risky.length ? 50 + riskN * 28 + (risky.length > riskN ? 24 : 0) : 56;
   const cv0 = document.createElement('canvas'); const ctx0 = cv0.getContext('2d');
   const noteLines = snap.catatan ? sisWaWrap(ctx0, 'Catatan: ' + String(snap.catatan).trim(), IW - 48, '500 15px Inter, system-ui, sans-serif').slice(0, 4) : [];
@@ -196,18 +215,23 @@ async function sisWaCard(D, opt, mapCv) {
   if (risky.length > riskN) sisWaTxt(ctx, `+${risky.length - riskN} sistem lain · lihat rincian di bawah`, PAD + 46, yRisk + 22 + riskN * 28 + 10, { size: 13, weight: 500, color: C.muted });
   /* rincian per sistem, dua kolom */
   sisWaTxt(ctx, 'RINCIAN PER SISTEM', PAD, yTblT + 10, { size: 13, weight: 800, color: C.muted });
-  sisWaTxt(ctx, 'BP / DM (MW) · CAD (MW)', W - PAD, yTblT + 10, { size: 12.5, weight: 500, color: C.muted, align: 'right' });
-  const cw = (IW - 20) / 2;
+  sisWaTxt(ctx, 'DP = daya pasang · DM = daya mampu · BP = beban puncak · CAD = DM − BP (MW)', W - PAD, yTblT + 10, { size: 12.5, weight: 500, color: C.muted, align: 'right' });
+  const cw = (IW - 20) / 2, CX = [cw - 190, cw - 132, cw - 74, cw - 16]; // tepi kanan kolom DP, DM, BP, CAD
   cols.forEach((col, ci) => {
     const x = PAD + ci * (cw + 20); let cy = yTbl;
     sisWaRR(ctx, x, yTbl, cw, tblH, 16); ctx.fillStyle = '#F7F9FD'; ctx.fill(); cy += 8;
+    /* judul kolom */
+    sisWaTxt(ctx, 'SISTEM', x + 38, cy + 19, { size: 11.5, weight: 800, color: C.muted });
+    ['DP', 'DM', 'BP', 'CAD'].forEach((hd, i) => sisWaTxt(ctx, hd, x + CX[i], cy + 19, { size: 11.5, weight: 800, color: C.muted, align: 'right' }));
+    ctx.fillStyle = 'rgba(20,33,61,.16)'; ctx.fillRect(x + 14, cy + HH - 3, cw - 28, 1.5); cy += HH;
     col.forEach(it => {
-      if (it.t === 'ulp') { sisWaRR(ctx, x + 8, cy + 3, cw - 16, UH - 6, 9); ctx.fillStyle = '#E6EEFB'; ctx.fill(); sisWaTxt(ctx, `ULP ${it.u.ulp}`, x + 20, cy + 23, { size: 13.5, weight: 800, color: C.navy }); sisWaTxt(ctx, `${d2(it.u.bp)} / ${d2(it.u.dm)}`, x + cw - 112, cy + 23, { size: 13, weight: 700, color: C.navy, align: 'right' }); sisWaTxt(ctx, d2(it.u.cad), x + cw - 20, cy + 23, { size: 13, weight: 700, color: C.navy, align: 'right' }); cy += UH; return; }
+      if (it.t === 'ulp') { sisWaRR(ctx, x + 8, cy + 3, cw - 16, UH - 6, 9); ctx.fillStyle = '#E6EEFB'; ctx.fill(); sisWaTxt(ctx, `ULP ${it.u.ulp}`, x + 20, cy + 23, { size: 13.5, weight: 800, color: C.navy }); [it.u.dp, it.u.dm, it.u.bp, it.u.cad].forEach((v, i) => sisWaTxt(ctx, d2(v), x + CX[i], cy + 23, { size: 12.5, weight: 700, color: C.navy, align: 'right' })); cy += UH; return; }
       const r = it.r; const col2 = sisWaColor(r.status);
       ctx.beginPath(); ctx.arc(x + 24, cy + 15, 6, 0, Math.PI * 2); ctx.fillStyle = col2; ctx.fill();
-      sisWaTxt(ctx, r.sistem, x + 38, cy + 20, { size: 14, weight: 600, color: C.text, max: cw - 240 });
-      sisWaTxt(ctx, `${d2(r.bp)} / ${d2(r.dm)}`, x + cw - 112, cy + 20, { size: 13.5, weight: 500, color: C.text, align: 'right' });
-      sisWaTxt(ctx, r.cad < 0 ? `−${d2(Math.abs(r.cad))}` : d2(r.cad), x + cw - 20, cy + 20, { size: 13.5, weight: 700, color: r.cad < 0 ? C.red : r.status === 'Siaga' ? C.orange : '#1F6A32', align: 'right' });
+      sisWaTxt(ctx, r.sistem, x + 38, cy + 20, { size: 13.5, weight: 600, color: C.text, max: CX[0] - 58 - 38 });
+      [r.dp, r.dm].forEach((v, i) => sisWaTxt(ctx, d2(v), x + CX[i], cy + 20, { size: 13, weight: 500, color: C.text, align: 'right' }));
+      sisWaTxt(ctx, d2(r.bp), x + CX[2], cy + 20, { size: 13, weight: 700, color: C.text, align: 'right' });
+      sisWaTxt(ctx, r.cad < 0 ? `−${d2(Math.abs(r.cad))}` : d2(r.cad), x + CX[3], cy + 20, { size: 13, weight: 700, color: r.cad < 0 ? C.red : r.status === 'Siaga' ? C.orange : '#1F6A32', align: 'right' });
       ctx.fillStyle = 'rgba(20,33,61,.07)'; ctx.fillRect(x + 14, cy + RH - 1, cw - 28, 1); cy += RH;
     });
   });
@@ -227,6 +251,7 @@ function sisWaDownload(cv, name) { const a = document.createElement('a'); a.href
 async function sisWaCopyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); return !!ok; } }
 function sisWaOpen() {
   const D = sisWaData(); if (!D.N.tgl || !D.rows.length) { toast('Belum ada data neraca daya untuk dilaporkan.', true); return; }
+  if (SIS.live.status === 'loading') toast('Data Google Sheets masih dimuat; kartu memakai data tersimpan terakhir. Buka ulang Laporan WA setelah selesai.', true);
   const opt = { jam: '19.00 WIT', semua: true }; const stamp = D.N.tgl; let card = null, mapCv = null, busy = false;
   const name = suf => `Beban-Puncak-UP3-Masohi-${stamp}${suf || ''}.png`;
   openModal(`
