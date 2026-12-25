@@ -99,6 +99,17 @@ img, svg { display: block; }
 .brand .t-logo, .brand.on-dark .t-logo { background: none; color: inherit; animation: none; line-height: 0; display: inline-flex; align-items: center; }
 .brand .t-logo img { display: block; height: 30px; width: auto; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .18)); }
 .brand-txt .t-logo img { height: 28px; }
+/* Lockup logo presisi (sama dengan sidebar aplikasi): ikon setinggi blok teks, wordmark selebar kolom,
+   subjudul satu baris dipaksa tepat selebar wordmark (textLength). --lw = lebar blok teks. */
+.brand.lockup { gap: 10px; --lw: 136px; }
+.brand.lockup .brand-mark { width: calc(var(--lw) * .347 + 1px); height: calc(var(--lw) * .347 + 1px); border-radius: 12px; }
+.brand.lockup .brand-text { display: flex; flex-direction: column; width: var(--lw); flex-shrink: 0; }
+.brand.lockup .brand-word { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .18)); }
+.brand.lockup .brand-tag { display: block; width: 100%; height: auto; margin-top: 1px; overflow: visible; }
+.brand.lockup .brand-tag text { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; font-size: 36px; fill: #4C6A94; letter-spacing: -.01em; }
+.brand.on-dark.lockup .brand-word { filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .35)); }
+.brand.on-dark.lockup .brand-tag text { fill: rgba(255, 255, 255, .84); }
+.auth-pane .brand.lockup { --lw: 176px; }
 
 /* ============================================================
    LANDING
@@ -177,8 +188,8 @@ img, svg { display: block; }
 .mini-side .brand { font-size: 13px; gap: 6px; margin-bottom: 14px; }
 .mini-side .brand-mark { width: 22px; height: 22px; border-radius: 7px; box-shadow: none; }
 .mini-side .brand-mark svg { width: 12px; height: 12px; }
-.mini-side a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 500; color: var(--text-2); }
-.mini-side a svg { width: 14px; height: 14px; }
+.mini-side a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.mini-side a svg { width: 14px; height: 14px; flex-shrink: 0; }
 .mini-side a.active { background: var(--primary); color: #fff; font-weight: 600; box-shadow: 0 8px 16px -8px rgba(31, 111, 224, .8); }
 .mini-main { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; text-align: left; }
 .mini-head { display: flex; align-items: center; justify-content: space-between; }
@@ -270,6 +281,7 @@ img, svg { display: block; }
 .feat:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--primary-100); }
 .feat .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 18px; color: #fff; }
 .feat .ic svg { width: 22px; height: 22px; }
+.feat .ic.bg-risk { background: #E8590C; } .feat .ic.bg-teal { background: #0F766E; }
 .feat h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .feat p { margin: 0; color: var(--muted); font-size: 14px; }
 .feat .num { position: absolute; right: 18px; top: 14px; font-size: 44px; font-weight: 800; color: rgba(20, 35, 70, .05); letter-spacing: -.04em; }
@@ -331,6 +343,11 @@ footer.site-foot a:hover { color: var(--text); }
   .frame { margin: 10px; border-radius: 24px; padding: 12px 14px 0; }
   .topnav { padding: 8px 8px 8px 14px; min-height: 60px; }
   .topnav .brand span.t { display: none; }
+  /* Ponsel: ikon + wordmark saja (subjudul disembunyikan) agar muat sebaris dengan tombol */
+  .topnav { gap: 10px; }
+  .topnav .brand.lockup { --lw: 74px; gap: 8px; }
+  .topnav .brand.lockup .brand-tag { display: none; }
+  .topnav .brand.lockup .brand-mark { width: 24px; height: 24px; border-radius: 7px; }
   .mini-kpis { grid-template-columns: 1fr 1fr; }
   .mini-kpis .mk:last-child { display: none; }
   .float { display: none !important; }
@@ -487,3 +504,6 @@ footer.site-foot a:hover { color: var(--text); }
 @keyframes ringIn { to { opacity: 1; } }
 @keyframes ringSpin { to { rotate: 360deg; } }
 @keyframes logoShine { 0%, 12% { background-position: 130% 0; } 42%, 100% { background-position: -130% 0; } }
+
+/* Ponsel sangat sempit: navbar kembali ke ikon saja */
+@media (max-width: 350px) { .topnav .brand.lockup .brand-text { display: none; } }

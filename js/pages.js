@@ -603,13 +603,20 @@ function rdbDashTiles(S) {
   </div>`;
 }
 function rdbLoginCard() {
+  const srv = rdbCanServer(), rev = RDB.health && RDB.health.rev ? ` (server sumber sudah pada revisi ${RDB.health.rev})` : '';
+  const head = srv
+    ? `<h3 style="font-size:16px">Hubungkan akun Lisdes Monitor untuk semua perangkat</h3><div class="small muted">Cukup satu kali: akun disimpan di server MATA (Data Master) dan pembaruan Lisdes Monitor terbaca otomatis di setiap perangkat tanpa masuk lagi${rev}.</div>`
+    : `<h3 style="font-size:16px">Masuk akun Lisdes Monitor untuk pembaruan terkini</h3><div class="small muted">Tanpa masuk, MATA menampilkan data dasar yang dipublikasikan aplikasi sumber${rev}.</div>`;
+  const note = srv
+    ? `Akun yang sama dengan aplikasi <a href="${RDB_URL}" target="_blank" rel="noopener">Lisdes Monitor</a> (peran Tamu sudah cukup). Kredensial dikirim ke server MATA dengan kunci master, disimpan terenkripsi di Netlify, dan dipakai server untuk masuk ulang otomatis bila sesi sumber berakhir. Pembaruan diambil tiap 60 detik.`
+    : `Akun yang sama dengan aplikasi <a href="${RDB_URL}" target="_blank" rel="noopener">Lisdes Monitor</a> (peran Tamu sudah cukup). Kredensial hanya dikirim ke <code>lisdes-monitor.netlify.app</code>; token sesi disimpan di browser ini dan dapat dikeluarkan kapan saja. Pembaruan diambil tiap 60 detik.${rdbSuperNoKey() ? ' <b>Isi kunci master di Data Master → Kunci tulis</b> agar akun cukup dimasukkan sekali dan terbaca di semua perangkat.' : ''}`;
   return `<section class="card" style="margin-bottom:16px"><div class="grid grid-2" style="align-items:center;gap:18px">
-    <div><div class="row" style="gap:12px;margin-bottom:8px;align-items:flex-start"><span class="kpi-icon bg-green">${icon('users')}</span><div><h3 style="font-size:16px">Masuk akun Lisdes Monitor untuk pembaruan terkini</h3><div class="small muted">Tanpa masuk, MATA menampilkan data dasar yang dipublikasikan aplikasi sumber${RDB.health && RDB.health.rev ? ` (server sumber sudah pada revisi ${RDB.health.rev})` : ''}.</div></div></div>
-      <div class="small muted">Akun yang sama dengan aplikasi <a href="${RDB_URL}" target="_blank" rel="noopener">Lisdes Monitor</a> (peran Tamu sudah cukup). Kredensial hanya dikirim ke <code>lisdes-monitor.netlify.app</code>; token sesi disimpan di browser ini dan dapat dikeluarkan kapan saja. Pembaruan diambil tiap 60 detik.</div></div>
-    <form class="form" id="formRdb" novalidate autocomplete="off">
+    <div><div class="row" style="gap:12px;margin-bottom:8px;align-items:flex-start"><span class="kpi-icon ${srv ? 'bg-primary' : 'bg-green'}">${icon(srv ? 'layers' : 'users')}</span><div>${head}</div></div>
+      <div class="small muted">${note}</div></div>
+    <form class="form" id="formRdb" data-mode="${srv ? 'server' : 'browser'}" novalidate autocomplete="off">
       <div class="field"><label for="rdbUser">Nama pengguna</label><input id="rdbUser" name="username" autocomplete="username" required></div>
       <div class="field"><label for="rdbPass">Kata sandi</label><input id="rdbPass" name="password" type="password" autocomplete="current-password" required></div>
-      <div class="modal-foot" style="justify-content:flex-start"><button class="btn btn-primary" type="submit">${icon('check')} Masuk &amp; muat pembaruan</button></div>
+      <div class="modal-foot" style="justify-content:flex-start"><button class="btn btn-primary" type="submit">${icon('check')} ${srv ? 'Simpan di server &amp; muat pembaruan' : 'Masuk &amp; muat pembaruan'}</button></div>
     </form></div></section>`;
 }
 function pageLisdesRdb(root) {
@@ -628,7 +635,7 @@ function pageLisdesRdb(root) {
   const pz = lok.map(l => ({ l, p: rdbLokasiProgress(l) })); const pzTot = pz.reduce((a, x) => a + x.p.total, 0), pzDone = pz.reduce((a, x) => a + x.p.done, 0), pzKendala = pz.filter(x => x.p.kendala).length, pzOverdue = pz.reduce((a, x) => a + x.p.overdue, 0);
   const MP = rdbMapPoints();
   const authed = rdbAuthed(), tone = authed ? 'green' : 'amber';
-  const status = `<span class="live" style="color:var(--${tone});background:var(--${tone}-soft)"><i style="background:var(--${tone})"></i>${authed ? 'LIVE' : 'PUBLIK'}</span>&nbsp; Sumber: <b>Lisdes Monitor UP3 Masohi</b> · ${esc(rdbSyncText())}${authed ? ` · akun <b>${esc(rdbUserLabel())}</b> <button class="btn btn-ghost btn-xs" type="button" data-action="rdb-sync">${icon('refresh')} Segarkan</button><button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout">Keluar</button>` : ''}`;
+  const status = `<span class="live" style="color:var(--${tone});background:var(--${tone}-soft)"><i style="background:var(--${tone})"></i>${authed ? 'LIVE' : 'PUBLIK'}</span>&nbsp; Sumber: <b>Lisdes Monitor UP3 Masohi</b> · ${esc(rdbSyncText())}${authed ? ` · akun <b>${esc(rdbUserLabel())}</b>${rdbServerOn() ? ' <span class="badge bg-primary" title="Akun disimpan di server MATA; semua perangkat memakainya">bersama · server</span>' : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="rdb-sync">${icon('refresh')} Segarkan</button>${rdbServerOn() ? (rdbCanServer() ? `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout" title="Hapus akun bersama dari server; semua perangkat kembali ke data dasar publik">Putuskan akun server</button>` : '') : `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout">Keluar</button>`}` : ''}`;
   root.innerHTML = `
     ${headHtml(status)}
     ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Pembaruan bermasalah</b>${esc(RDB.error)} · menampilkan data terakhir yang tersimpan.</div></div>` : ''}
@@ -718,7 +725,8 @@ function pageLisdesRdb(root) {
     e.preventDefault(); const f = e.target, btn = f.querySelector('button[type=submit]');
     if (!f.username.value.trim() || !f.password.value) { toast('Isi nama pengguna dan kata sandi.', true); return; }
     btn.disabled = true;
-    try { const u = await rdbLogin(f.username.value, f.password.value); toast(`Masuk Lisdes Monitor sebagai ${u.nama || u.username}.`); navigate({ soft: true }); }
+    const srv = f.dataset.mode === 'server';
+    try { const u = await (srv ? rdbServerLogin : rdbLogin)(f.username.value, f.password.value); toast(srv ? `Akun Lisdes Monitor (${u.nama || u.username}) tersimpan di server · semua perangkat memuat pembaruan.` : `Masuk Lisdes Monitor sebagai ${u.nama || u.username}.`); navigate({ soft: true }); }
     catch (err) { btn.disabled = false; toast(err.message || 'Gagal masuk.', true); }
   });
   mkChart($('#chRdbTrend'), { type: 'line', data: { labels: tr.map(t => t.short), datasets: [lineDs('RDB PLN', tr.map(t => +t.rdbPln.toFixed(2)), C.green), lineDs('Semua sumber', tr.map(t => +t.rdbAll.toFixed(2)), C.primary, { fill: false })] },

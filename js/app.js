@@ -348,7 +348,10 @@ document.addEventListener('click', e => {
     if (act === 'lisdes-sync') { lisRefresh().then(() => toast(LIS.error ? LIS.error : 'Data Lisdes diperbarui.', !!LIS.error)); }
     if (act === 'lisdes-reconfig') { lisDisconnect(); LIS.apiKey = ''; lisSave(); navigate(); }
     if (act === 'rdb-sync') { rdbPull(true).then(ch => toast(RDB.error ? RDB.error : (ch ? 'Data Lisdes Monitor diperbarui.' : 'Data Lisdes Monitor sudah yang terbaru.'), !!RDB.error)); }
-    if (act === 'rdb-logout') { rdbLogout(); navigate(); toast('Sesi Lisdes Monitor ditutup; kembali ke data dasar publik.'); }
+    if (act === 'rdb-logout') {
+      if (rdbServerOn()) { if (!confirm('Putuskan akun Lisdes Monitor bersama dari server? Semua perangkat kembali ke data dasar publik sampai akun dimasukkan lagi.')) return; rdbServerLogout().then(() => { navigate(); toast('Akun Lisdes Monitor bersama dihapus dari server.'); }).catch(e => toast(e.message || 'Gagal memutus akun.', true)); }
+      else { rdbLogout(); navigate(); toast('Sesi Lisdes Monitor ditutup; kembali ke data dasar publik.'); }
+    }
     if (act === 'rdb-retry') { RDB.error = null; rdbLoadBase(); rdbHealth(); navigate({ soft: true }); }
   }
   if (e.target.closest('[data-close]')) closeModal();

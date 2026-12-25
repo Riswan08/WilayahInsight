@@ -214,6 +214,16 @@ Perhitungan (RDB PLN, RDB semua sumber, status per periode dengan *carry-forward
 meniru `Store` aplikasi sumber sehingga angkanya sama. Lisdes Monitor tidak dapat di-*iframe* (X-Frame-Options), karena itu
 MATA menyajikan datanya sendiri dan menyediakan tombol **Buka Lisdes Monitor**.
 
+### Akun bersama (cukup satu kali, terbaca di semua perangkat)
+
+Superadmin yang sudah mengisi **kunci master** (Data Master → Kunci tulis) melihat kartu *"Hubungkan akun Lisdes Monitor
+untuk semua perangkat"*. Akun yang dimasukkan di sana dikirim ke fungsi Netlify `/lisdes-api` (`netlify/functions/lisdes.mjs`,
+dilindungi `X-Master-Key`), yang masuk ke Lisdes Monitor lalu menyimpan sesi + kredensial di Netlify Blobs (store privat
+`lisdes`, tidak pernah dikirim ke browser). Sejak itu **setiap perangkat** membaca pembaruan lewat `GET /lisdes-api/state`
+tanpa masuk lagi; bila token sumber kedaluwarsa, server masuk ulang sendiri. Tombol **Putuskan akun server** (superadmin)
+menghapusnya. Tanpa akun bersama, login per browser di atas tetap berlaku. Di server statis lokal `/lisdes-api` tidak ada
+sehingga hanya mode per-browser yang tersedia.
+
 ## Mode Live Lisdes (UPPK Maluku)
 
 Submenu **Lisdes** selalu memakai sumber live (data demo sudah dihapus). Sumbernya adalah aplikasi

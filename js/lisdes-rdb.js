@@ -10,6 +10,10 @@
      butuh token login akun Lisdes Monitor. Pengguna mengetik akunnya di
      halaman Lisdes; kredensial hanya dikirim ke aplikasi sumber, token
      disimpan di browser ini. Polling 60 dtk + saat tab kembali fokus.
+   - Akun bersama (server): superadmin memasukkan akun Lisdes Monitor satu kali
+     (butuh kunci master) -> disimpan fungsi Netlify /lisdes-api (netlify/functions/
+     lisdes.mjs) dan pembaruan diteruskan ke SEMUA perangkat tanpa login lagi.
+     Login per browser di atas tetap tersedia bila akun bersama belum diatur.
    - Tanpa login: MATA tetap menampilkan data dasar publik dan nomor revisi
      server (dari /api/health) agar terlihat ada pembaruan yang belum dimuat.
    - Aplikasi sumber tidak bisa di-iframe (X-Frame-Options: SAMEORIGIN).
@@ -19,6 +23,7 @@
 const RDB_URL = 'https://lisdes-monitor.netlify.app';
 const RDB_VER = '2.1.1'; // versi berkas data sumber (cache-bust mengikuti aplikasi sumber)
 const RDB_SKEY = 'wilayah-lisdes-rdb-session-v1', RDB_CKEY = 'wilayah-lisdes-rdb-cache-v1';
+const RDB_SRV = '/lisdes-api'; // akun bersama di server MATA (hanya di Netlify)
 const RDB_STATUS = {
   P: { label: 'Berlistrik PLN', short: 'PLN', cls: 'bg-green', color: C.green },
   N: { label: 'Berlistrik Non-PLN', short: 'Non-PLN', cls: 'bg-amber', color: C.amber },
@@ -36,15 +41,20 @@ const RDB_DUSUN_TAHAP = [
 const RDB_TAHAP_STATUS = { selesai: 'Selesai', proses: 'Proses', kendala: 'Kendala', belum: 'Belum mulai' };
 const RDB_ROLE = { tamu: 'Tamu', manajemen: 'Manajemen', admin: 'Admin' };
 
-const RDB = { base: false, loading: null, state: null, rev: 0, lastSync: null, error: null, health: null, session: null, timer: null, baseIndex: {}, busy: false };
+const RDB = { base: false, loading: null, state: null, rev: 0, lastSync: null, error: null, health: null, session: null, timer: null, baseIndex: {}, busy: false, server: null /* null=belum dicek · false=API tak tersedia · {configured,user,at,by} */ };
 (() => { try { RDB.session = JSON.parse(localStorage.getItem(RDB_SKEY)); } catch (e) { RDB.session = null; } })();
 (() => { try { const c = JSON.parse(localStorage.getItem(RDB_CKEY)); if (c && c.state) { RDB.state = c.state; RDB.rev = c.rev || 0; RDB.lastSync = c.lastSync || null; } } catch (e) { /* abaikan */ } })();
 
 let _rdbPeriods = null;
 function rdbEmit() { _rdbPeriods = null; document.dispatchEvent(new CustomEvent('lisdesrdb:update')); }
 const rdbToken = () => (RDB.session && RDB.session.exp > Date.now()) ? RDB.session.token : null;
-const rdbAuthed = () => !!rdbToken();
-const rdbUser = () => (rdbAuthed() && RDB.session.user) || null;
+const rdbServerOn = () => !!(RDB.server && RDB.server.configured);        // akun bersama aktif di server
+const rdbAuthed = () => rdbServerOn() || !!rdbToken();
+const rdbUser = () => rdbServerOn() ? RDB.server.user : ((rdbToken() && RDB.session.user) || null);
+const rdbIsSuper = () => { try { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; return !!(s && s.role === 'superadmin'); } catch (e) { return false; } };
+/* Superadmin dengan kunci master di server Netlify boleh mengatur akun bersama */
+const rdbCanServer = () => rdbIsSuper() && RDB.server !== false && RDB.server !== null && typeof MASTER !== 'undefined' && MASTER.available !== false && !!MASTER.writeKey();
+const rdbSuperNoKey = () => rdbIsSuper() && RDB.server !== false && RDB.server !== null && typeof MASTER !== 'undefined' && MASTER.available !== false && !MASTER.writeKey();
 const rdbUserLabel = () => { const u = rdbUser(); return u ? `${u.nama || u.username}${u.role ? ` · ${RDB_ROLE[u.role] || u.role}` : ''}` : ''; };
 function rdbSaveSession() { try { if (RDB.session) localStorage.setItem(RDB_SKEY, JSON.stringify(RDB.session)); else localStorage.removeItem(RDB_SKEY); } catch (e) { /* abaikan */ } }
 function rdbSaveCache() { try { localStorage.setItem(RDB_CKEY, JSON.stringify({ state: RDB.state, rev: RDB.rev, lastSync: RDB.lastSync })); } catch (e) { /* kuota penuh: abaikan */ } }
@@ -65,16 +75,36 @@ function rdbLoadBase() {
 }
 
 /* ---------- API server sumber ---------- */
-async function rdbApi(path, opt = {}) {
-  const h = Object.assign({}, opt.headers || {}); const t = rdbToken(); if (t) h.Authorization = 'Bearer ' + t;
+async function rdbApi(path, opt = {}) { // path '/api/..' -> aplikasi sumber (token browser); '/lisdes-api/..' -> server MATA
+  const srv = path.startsWith(RDB_SRV);
+  const h = Object.assign({ Accept: 'application/json' }, opt.headers || {}); const t = srv ? null : rdbToken(); if (t) h.Authorization = 'Bearer ' + t;
   let body = opt.body; if (body && typeof body !== 'string') { h['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
-  const r = await fetch(RDB_URL + path, { method: opt.method || 'GET', headers: h, body, cache: 'no-store' });
+  const r = await fetch(srv ? path : RDB_URL + path, { method: opt.method || 'GET', headers: h, body, cache: 'no-store' });
   if (r.status === 304) return { unchanged: true, rev: Number(r.headers.get('X-Rev') || 0) };
   let d = null; try { d = await r.json(); } catch (e) { /* tanpa isi */ }
   if (!r.ok) { const err = new Error((d && d.error) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
   return d;
 }
 async function rdbHealth() { try { RDB.health = await rdbApi('/api/health'); } catch (e) { RDB.health = null; } rdbEmit(); return RDB.health; }
+async function rdbServerStatus() { // cek akun bersama; di server statis (lokal) API tidak ada -> false
+  try { const r = await fetch(RDB_SRV + '/status', { cache: 'no-store', headers: { Accept: 'application/json' } }); const ct = r.headers.get('content-type') || ''; if (!ct.includes('application/json')) throw new Error('n/a'); const d = await r.json(); RDB.server = d.ok ? d : false; }
+  catch (e) { RDB.server = false; }
+  rdbEmit(); return RDB.server;
+}
+const rdbMasterKey = () => { const k = typeof MASTER !== 'undefined' ? MASTER.writeKey() : ''; if (!k) throw new Error('Kunci master belum diisi (Data Master → Kunci tulis).'); return k; };
+async function rdbServerLogin(username, password) { // satu kali oleh superadmin: akun disimpan di server untuk semua perangkat
+  const key = rdbMasterKey(); const by = typeof masterBy === 'function' ? masterBy() : '';
+  const d = await rdbApi(RDB_SRV + '/masuk', { method: 'POST', headers: { 'X-Master-Key': key }, body: { username: String(username || '').trim().toLowerCase(), password: password || '', by } });
+  RDB.server = d; RDB.error = null; RDB.rev = 0;
+  await rdbPull(true); rdbStartPolling(); return rdbUser();
+}
+async function rdbServerLogout() {
+  const key = rdbMasterKey();
+  await rdbApi(RDB_SRV + '/akun', { method: 'DELETE', headers: { 'X-Master-Key': key } });
+  RDB.server = { ok: true, configured: false }; if (!rdbToken()) rdbStopPolling();
+  RDB.state = null; RDB.rev = 0; RDB.lastSync = null; RDB.error = null; try { localStorage.removeItem(RDB_CKEY); } catch (e) { /* abaikan */ }
+  rdbEmit();
+}
 async function rdbLogin(username, password) {
   const r = await rdbApi('/api/login', { method: 'POST', body: { username: String(username || '').trim().toLowerCase(), password: password || '' } });
   RDB.session = { token: r.token, exp: r.exp, user: r.user || { username } }; rdbSaveSession(); RDB.error = null;
@@ -83,14 +113,17 @@ async function rdbLogin(username, password) {
 function rdbLogout() { rdbClearSession(); RDB.state = null; RDB.rev = 0; RDB.lastSync = null; RDB.error = null; try { localStorage.removeItem(RDB_CKEY); } catch (e) { /* abaikan */ } rdbEmit(); }
 async function rdbPull(force) {
   if (!rdbAuthed() || RDB.busy) return false; RDB.busy = true;
+  const srv = rdbServerOn();
   try {
-    const r = await rdbApi('/api/state' + (!force && RDB.rev ? '?rev=' + RDB.rev : ''));
+    const q = !force && RDB.rev ? '?rev=' + RDB.rev : '';
+    const r = await rdbApi(srv ? RDB_SRV + '/state' + q : '/api/state' + q);
     RDB.lastSync = Date.now(); RDB.error = null;
     if (r.unchanged) { rdbSaveCache(); return false; } // tidak ada perubahan: jangan render ulang halaman
     if (r.state) { RDB.state = r.state; RDB.rev = r.rev || 0; } else RDB.rev = r.rev || 0;
     rdbSaveCache(); rdbEmit(); return true;
   } catch (e) {
-    if (e.status === 401) { rdbClearSession(); RDB.error = 'Sesi Lisdes Monitor berakhir. Masuk lagi untuk memuat pembaruan.'; }
+    if (e.status === 401 && !srv) { rdbClearSession(); RDB.error = 'Sesi Lisdes Monitor berakhir. Masuk lagi untuk memuat pembaruan.'; }
+    else if (srv && e.status === 404) { RDB.server = { ok: true, configured: false }; RDB.error = null; } // akun bersama dihapus dari perangkat lain
     else RDB.error = `Lisdes Monitor: ${e.message}`;
     rdbEmit(); return false;
   } finally { RDB.busy = false; }
@@ -175,5 +208,9 @@ const rdbSyncText = () => rdbAuthed()
   : `data dasar publik${RDB.health && RDB.health.rev ? ` · server rev ${RDB.health.rev} (masuk untuk memuat pembaruan)` : ''}`;
 
 /* ---------- Mulai ---------- */
-function rdbInit() { rdbLoadBase(); rdbHealth(); if (rdbAuthed()) { rdbPull(true); rdbStartPolling(); } }
+function rdbInit() {
+  rdbLoadBase(); rdbHealth();
+  if (rdbToken()) { rdbPull(true); rdbStartPolling(); } // sesi browser lama tetap jalan sambil status server dicek
+  rdbServerStatus().then(() => { if (rdbServerOn()) { RDB.rev = 0; rdbPull(true); rdbStartPolling(); } });
+}
 rdbInit();
