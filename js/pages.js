@@ -694,23 +694,18 @@ function pageLisdesRdb(root) {
       const t = tahapOf(d.tahap);
       const mk = L.circleMarker([d.lat, d.lng], { radius: 8, color: '#fff', weight: 2, fillColor: t.color, fillOpacity: .95 }).addTo(rdbLayer);
       mk.bindTooltip(`<b>${esc(d.dusun)}</b><span>Desa ${esc(d.desa)} · ${esc(d.pasokan || '')}</span>`, { direction: 'top', offset: [0, -8], className: 'kin-map-label', opacity: 1 });
-      mk.bindPopup(`<div class="kin-pop"><b>Dusun ${esc(d.dusun)}</b><div class="small muted">Desa ${esc(d.desa)}, Kec. ${esc(d.kec)}, ${esc(d.kab)} · ${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}</div>
-        <div class="kin-pop-row"><span>Tahap</span><span class="badge ${t.cls}">${esc(t.label)}</span></div>
-        <div class="kin-pop-row"><span>Pasokan · Roadmap</span><b>${esc(d.pasokan || '—')} · ${esc(String(d.tahun || '—'))}</b></div>
-        ${d.targetEnergize ? `<div class="kin-pop-row"><span>Target energize</span><b>${esc(d.targetEnergize)}</b></div>` : ''}${d.pic ? `<div class="kin-pop-row"><span>PIC</span><b>${esc(d.pic)}</b></div>` : ''}${d.catatan ? `<div class="small muted" style="margin-top:6px">${esc(d.catatan)}</div>` : ''}
-        <a class="btn btn-sm btn-outline" href="${RDB_URL}/#/dusun/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" style="margin-top:8px">${icon('arrowRight')} Buka di Lisdes Monitor</a></div>`, { maxWidth: 300, className: 'kin-popup' });
+      mk.bindPopup(mapPop({ accent: t.color, kicker: `Dusun · ${esc(d.kab)}`, title: `Dusun ${d.dusun}`, sub: `Desa ${esc(d.desa)}, Kec. ${esc(d.kec)}`, status: { label: t.label, color: t.color },
+        rows: [{ k: 'Pasokan', v: d.pasokan || '—' }, { k: 'Tahun roadmap', v: String(d.tahun || '—') }, d.targetEnergize && { k: 'Target energize', v: d.targetEnergize, wrap: true }, d.pic && { k: 'PIC', v: d.pic, wrap: true }, { k: 'Koordinat', v: `${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}` }],
+        note: d.catatan ? esc(d.catatan) : '', action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/dusun/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">${icon('arrowRight')} Buka di Lisdes Monitor</a>` }), MPOP_OPT);
       pts.push([d.lat, d.lng]);
     });
     if (showDesa) MP.desa.forEach(d => {
       const st = RDB_STATUS[d.latest] || RDB_STATUS['-'];
       const mk = L.circleMarker([d.lat, d.lng], { radius: 12, color: st.color, weight: 3.5, fillColor: '#fff', fillOpacity: .9 }).addTo(rdbLayer);
       mk.bindTooltip(`<b>${esc(d.nama)}</b><span>${esc(st.label)}</span>`, { direction: 'top', offset: [0, -12], className: 'kin-map-label', opacity: 1 });
-      mk.bindPopup(`<div class="kin-pop"><b>${esc(d.jenis || 'Desa')} ${esc(d.nama)}</b><div class="small muted">Kec. ${esc(d.kec)}, ${esc(d.kab)} · ${esc(d.kode)}</div>
-        <div class="kin-pop-row"><span>Status ${esc(latest.label)}</span><span class="badge ${st.cls}">${esc(st.label)}</span></div>
-        <div class="kin-pop-row"><span>Sejak</span><b>${esc(rdbSince(d).label)}</b></div>
-        ${d.progres || d.catatan ? `<div class="kin-pop-row"><span>Progres</span><b>${esc(d.progres || d.catatan)}</b></div>` : ''}
-        <div class="small muted" style="margin-top:6px">Koordinat dari ${esc(d.src)}</div>
-        <a class="btn btn-sm btn-outline" href="${RDB_URL}/#/rdb/${encodeURIComponent(d.kode)}" target="_blank" rel="noopener" style="margin-top:8px">${icon('arrowRight')} Buka di Lisdes Monitor</a></div>`, { maxWidth: 300, className: 'kin-popup' });
+      mk.bindPopup(mapPop({ accent: st.color, kicker: `${esc(d.jenis || 'Desa')} · ${esc(d.kode)}`, title: d.nama, sub: `Kec. ${esc(d.kec)}, ${esc(d.kab)}`, status: { label: st.label, color: st.color },
+        rows: [{ k: `Status ${latest.label}`, v: st.short || st.label, color: st.color }, { k: 'Sejak', v: rdbSince(d).label }, (d.progres || d.catatan) && { k: 'Progres', v: d.progres || d.catatan, wrap: true }],
+        note: `Koordinat dari ${esc(d.src)}`, action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/rdb/${encodeURIComponent(d.kode)}" target="_blank" rel="noopener">${icon('arrowRight')} Buka di Lisdes Monitor</a>` }), MPOP_OPT);
       pts.push([d.lat, d.lng]);
     });
     if (pts.length) rdbMap.fitBounds(pts, { padding: [36, 36], maxZoom: 11 }); else rdbMap.setView([-3.3, 129.0], 8);
@@ -899,12 +894,9 @@ function pageSistemNeraca(root) {
       pts.push(s.c);
       L.circleMarker(s.c, { radius: Math.max(6, Math.min(20, Math.sqrt(r.dm || 1) * 4)), color: '#fff', weight: 2, fillColor: color, fillOpacity: .92 }).addTo(sisMap)
         .bindTooltip(`<b>${esc(r.sistem || n)}</b><span>${fmt.dec(r.dm, 2)} MW · ${esc(r.status)}</span>`, { direction: 'top', offset: [0, -6], className: 'kin-map-label' })
-        .bindPopup(`<div class="kin-pop"><b>${esc(r.sistem || n)}</b><div class="small muted">ULP ${esc(s.ulp)}${r.dok ? ' · angka dokumen profil (tidak ada di neraca tanggal ini)' : ' · ' + esc(sisTglLabel(N.tgl))}</div>
-          <div class="kin-pop-row"><span>Status</span><span class="badge" style="background:${color};color:#fff">${esc(r.status)}</span></div>
-          <div class="kin-pop-row"><span>DP / DM</span><b>${fmt.dec(r.dp, 2)} / ${fmt.dec(r.dm, 2)} MW</b></div>
-          <div class="kin-pop-row"><span>Beban puncak</span><b>${fmt.dec(r.bp, 2)} MW</b></div>
-          <div class="kin-pop-row"><span>Cadangan</span><b style="color:${color}">${fmt.dec(r.cad, 2)} MW</b></div>
-          ${hopV != null && isFinite(hopV) ? `<div class="kin-pop-row"><span>HOP BBM</span><b>${fmt.dec(hopV, 1)} hari</b></div>` : ''}</div>`, { maxWidth: 300, className: 'kin-popup' });
+        .bindPopup(mapPop({ accent: color, kicker: `ULP ${esc(s.ulp)} · ${r.dok ? 'dokumen profil' : esc(sisTglLabel(N.tgl))}`, title: r.sistem || n, status: { label: r.status, color },
+          rows: [{ k: 'DP / DM', v: mpPair(fmt.dec(r.dp, 2), fmt.dec(r.dm, 2)), raw: true, unit: 'MW' }, { k: 'Beban puncak', v: fmt.dec(r.bp, 2), unit: 'MW' }, r.bebanPct != null && { k: 'Beban / DM', v: fmt.pct(r.bebanPct, 0), color: r.bebanPct > 90 ? C.red : r.bebanPct > 75 ? C.orange : C.green }, { k: 'Cadangan', v: fmt.dec(r.cad, 2), unit: 'MW', color, hi: true }, hopV != null && isFinite(hopV) && { k: 'HOP BBM', v: fmt.dec(hopV, 1), unit: 'hari' }],
+          note: r.dok ? 'Angka dari dokumen profil; sistem ini tidak ada di neraca tanggal terpilih.' : (r.catatan ? esc(r.catatan) : '') }), MPOP_OPT);
     });
     if (pts.length) sisMap.fitBounds(L.latLngBounds(pts).pad(0.12)); else sisMap.setView([-3.35, 129.6], 8);
   };
@@ -1539,10 +1531,9 @@ function pageKinerja(root) {
       const val = x.nko[m], st = kinStatus(val);
       const mk = L.circleMarker([g.lat, g.lng], { radius: x.isUP3 ? 11 : 9, color: '#fff', weight: 2.5, fillColor: st.color, fillOpacity: 1 }).addTo(kinMap);
       mk.bindTooltip(`<b>${esc(x.label.toUpperCase())}</b><span>NKO: ${kinHasVal(val) ? fmt.dec(val, 2) : 'N/A'}</span>`, { permanent: true, direction: g.labelDir || 'top', offset: [0, g.labelDir === 'bottom' ? 10 : -10], className: 'kin-map-label', opacity: 1 });
-      mk.bindPopup(`<div class="kin-pop"><img src="${g.foto}" alt="Kantor ${esc(x.label)}" loading="lazy" onerror="this.style.display='none'"><b>${esc(x.label)}</b><div class="small muted">${esc(g.alamat || '')} · ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}</div>
-        <div class="kin-pop-row"><span>NKO ${esc(kinMonthName(m))} ${D.year}</span><b style="color:${st.color}">${kinHasVal(val) ? fmt.dec(val, 2) : 'N/A'}</b></div>
-        <div class="kin-pop-row"><span>Status</span><span class="badge ${st.cls}">${esc(st.label)}</span></div>
-        ${x.key !== u.key ? `<button class="btn btn-sm btn-primary" type="button" data-kin-unit="${esc(x.key)}">${icon('arrowRight')} Lihat kinerja ${esc(x.label)}</button>` : ''}</div>`, { maxWidth: 300, className: 'kin-popup' });
+      mk.bindPopup(mapPop({ accent: st.color, img: g.foto, kicker: x.isUP3 ? 'Kantor UP3' : 'Unit layanan pelanggan', title: x.label, sub: `${esc(g.alamat || '')}`, status: { label: st.label, color: st.color },
+        rows: [{ k: `NKO ${kinMonthName(m)} ${D.year}`, v: kinHasVal(val) ? fmt.dec(val, 2) : 'N/A', color: st.color, hi: true }, { k: 'Koordinat', v: `${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}` }],
+        action: x.key !== u.key ? `<button class="btn btn-sm btn-primary" type="button" data-kin-unit="${esc(x.key)}">${icon('arrowRight')} Lihat kinerja ${esc(x.label)}</button>` : '' }), MPOP_OPT);
       pts.push([g.lat, g.lng]);
     });
     if (pts.length) kinMap.fitBounds(pts, { padding: [40, 40] });

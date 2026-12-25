@@ -112,9 +112,7 @@
 .pf-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 .pf-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .leaflet-container { font-family: inherit; }
-.pf-popup { font-size: 13px; line-height: 1.45; }
-.pf-popup b { display: block; font-size: 14px; margin-bottom: 2px; }
-.pf-popup .m { color: var(--muted); }
+/* popup peta: lihat css/map-pop.css */
 
 /* Anggaran per sumber */
 .pf-sumber { display: grid; gap: 12px; }

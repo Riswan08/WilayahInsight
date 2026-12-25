@@ -653,18 +653,7 @@ tr.kin-sub:hover { background: #F6F8FC; }
 .kin-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .kin-map-legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
 .leaflet-container { font-family: 'Inter', system-ui, sans-serif; position: relative; z-index: 0; isolation: isolate; } /* kurung z-index internal Leaflet (pane 400, kontrol 1000) agar tidak menembus topbar/sidebar/modal */
-.leaflet-tooltip.kin-map-label { background: #fff; border: 1px solid #cfd6de; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.12); padding: 4px 8px; line-height: 1.25; color: var(--text); white-space: nowrap; }
-.leaflet-tooltip.kin-map-label b { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; }
-.leaflet-tooltip.kin-map-label span { display: block; font-size: 10.5px; color: var(--text-2); }
-.leaflet-tooltip.kin-map-label::before { display: none; }
-.kin-popup .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: var(--shadow-lg, 0 12px 30px rgba(0,0,0,.18)); padding: 0; }
-.kin-popup .leaflet-popup-content { margin: 12px; width: auto !important; }
-.kin-pop { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
-.kin-pop img { width: 100%; max-height: 190px; object-fit: cover; border-radius: 10px; display: block; }
-.kin-pop > b { font-size: 14px; }
-.kin-pop-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-2); }
-.kin-pop-row b { font-size: 15px; }
-.kin-pop .btn { margin-top: 4px; justify-content: center; }
+/* popup & tooltip peta: lihat css/map-pop.css */
 @media (max-width: 640px) { .kin-map { height: 300px; } }
 /* Sematan Looker Studio (modul Sistem) */
 .sis-embed { position: relative; width: 100%; height: clamp(520px, 62vw, 860px); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #f3f6fb; }
