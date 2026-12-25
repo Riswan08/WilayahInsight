@@ -306,10 +306,12 @@
     window.__PF_AI = T;
   }
 
-  /* ---------- 05 Kinerja (KIN_SNAPSHOT · sama dengan modul Kinerja MATA) ---------- */
+  /* ---------- 05 Kinerja (data master server bila ada, kalau tidak KIN_SNAPSHOT · sama dengan modul Kinerja MATA) ---------- */
   let kinLatest = null;
-  if (typeof KIN_SNAPSHOT !== 'undefined') {
-    const S = KIN_SNAPSHOT, m = S.months.length - 1, up3 = S.units.find(u => u.isUP3), bulan = S.months[m], prevBulan = S.months[m - 1];
+  const kinMaster = typeof kinMasterData === 'function' ? kinMasterData() : null;
+  const kinSrc = kinMaster || (typeof KIN_SNAPSHOT !== 'undefined' ? KIN_SNAPSHOT : null);
+  if (kinSrc) {
+    const S = kinSrc, m = S.months.length - 1, up3 = S.units.find(u => u.isUP3), bulan = S.months[m], prevBulan = S.months[m - 1];
     const has = v => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
     const find = no => up3.kpi.find(k => k.no === no);
     const nko = up3.nko[m], nkoPrev = up3.nko[m - 1];
@@ -317,6 +319,8 @@
     const subs = up3.kpi.filter(k => !k.isGroup && has(k.pencapaian[m])); const tercapai = subs.filter(k => k.pencapaian[m] >= 100).length;
     const rank = S.units.filter(u => !u.isUP3).map(u => ({ u, v: u.nko[m], p: u.nko[m - 1] })).sort((a, b) => b.v - a.v);
     $('#kinBadge').textContent = `${S.months[0].slice(0, 3)}–${bulan.slice(0, 3)} ${S.year}`;
+    { const info = (typeof MASTER !== 'undefined' && MASTER.info && MASTER.info.kinerja) || null; const at = info && info.at ? new Date(info.at) : null;
+      $('#kinBadge').title = kinMaster ? `Data master server${at ? ' · diperbarui ' + at.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}${info && info.by ? ' oleh ' + info.by.replace(/\s*<.*$/, '') : ''}` : 'Data bawaan aplikasi (kinerja-data.js)'; }
     $('#kinLede').innerHTML = `UP3 Masohi mencatat NKO <b>${num(nko, 2)}</b> pada ${esc(bulan)} ${S.year} (skala nilai 110), ${nkoPrev != null ? (nko >= nkoPrev ? `naik ${num(nko - nkoPrev, 2)}` : `turun ${num(nkoPrev - nko, 2)}`) + ` dari ${esc(prevBulan)} (${num(nkoPrev, 2)})` : ''}. ${tercapai} dari ${subs.length} sub-indikator terukur mencapai target. ULP dengan NKO tertinggi: <b>${esc(rank[0].u.label)}</b> (${num(rank[0].v, 2)}). Sumber: ${esc(S.source)}.`;
     const kpiCard = (no, lbl, unit, good) => { const k = find(no); if (!k) return ''; const r = k.realisasi[m], t = k.target[m], p = k.pencapaian[m]; return statCard({ cls: has(p) && p >= 100 ? 'green' : 'orange', lbl, val: num(r, 2), unit, sub: `target ${k.polarity === 'min' ? '≤' : '≥'} ${num(t, 2)} ${unit}`, delta: has(p) ? `pencapaian ${pct(p, 1)}` : '', deltaCls: has(p) && p >= 100 ? 'up' : 'warn' }); };
     $('#kinCards').innerHTML = [
