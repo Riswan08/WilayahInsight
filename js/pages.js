@@ -685,7 +685,7 @@ function pageLisdesRdb(root) {
     if (typeof L === 'undefined' || !$('#rdbMap')) return;
     if (!rdbMap) {
       rdbMap = L.map('rdbMap', { scrollWheelZoom: false, attributionControl: true });
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Peta dasar &copy; Esri, HERE, Garmin, OpenStreetMap contributors' }).addTo(rdbMap);
+      mataTiles().addTo(rdbMap);
     }
     if (rdbLayer) rdbLayer.remove(); rdbLayer = L.layerGroup().addTo(rdbMap);
     const pts = [];
@@ -857,6 +857,11 @@ function pageSistemNeraca(root) {
       ${kpiCard({ icon: 'activity', color: 'green', label: 'Daya Mampu (DM)', value: fmt.dec(S.dm, 2), unit: 'MW', delta: delta(S.dm, P && P.dm) || { val: `${fmt.pct(S.dm / (S.dp || 1) * 100, 0)} dari DP`, good: true, label: 'derating ' + fmt.dec(S.dp - S.dm, 2) + ' MW' } })}
       ${kpiCard({ icon: 'trendUp', color: S.bebanPct > 90 ? 'red' : S.bebanPct > 75 ? 'amber' : 'primary', label: 'Beban Puncak (BP)', value: fmt.dec(S.bp, 2), unit: 'MW', delta: { val: `CAD ${fmt.dec(S.cad, 2)} MW`, good: S.cad > 0, label: `beban ${fmt.pct(S.bebanPct, 0)} dari DM` } })}
     </div>
+    <section class="card">
+      ${cardHead('Peta Sistem Kelistrikan · Pulau Seram', `${rows.length} sistem pembangkit per ${esc(sisTglLabel(N.tgl))} · warna = status neraca, ukuran titik = daya mampu · klik titik untuk rincian`)}
+      <div class="kin-map" id="sisMap" style="height:460px" role="region" aria-label="Peta sistem kelistrikan UP3 Masohi"></div>
+      <div class="kin-map-legend"><span><i style="background:${C.green};border-radius:50%"></i>Aman</span><span><i style="background:${C.orange};border-radius:50%"></i>Siaga</span><span><i style="background:${C.red};border-radius:50%"></i>Defisit</span><span><i style="background:#9AA3AE;border-radius:50%"></i>ukuran titik = daya mampu (MW)</span></div>
+    </section>
     ${sisRekapNeracaCard(ym)}
     ${sisEmbed('neraca', 'Dashboard UP3 Masohi (Neraca Daya)')}
     <div class="grid grid-2">
@@ -879,6 +884,31 @@ function pageSistemNeraca(root) {
       <tr><td></td><td><b>TOTAL${ulpF !== 'all' ? ' ULP ' + esc(ulpF) : ''}</b></td><td></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.dp || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.dm || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.bp || 0), 0), 2)}</b></td><td class="num"><b>${fmt.dec(L.reduce((a, r) => a + (r.cad || 0), 0), 2)}</b></td><td></td><td></td></tr></tbody></table></div>`;
   };
   draw(); sisBind(root, 'neraca');
+  /* ---- peta sistem kelistrikan (koordinat dari dokumen profil, angka dari neraca tanggal terpilih) ---- */
+  let sisMap = null;
+  const buildSisMap = () => {
+    if (typeof L === 'undefined' || typeof PROFIL === 'undefined' || !PROFIL.sistemKoor || !$('#sisMap')) return;
+    sisMap = L.map('sisMap', { scrollWheelZoom: false, attributionControl: true }); mataTiles().addTo(sisMap);
+    const norm = s => String(s).toUpperCase().replace(/[^A-Z]/g, ''), strip = k => k.replace('PLTD', '').replace('PLTMG', '').slice(0, 6);
+    const byKey = new Map(rows.map(r => [norm(r.sistem), r])); const pts = [];
+    Object.entries(PROFIL.sistemKoor).forEach(([n, s]) => {
+      const key = norm(n);
+      const r = byKey.get(key) || [...byKey.values()].find(x => { const a = norm(x.sistem); return a.includes(strip(key)) || key.includes(strip(a)); }) || { sistem: n, status: s.st, dp: s.dp, dm: s.dm, bp: s.bp, cad: +(s.dm - s.bp).toFixed(2), dok: true };
+      const color = r.status === 'Defisit' ? C.red : r.status === 'Siaga' ? C.orange : C.green;
+      const hopV = r.hop == null ? null : (typeof r.hop === 'object' ? r.hop.hop : r.hop);
+      pts.push(s.c);
+      L.circleMarker(s.c, { radius: Math.max(6, Math.min(20, Math.sqrt(r.dm || 1) * 4)), color: '#fff', weight: 2, fillColor: color, fillOpacity: .92 }).addTo(sisMap)
+        .bindTooltip(`<b>${esc(r.sistem || n)}</b><span>${fmt.dec(r.dm, 2)} MW · ${esc(r.status)}</span>`, { direction: 'top', offset: [0, -6], className: 'kin-map-label' })
+        .bindPopup(`<div class="kin-pop"><b>${esc(r.sistem || n)}</b><div class="small muted">ULP ${esc(s.ulp)}${r.dok ? ' · angka dokumen profil (tidak ada di neraca tanggal ini)' : ' · ' + esc(sisTglLabel(N.tgl))}</div>
+          <div class="kin-pop-row"><span>Status</span><span class="badge" style="background:${color};color:#fff">${esc(r.status)}</span></div>
+          <div class="kin-pop-row"><span>DP / DM</span><b>${fmt.dec(r.dp, 2)} / ${fmt.dec(r.dm, 2)} MW</b></div>
+          <div class="kin-pop-row"><span>Beban puncak</span><b>${fmt.dec(r.bp, 2)} MW</b></div>
+          <div class="kin-pop-row"><span>Cadangan</span><b style="color:${color}">${fmt.dec(r.cad, 2)} MW</b></div>
+          ${hopV != null && isFinite(hopV) ? `<div class="kin-pop-row"><span>HOP BBM</span><b>${fmt.dec(hopV, 1)} hari</b></div>` : ''}</div>`, { maxWidth: 300, className: 'kin-popup' });
+    });
+    if (pts.length) sisMap.fitBounds(L.latLngBounds(pts).pad(0.12)); else sisMap.setView([-3.35, 129.6], 8);
+  };
+  buildSisMap();
   $('#sisTgl').addEventListener('change', e => { SIS.ui.neracaTgl = e.target.value; sisSaveUi(); navigate({ soft: true }); });
   sisDrawBulanChart('#chSisBulan', sisNeracaBulanan(ym), 'neraca');
   $('#sisUlp').addEventListener('change', e => { SIS.ui.ulp = e.target.value; sisSaveUi(); navigate({ soft: true }); });
@@ -886,7 +916,7 @@ function pageSistemNeraca(root) {
   const ns = $('#sisNoteSave'); if (ns) ns.addEventListener('click', () => { const sn = SIS.data.neraca.find(x => x.tgl === N.tgl); if (sn) { sn.catatan = $('#sisNote').value.trim(); sisSave(`Catatan ${sisTglLabel(N.tgl)} diperbarui`); toast('Catatan tersimpan.'); } });
   mkChart($('#chSisUlp'), { type: 'bar', data: { labels: S.ulp.map(u => 'ULP ' + u.ulp), datasets: [barDs('DP', S.ulp.map(u => +u.dp.toFixed(2)), C.primaryLight), barDs('DM', S.ulp.map(u => +u.dm.toFixed(2)), C.primary), barDs('BP', S.ulp.map(u => +u.bp.toFixed(2)), C.green)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} MW` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' MW') } } });
-  return { export: () => ({ name: 'Neraca-Daya-' + N.tgl, headers: ['Tanggal', 'ULP', 'Sistem', 'Status', 'DP (MW)', 'DM (MW)', 'BP (MW)', 'CAD (MW)', 'Beban/DM %', 'HOP BBM (hari)', 'Catatan'], rows: rows.map(r => [N.tgl, r.ulp, r.sistem, r.status, r.dp, r.dm, r.bp, r.cad, r.bebanPct != null ? +r.bebanPct.toFixed(1) : '', r.hop && r.hop.hop != null ? r.hop.hop : '', r.catatan || '']) }) };
+  return { teardown: () => { if (sisMap) { sisMap.remove(); sisMap = null; } }, export: () => ({ name: 'Neraca-Daya-' + N.tgl, headers: ['Tanggal', 'ULP', 'Sistem', 'Status', 'DP (MW)', 'DM (MW)', 'BP (MW)', 'CAD (MW)', 'Beban/DM %', 'HOP BBM (hari)', 'Catatan'], rows: rows.map(r => [N.tgl, r.ulp, r.sistem, r.status, r.dp, r.dm, r.bp, r.cad, r.bebanPct != null ? +r.bebanPct.toFixed(1) : '', r.hop && r.hop.hop != null ? r.hop.hop : '', r.catatan || '']) }) };
 }
 
 /* ---------- HOP BBM ---------- */
@@ -1502,7 +1532,7 @@ function pageKinerja(root) {
   const buildMap = () => {
     if (kinMap || typeof L === 'undefined' || !$('#kinMap')) return;
     kinMap = L.map('kinMap', { scrollWheelZoom: false, attributionControl: true });
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Peta dasar &copy; Esri, HERE, Garmin, OpenStreetMap contributors' }).addTo(kinMap);
+    mataTiles().addTo(kinMap);
     const pts = [];
     kinUnits().forEach(x => {
       const g = KIN_UNIT_GEO[x.key]; if (!g) return;

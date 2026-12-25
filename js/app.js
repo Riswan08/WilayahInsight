@@ -82,6 +82,8 @@ const ICON_PATHS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
   cable: '<path d="M4 18V8a4 4 0 0 1 8 0v8a4 4 0 0 0 8 0V6"/><path d="M2 18h4M18 6h4"/>',
 };
+/* Ubin peta dasar bersama untuk semua peta Leaflet di MATA: OpenStreetMap berwarna (jalan, sungai, hutan, nama tempat) */
+const mataTiles = () => L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' });
 const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 
 /* ---------- Sumber data (tanpa demo) ---------- */

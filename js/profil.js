@@ -86,7 +86,7 @@
       statCard({ cls: 'blue', lbl: 'Daya tersambung', val: num(T.va / 1e6, 2), unit: 'MVA', sub: `${num(T.va)} VA · rata-rata ${num(T.vaplg, 0)} VA/plg`, delta: Pv ? `${T.va - Pv.va >= 0 ? '+' : ''}${num((T.va - Pv.va) / 1e6, 2)} MVA` : '', deltaCls: 'up' }),
       statCard({ cls: 'blue', lbl: 'Penjualan tenaga listrik', val: num(T.kwh / 1e6, 2), unit: 'GWh / bln', sub: `${num(T.kwh)} kWh · kumulatif ${num(yJ[2026][m], 2)} GWh`, delta: `${yoy(pj)} YoY`, deltaCls: pj >= 0 ? 'up' : 'warn' }),
       statCard({ cls: 'blue', lbl: 'Pendapatan penjualan', val: 'Rp ' + rpM(T.rp), sub: `harga rata-rata Rp ${num(T.rpkwh, 0)}/kWh · kumulatif Rp ${rpM(kumRp)}`, delta: Pv ? `${T.rp - Pv.rp >= 0 ? '+' : ''}${rpM(T.rp - Pv.rp)}` : '', deltaCls: 'up' }),
-      ...liveTegangan(m), docCards.slice(1)].join('');
+      ...liveTegangan(m), ...docCards.slice(1)].join('');
     const units = [...NIA_UNITS.filter(u => u !== 'UP3 MASOHI'), 'UP3 MASOHI'];
     $('#cntNia').textContent = `${NIA_UNITS.length - 1} ULP · ${niaMonthLabel(m)}`;
     $('#tblNiaga tbody').innerHTML = units.map(u => { const t = niaTotal(u, m), b = niaSeri('plg', 'bulanan', u)[m], k = niaSeri('plg', 'kumulatif', u)[m], up3 = u === 'UP3 MASOHI'; return `<tr${up3 ? ' class="total"' : ''}><td><b>${esc(niaUnitName(u))}</b></td><td class="num">${num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${num(b)}</td><td class="num">+${num(k)}</td><td class="num">${num(t.va / 1e6, 2)}</td><td class="num">${num(t.kwh)}</td><td class="num">Rp ${rpM(t.rp)}</td><td class="num">${num(t.rpkwh, 0)}</td></tr>`; }).join('');
