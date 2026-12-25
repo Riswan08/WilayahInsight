@@ -605,7 +605,7 @@ function rdbDashTiles(S) {
 function rdbLoginCard() {
   const srv = rdbCanServer(), rev = RDB.health && RDB.health.rev ? ` (server sumber sudah pada revisi ${RDB.health.rev})` : '';
   const head = srv
-    ? `<h3 style="font-size:16px">Hubungkan akun Lisdes Monitor untuk semua perangkat</h3><div class="small muted">Cukup satu kali: akun disimpan di server MATA (Data Master) dan pembaruan Lisdes Monitor terbaca otomatis di setiap perangkat tanpa masuk lagi${rev}.</div>`
+    ? `<h3 style="font-size:16px">Hubungkan akun Lisdes Monitor untuk semua perangkat</h3><div class="small muted">Cukup satu kali: akun disimpan di server MATA (Data Master) dan pembaruan Lisdes Monitor terbaca otomatis di setiap perangkat tanpa masuk lagi${rev}.${rdbToken() ? ' <b>Sesi di browser ini hanya berlaku untuk perangkat ini</b>; masukkan akun di sini agar perangkat lain ikut LIVE.' : ''}</div>`
     : `<h3 style="font-size:16px">Masuk akun Lisdes Monitor untuk pembaruan terkini</h3><div class="small muted">Tanpa masuk, MATA menampilkan data dasar yang dipublikasikan aplikasi sumber${rev}.</div>`;
   const note = srv
     ? `Akun yang sama dengan aplikasi <a href="${RDB_URL}" target="_blank" rel="noopener">Lisdes Monitor</a> (peran Tamu sudah cukup). Kredensial dikirim ke server MATA dengan kunci master, disimpan terenkripsi di Netlify, dan dipakai server untuk masuk ulang otomatis bila sesi sumber berakhir. Pembaruan diambil tiap 60 detik.`
@@ -645,7 +645,7 @@ function pageLisdesRdb(root) {
       ${kpiCard({ icon: 'alert', color: 'red', label: 'Desa Belum Berlistrik', value: fmt.num(S.B), unit: 'desa', delta: { val: `${S.B - S0.B > 0 ? '+' : ''}${S.B - S0.B}`, good: S.B - S0.B <= 0, label: `vs ${prev ? prev.short : '—'} · ${target.length} desa target PLN` } })}
       ${kpiCard({ icon: 'mapPin', color: 'amber', label: 'Dusun Belum Berlistrik (Roadmap)', value: fmt.num(dusun.length), unit: 'dusun', delta: { val: `${enr} energize`, good: enr > 0, label: `${kon} konstruksi · ${dusun.filter(d => d.tahap === 'perizinan').length} perizinan` } })}
     </div>
-    ${authed ? '' : rdbLoginCard()}
+    ${authed && !(rdbCanServer() && !rdbServerOn()) ? '' : rdbLoginCard()}
     <div class="grid grid-2">
       <section class="card">${cardHead('Tren Rasio Desa Berlistrik', `${esc(ps[0].label)} – ${esc(latest.label)} · ${ps.length} periode`)}<div class="chart-box h-260"><canvas id="chRdbTrend" role="img" aria-label="Tren rasio desa berlistrik"></canvas></div></section>
       <section class="card">${cardHead('Per Kabupaten', `Status desa per ${esc(latest.label)}`)}<div class="table-wrap"><table><thead><tr><th>Kabupaten</th><th class="num">Desa</th><th class="num">PLN</th><th class="num">Non-PLN</th><th class="num">LTSHE</th><th class="num">Belum</th><th style="min-width:140px">RDB PLN</th></tr></thead><tbody>
