@@ -334,6 +334,8 @@ footer.site-foot a:hover { color: var(--text); }
   .topnav nav a { padding: 12px 14px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
   .topnav nav a::after { content: '→'; color: rgba(255,255,255,.4); font-size: 14px; }
   .topnav nav a.nav-masuk { display: flex; margin-top: 6px; color: var(--primary); font-weight: 600; }
+  .topnav nav a.nav-profil { padding: 11px 13px; margin-bottom: 4px; border-radius: 14px; }
+  .topnav nav a.nav-profil::after { color: rgba(255, 214, 107, .7); }
   .topnav { border-radius: 30px; }
 }
 @media (max-width: 980px) {
