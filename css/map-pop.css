@@ -14,7 +14,7 @@
 
 /* Kepala: kicker kecil, judul, sub */
 .mpop-head { display: flex; flex-direction: column; gap: 2px; padding-right: 26px; }
-.mpop-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpop-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--acc); min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mpop-title { font-size: 15px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; text-wrap: balance; }
 .mpop-sub { font-size: 12px; color: var(--muted, #74819A); line-height: 1.4; }
 
@@ -45,7 +45,7 @@
 .leaflet-tooltip.kin-map-label::before { display: none; }
 /* Layar HP: popup lebih ringkas agar muat di peta yang lebih pendek */
 @media (max-width: 640px) {
-  .mpop { min-width: 216px; max-width: 82vw; padding: 13px 14px 12px; }
+  .mpop { min-width: 216px; max-width: min(82vw, calc(100vw - 116px)); padding: 13px 14px 12px; }
   .mpop > img { width: calc(100% + 28px); margin: 0 -14px 10px; height: 84px; }
   .mpop-title { font-size: 14px; }
   .mpop-sub { font-size: 11.5px; }

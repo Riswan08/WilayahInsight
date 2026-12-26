@@ -12,6 +12,7 @@ function mapPop(o) {
     ${o.note ? `<p class="mpop-note">${o.note}</p>` : ''}
     ${o.action ? `<div class="mpop-foot">${o.action}</div>` : ''}</div>`;
 }
-const MPOP_OPT = { maxWidth: 340, minWidth: 248, className: 'mpop-popup', autoPanPadding: [28, 28] };
+/* HP: jarak geser-otomatis lebih kecil agar popup selebar peta tetap masuk utuh */
+const MPOP_OPT = { maxWidth: 340, minWidth: 248, className: 'mpop-popup', autoPanPadding: (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? [6, 6] : [28, 28] };
 /* Nilai pecahan "a / b" dengan pemisah halus */
 const mpPair = (a, b) => `${a}<span class="sep">/</span>${b}`;

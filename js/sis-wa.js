@@ -188,7 +188,7 @@ async function sisWaCard(D, opt, mapCv) {
   }
   /* KPI 4 ubin */
   const tiles = [
-    { l: 'DAYA MAMPU (DM)', v: d2(S.dm), u: 'MW', f: `DP ${d2(S.dp)} MW · derating ${d2(S.dp - S.dm)}`, c: C.primary },
+    { l: 'DAYA MAMPU (DM)', v: d2(S.dm), u: 'MW', f: `Daya Pasang (DP) ${d2(S.dp)} MW`, c: C.primary },
     { l: 'BEBAN PUNCAK (BP)', v: d2(S.bp), u: 'MW', f: `${fmt.pct(S.bebanPct, 0)} dari DM${P ? ` · ${S.bp - P.bp >= 0 ? '▲' : '▼'} ${d2(Math.abs(S.bp - P.bp))} vs ${sisWaTglPendek(N.prev)}` : ''}`, c: S.bebanPct > 90 ? C.red : S.bebanPct > 75 ? C.orange : C.navy },
     { l: 'CADANGAN (CAD)', v: d2(S.cad), u: 'MW', f: 'CAD = DM − BP', c: S.cad > 0 ? C.green : C.red },
     { l: 'STATUS SISTEM', v: `${S.Aman}/${S.n}`, u: 'normal', f: null, c: S.Defisit ? C.red : S.Siaga ? C.orange : C.green },
