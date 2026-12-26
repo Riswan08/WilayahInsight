@@ -299,7 +299,9 @@ function sisWaOpen() {
       try { mapCv = await sisWaMap(D, 1000, 480); card = await sisWaCard(D, opt, mapCv); } catch (e) { card = null; }
       if (!root.isConnected || !q('waImg')) return;
       if (!card) { q('waImg').innerHTML = '<div class="wa-loading c-red">Kartu gagal disusun. Coba Susun ulang.</div>'; setBusy(false); return; }
-      const im = new Image(); im.alt = 'Kartu laporan beban puncak'; im.src = card.toDataURL('image/png'); q('waImg').innerHTML = ''; q('waImg').appendChild(im);
+      const im = new Image(); im.alt = 'Kartu laporan beban puncak'; im.src = card.toDataURL('image/png'); im.title = 'Ketuk untuk melihat ukuran penuh'; im.style.cursor = 'zoom-in';
+      im.addEventListener('click', async () => { const b = await sisWaBlob(card); if (!b) return; const u = URL.createObjectURL(b); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); });
+      q('waImg').innerHTML = ''; q('waImg').appendChild(im);
       if (!mapCv) toast('Peta tidak dapat dipotret; kartu dibuat tanpa peta.', true);
       setBusy(false);
     };
