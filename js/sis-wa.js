@@ -39,7 +39,7 @@ function sisWaPoints(D) {
 function sisWaText(D, opt) {
   const { N, S, P, rows, risky, snap } = D; const d2 = sisWaD2; const L = [];
   L.push('⚡ *LAPORAN BEBAN PUNCAK MALAM*', '🏢 *PLN UP3 MASOHI*', `📅 ${sisWaHari(N.tgl)}${opt.jam ? ' · ⏰ ' + opt.jam : ''}`, '');
-  L.push('📊 *RINGKASAN UP3*');
+  L.push('📊 *RINGKASAN SISTEM UP3 MASOHI*');
   L.push(`▫️ Daya Mampu : *${d2(S.dm)} MW* (DP ${d2(S.dp)} MW)`);
   const dBp = P ? S.bp - P.bp : null;
   L.push(`▫️ Beban Puncak : *${d2(S.bp)} MW* · ${fmt.pct(S.bebanPct, 0)} dari DM${dBp != null ? ` · ${dBp >= 0 ? '▲' : '▼'} ${d2(Math.abs(dBp))} MW vs ${sisTglLabel(N.prev)}` : ''}`);
@@ -258,10 +258,10 @@ async function sisWaCard(D, opt, mapCv) {
   sisWaTxt(ctx, 'Sumber: Menu Sistem – Neraca Daya 2026 Aplikasi MATA', PAD, fMid - 4, { size: 13.5, weight: 600, color: C.text });
   sisWaTxt(ctx, `Dibuat otomatis oleh MATA · ${location.host} · ${new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, PAD, fMid + 18, { size: 13, weight: 500, color: C.muted });
   { let fx = W - PAD; // kaki kanan: logo horizontal MATA (wordmark + tagline), lalu PLN dan Danantara di kirinya
-    if (wm) { const tag = 'Manajemen Aktivitas Terintegrasi & Aktual', ts = 10.5; ctx.font = `700 ${ts}px Inter, system-ui, sans-serif`; const tagW = ctx.measureText(tag).width;
-      const bw = Math.min(236, Math.max(170, tagW + 6)), bh = bw * wm.height / wm.width, bx = fx - bw, by = fMid - (bh + 4 + ts) / 2;
-      ctx.drawImage(wm, bx, by, bw, bh); sisWaTxt(ctx, tag, bx + bw / 2, by + bh + 4 + ts * .78, { size: ts, weight: 700, color: C.navy, align: 'center' }); fx = bx - 26;
-      ctx.fillStyle = 'rgba(20,33,61,.14)'; ctx.fillRect(fx + 8, fMid - 22, 1, 44); fx -= 10; }
+    if (wm) { const tag = 'Manajemen Aktivitas Terintegrasi & Aktual', ts = 6.8, bh = 36, bw = bh * wm.width / wm.height; ctx.font = `700 ${ts}px Inter, system-ui, sans-serif`; const tagW = ctx.measureText(tag).width;
+      const blkW = Math.max(bw, tagW), bx = fx - blkW / 2 - bw / 2, by = fMid - (bh + 3 + ts) / 2;
+      ctx.drawImage(wm, bx, by, bw, bh); sisWaTxt(ctx, tag, bx + bw / 2, by + bh + 3 + ts * .78, { size: ts, weight: 700, color: C.navy, align: 'center' }); fx -= blkW + 22;
+      ctx.fillStyle = 'rgba(20,33,61,.14)'; ctx.fillRect(fx + 4, fMid - 18, 1, 36); fx -= 14; }
     if (pln) { const h2 = 30, w2 = h2 * pln.width / pln.height; fx -= w2; ctx.drawImage(pln, fx, fMid - h2 / 2, w2, h2); fx -= 18; }
     if (dnt) { const h2 = 24, w2 = h2 * dnt.width / dnt.height; fx -= w2; ctx.drawImage(dnt, fx, fMid - h2 / 2, w2, h2); }
   }
