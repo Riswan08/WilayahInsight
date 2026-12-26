@@ -18,6 +18,7 @@
   const rpM = v => num(v / 1e9, 2) + ' M';
   const C = { primary: '#1F6FE0', primaryLight: '#9CC4F5', green: '#33A04A', orange: '#F28C28', yellow: '#F4D23A', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9', amber: '#E0A312', dark: '#0F1F3F', muted: '#74819A', grid: 'rgba(20,35,70,.07)' };
   const P = PROFIL;
+  let seram = null; // handle peta Pulau Seram (js/seram-map.js)
   const statCard = ({ cls = '', lbl, val, unit = '', sub = '', delta = '', deltaCls = '' }) => `<div class="pf-stat ${cls}"><div class="lbl">${lbl}</div><div class="val">${val}${unit ? `<small>${unit}</small>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${delta ? `<span class="delta ${deltaCls}">${delta}</span>` : ''}</div>`;
   const bar = (p, color) => `<div class="pf-bar"><div class="track"><div class="fill" style="width:${Math.max(0, Math.min(100, p || 0))}%;background:${color}"></div></div><span>${pct(p, 0)}</span></div>`;
   const pill = (txt, cls) => `<span class="pf-pill ${cls}">${esc(txt)}</span>`;
@@ -126,7 +127,7 @@
     $('#cntSis').textContent = `${rows.length} sistem · ${sisTglLabel(R.tgl)}`;
     $('#tblSis tbody').innerHTML = rows.map(r => { const beban = r.dm ? r.bp / r.dm * 100 : 0; return `<tr><td><b>${esc(r.sistem)}</b>${r.carry ? `<span class="sub">rekap ${esc(sisTglLabel(r.carry))}</span>` : ''}</td><td>${esc(r.ulp || '—')}</td><td>${stPill(r.status)}</td><td class="num">${num(r.dp, 2)}</td><td class="num">${num(r.dm, 2)}</td><td class="num"><b>${num(r.bp, 2)}</b></td><td class="num" style="color:${r.cad < 0 ? C.red : 'inherit'}">${num(r.cad, 2)}</td><td>${bar(beban, beban >= 100 ? C.red : beban >= 85 ? C.orange : C.green)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="pf-muted">Tidak ada sistem pada filter ini.</td></tr>';
     $('#sisNote').innerHTML = `DP = daya terpasang · DM = daya mampu · BP = beban puncak malam · CAD = DM − BP. ${R.src === 'live' ? `Ditarik langsung dari Google Sheets sumber laporan <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Looker Studio Monitoring Beban Puncak Sistem UP3 Masohi</a>, sama dengan halaman Sistem di MATA.` : R.src === 'doc' ? 'Sumber: monitoring beban puncak malam 9 September 2026 (dokumen profil); data langsung belum tersedia.' : 'Sumber: data Sistem di aplikasi MATA.'}`;
-    if (map) drawMap(mapLayer);
+    if (seram && seram.layer() === 'sistem') seram.draw('sistem');
     renderTags();
     renderSld();
   }
@@ -241,78 +242,8 @@
   $('#cntDesaBelum').textContent = `${W.desaBelum.length} desa`;
   $('#tblDesaBelum').innerHTML = tbl([th('Kabupaten'), th('Kecamatan'), th('Desa'), th('Status')], W.desaBelum.map(r => `<tr><td>${esc(r.kab)}</td><td>${esc(r.kec)}</td><td><b>${esc(r.desa)}</b></td><td>${pill(r.st, r.st === 'LTSHE' ? 'warn' : 'bad')}</td></tr>`));
 
-  /* Peta */
-  let map = null, mapLayer = 'unit', layerGroup = null;
-  /* Pandangan tetap: seluruh wilayah kerja (Pulau Seram & kepulauan SBT) untuk ketiga lapisan; zoomSnap 0 agar pulau memenuhi peta di ukuran layar apa pun */
-  const SERAM_PTS = [...Object.values(P.koorNer), ...Object.values(P.sistemKoor).map(x => x.c)];
-  const fitSeram = () => map.fitBounds(SERAM_PTS, { padding: [18, 18], animate: false });
-  const warnaPeta = { ...P.warnaUlp, 'ULP Bula': '#8B5A2B', 'ULP Kobisonta': '#E64A9B' }; // khusus titik peta lapisan Unit (grafik/tabel tetap warna ULP standar)
-  function drawMap(lay) {
-    if (!map) return; mapLayer = lay;
-    if (layerGroup) layerGroup.remove(); layerGroup = L.layerGroup().addTo(map);
-    const legend = []; const rs = map.getSize().x < 520 ? .7 : 1; // HP: titik lebih kecil agar tidak saling tumpang tindih
-    if (lay === 'unit') {
-      Object.entries(P.koorNer).forEach(([n, c]) => { const isUlp = n.startsWith('ULP'), ulp = ulpOf(n), color = warnaPeta[ulp] || C.muted, d = P.neraca.find(r => r.n === n);
-        L.circleMarker(c, { radius: (isUlp ? 10 : 6) * rs, color: '#fff', weight: 2, fillColor: color, fillOpacity: .95 }).bindPopup(mapPop({ accent: color, kicker: isUlp ? 'ULP induk' : `Kantor pelayanan · ${esc(ulp)}`, title: n,
-          rows: d ? [{ k: 'Pelanggan', v: num(d.p), unit: 'plg', hi: true }, { k: 'Daya tersambung', v: num(d.d / 1e6, 2), unit: 'MVA' }, { k: 'Penjualan', v: num(d.k / 1e6, 2), unit: 'GWh/bln' }] : [] }), MPOP_OPT).addTo(layerGroup); });
-      ulpList.forEach(u => legend.push(`<span><i style="background:${warnaPeta[u]}"></i>${esc(u)}</span>`)); legend.push('<span><i style="background:#999;width:12px;height:12px"></i>titik besar = ULP induk</span>');
-    } else if (lay === 'sistem') {
-      const R = sisRows(); const byKey = new Map(R.rows.map(r => [r.sistem.toUpperCase().replace(/[^A-Z]/g, ''), r]));
-      Object.entries(P.sistemKoor).forEach(([n, s]) => { const key = n.toUpperCase().replace(/[^A-Z]/g, ''); const r = byKey.get(key) || [...byKey.values()].find(x => { const a = x.sistem.toUpperCase().replace(/[^A-Z]/g, ''); return a.includes(key.replace('PLTD', '').replace('PLTMG', '').slice(0, 6)) || key.includes(a.replace('PLTD', '').replace('PLTMG', '').slice(0, 6)); }) || { status: s.st, dp: s.dp, dm: s.dm, bp: s.bp, cad: +(s.dm - s.bp).toFixed(2) };
-        const color = r.status === 'Defisit' ? C.red : r.status === 'Siaga' ? C.orange : C.green;
-        L.circleMarker(s.c, { radius: Math.max(6, Math.min(18, Math.sqrt(r.dm || 1) * 4)) * rs, color: '#fff', weight: 2, fillColor: color, fillOpacity: .9 }).bindPopup(mapPop({ accent: color, kicker: `ULP ${esc(s.ulp)}`, title: n, status: { label: r.status, color }, note: R.src === 'live' ? 'Angka langsung dari modul Sistem MATA.' : 'Angka dari dokumen profil.',
-          rows: [{ k: 'DP / DM', v: mpPair(num(r.dp, 2), num(r.dm, 2)), raw: true, unit: 'MW' }, { k: 'Beban puncak', v: num(r.bp, 2), unit: 'MW' }, { k: 'Cadangan', v: num(r.cad, 2), unit: 'MW', color, hi: true }] }), MPOP_OPT).addTo(layerGroup); });
-      legend.push(`<span><i style="background:${C.green}"></i>Aman</span><span><i style="background:${C.orange}"></i>Siaga</span><span><i style="background:${C.red}"></i>Defisit</span><span><i style="background:#999;width:12px;height:12px"></i>ukuran titik = daya mampu</span>`);
-    } else if (lay === 'desa') {
-      /* Lapisan desa/dusun belum berlistrik: sama dengan peta Lisdes MATA (adapter lisdes-rdb.js → Lisdes Monitor) */
-      const rdbOk = typeof rdbMapPoints === 'function' && typeof RDB !== 'undefined' && RDB.base;
-      if (!rdbOk) {
-        legend.push(`<span>${typeof RDB !== 'undefined' && RDB.error ? esc(RDB.error) : 'Memuat data desa dari Lisdes Monitor…'}</span>`);
-      } else {
-        const MP = rdbMapPoints(), latest = rdbLatest(), S = rdbSummary(latest.key), pts = [];
-        const tahapOf = id => RDB_DUSUN_TAHAP.find(t => t.id === id) || RDB_DUSUN_TAHAP[0];
-        const ring = col => `<i style="background:#fff;border:3px solid ${col};width:7px;height:7px"></i>`;
-        MP.dusun.forEach(d => {
-          const t = tahapOf(d.tahap);
-          L.circleMarker([d.lat, d.lng], { radius: 7, color: '#fff', weight: 2, fillColor: t.color, fillOpacity: .95 })
-            .bindTooltip(`<b>${esc(d.dusun)}</b><span>Desa ${esc(d.desa)} · ${esc(d.pasokan || '')}</span>`, { direction: 'top', offset: [0, -7], className: 'kin-map-label', opacity: 1 })
-            .bindPopup(mapPop({ accent: t.color, kicker: `Dusun belum berlistrik · ${esc(d.kab)}`, title: `Dusun ${d.dusun}`, sub: `Desa ${esc(d.desa)}, Kec. ${esc(d.kec)}`, status: { label: t.label, color: t.color },
-              rows: [{ k: 'Pasokan', v: d.pasokan || '—' }, { k: 'Tahun roadmap', v: String(d.tahun || '—') }, d.targetEnergize && { k: 'Target energize', v: d.targetEnergize, wrap: true }, d.pic && { k: 'PIC', v: d.pic, wrap: true }],
-              note: d.catatan ? esc(d.catatan) : '', action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/dusun/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Buka di Lisdes Monitor →</a>` }), MPOP_OPT).addTo(layerGroup);
-          pts.push([d.lat, d.lng]);
-        });
-        MP.desa.forEach(d => {
-          const st = RDB_STATUS[d.latest] || RDB_STATUS['-'];
-          L.circleMarker([d.lat, d.lng], { radius: 11, color: st.color, weight: 3.5, fillColor: '#fff', fillOpacity: .9 })
-            .bindTooltip(`<b>${esc(d.nama)}</b><span>${esc(st.label)}</span>`, { direction: 'top', offset: [0, -11], className: 'kin-map-label', opacity: 1 })
-            .bindPopup(mapPop({ accent: st.color, kicker: `${esc(d.jenis || 'Desa')} · ${esc(d.kode)}`, title: d.nama, sub: `Kec. ${esc(d.kec)}, ${esc(d.kab)}`, status: { label: st.label, color: st.color },
-              rows: [{ k: `Status ${esc(latest.label)}`, v: st.short || st.label, color: st.color }, { k: 'Sejak', v: rdbSince(d).label }, (d.progres || d.catatan) && { k: 'Progres', v: d.progres || d.catatan, wrap: true }],
-              note: `Koordinat dari ${esc(d.src)}`, action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/rdb/${encodeURIComponent(d.kode)}" target="_blank" rel="noopener">Buka di Lisdes Monitor →</a>` }), MPOP_OPT).addTo(layerGroup);
-          pts.push([d.lat, d.lng]);
-        });
-        const nB = MP.desa.filter(d => d.latest === 'B').length, nL = MP.desa.filter(d => d.latest === 'L').length, nN = MP.desa.filter(d => d.latest === 'N').length;
-        if (nB || !(nL || nN)) legend.push(`<span>${ring(C.red)}Desa tanpa listrik (${nB})</span>`);
-        if (nL) legend.push(`<span>${ring(C.blue)}Desa LTSHE (${nL})</span>`);
-        if (nN) legend.push(`<span>${ring(C.amber)}Desa listrik non-PLN (${nN})</span>`);
-        RDB_DUSUN_TAHAP.forEach(t => { const n = MP.dusun.filter(d => d.tahap === t.id).length; if (n) legend.push(`<span><i style="background:${t.color}"></i>Dusun ${esc(t.label.toLowerCase())} (${n})</span>`); });
-        /* batas pandang hanya titik di wilayah kerja (Pulau Seram & sekitarnya); titik dengan koordinat sumber keliru tetap digambar tetapi tidak menarik zoom */
-        const inArea = ([la, ln]) => la > -5.3 && la < -2.2 && ln > 127.3 && ln < 132.5;
-        const outNames = [...MP.desa.filter(d => !inArea([d.lat, d.lng])).map(d => d.nama), ...MP.dusun.filter(d => !inArea([d.lat, d.lng])).map(d => 'Dusun ' + d.dusun)];
-        const sync = typeof rdbAuthed === 'function' && rdbAuthed() ? `pembaruan server rev ${RDB.rev}${RDB.lastSync ? ' · sinkron ' + new Date(RDB.lastSync).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'data dasar publik';
-        legend.push(`<span class="pf-legend-note">Sumber Lisdes Monitor UP3 Masohi · status ${esc(latest.label)} · <b>${S.total - S.P} desa belum berlistrik PLN</b> dari ${S.total} (${S.L} LTSHE · ${S.N} non-PLN · ${S.B} tanpa listrik) · ${MP.dusun.length} dusun belum berlistrik dalam roadmap${MP.desaTanpaKoordinat ? ` · ${MP.desaTanpaKoordinat} desa belum punya koordinat` : ''}${outNames.length ? ` · ${outNames.length} titik di luar Pulau Seram (koordinat sumber perlu dikoreksi: ${esc([...new Set(outNames)].join(', '))})` : ''} · ${sync} · klik titik untuk detail.</span>`);
-      }
-    }
-    fitSeram();
-    $('#mapLegend').innerHTML = legend.join('');
-  }
-  if (window.L && $('#peta')) {
-    map = L.map('peta', { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0 }).setView([-3.35, 129.6], 8); // zoomSnap 0: fitBounds memakai zoom pecahan sehingga Pulau Seram memenuhi peta
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
-    L.control.attribution({ prefix: false }).addAttribution('© OpenStreetMap').addTo(map);
-    drawMap('unit');
-    $('#segMap').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segMap button').forEach(x => x.classList.toggle('on', x === b)); drawMap(b.dataset.lay); });
-    document.addEventListener('lisdesrdb:update', () => { if (mapLayer === 'desa') drawMap('desa'); }); // data dasar/pembaruan Lisdes Monitor tiba → gambar ulang lapisan desa
-  }
+  /* Peta Pulau Seram (3 lapisan) — modul bersama js/seram-map.js, juga dipakai Dashboard MATA */
+  if (window.L && $('#peta') && typeof seramMap === 'function') seram = seramMap('peta', { legend: 'mapLegend', seg: 'segMap', sisRows });
 
   /* ---------- 04 Anggaran investasi (LKAI · sama dengan modul Anggaran MATA) ---------- */
   if (typeof AI_LKAI !== 'undefined') {

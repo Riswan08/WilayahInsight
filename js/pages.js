@@ -14,17 +14,15 @@ function liveListener() {
 const liveHarian7 = () => { if (!isLive()) return null; const tgl = liveTanggal(); const days = Array.from({ length: 7 }, (_, i) => shiftDate(tgl, i - 6)); return days.map(d => LIVE.range.filter(o => isoDate(o.mulai) === d).length); };
 
 /* ======================= DASHBOARD ======================= */
+let dashMapLayer = 'unit';
 function pageDashboard(root) {
-  const AI = aiTotals(), AT = AI.T, MD = typeof lisMduSummary === 'function' ? lisMduSummary() : null;
+  const AI = aiTotals(), AT = AI.T;
   const KU = kinUnit('up3'), KM = KU.nko.length - 1, KS = kinSummary(KU, KM), KR = kinRanking(KM).filter(r => !r.isUP3);
   const kFind = no => KU.kpi.find(k => k.no === no);
   const active = activeOutages();
   const terdampak = active.reduce((s, o) => s + (o.pelanggan || 0), 0);
   const live = isLive();
   const realPct = aiPct(AT.terbayar, AT.nilaiAKI);
-  const lisLive = typeof LIS !== 'undefined' && LIS.enabled && lisHasData();
-  const LS = lisLive ? lisSummary() : null;
-  const lisdesPct = lisLive ? (LS.status['Selesai'] || 0) / (LS.n || 1) * 100 : 0;
   const rdbOk = typeof RDB !== 'undefined' && RDB.base; const RS = rdbOk ? rdbSummary() : null, RSp = rdbOk ? rdbPrev() : null, RS0 = rdbOk && RSp ? rdbSummary(RSp.key) : RS, RL = rdbOk ? rdbLatest() : null;
   const saidi = kFind('3a'), saifi = kFind('3b'), susut = kFind('2');
   const ND = typeof niaData === 'function' ? niaData() : null, NMs = ND ? niaMonths() : [], NM = NMs.length ? NMs[NMs.length - 1] : null;
@@ -45,13 +43,16 @@ function pageDashboard(root) {
     ${pageHead(`${greeting()}, ${esc(who.name)} 👋`, `Anda masuk sebagai <b>${esc(who.role)}</b>. Berikut ringkasan aktivitas UP3 Masohi yang terintegrasi dan aktual hari ini.`, `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
     <div class="grid grid-4">
       ${kpiCard({ icon: 'wallet', color: 'primary', label: 'Terbayar Anggaran Investasi', value: fmt.rp(AT.terbayar), delta: { val: fmt.pct(realPct), good: realPct >= 75, label: 'dari AKI ' + fmt.rp(AT.nilaiAKI) }, spark: AI.fungsi.map(f => f.terbayar / M) })}
-      ${lisLive
-        ? kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026 · Live', value: fmt.pct(LS.realisasi), delta: { val: `${LS.realisasi - LS.rencana >= 0 ? '+' : ''}${fmt.dec(LS.realisasi - LS.rencana)} pp`, good: LS.realisasi >= LS.rencana, label: `vs rencana · ${LS.status['Selesai'] || 0}/${LS.n} selesai` }, spark: LS.perUp3.map(u => u.realisasi) })
-        : rdbOk ? kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik PLN', value: fmt.pct(RS.rdbPln), delta: { val: `${RS.rdbPln - RS0.rdbPln >= 0 ? '+' : ''}${fmt.dec(RS.rdbPln - RS0.rdbPln, 2)} pp`, good: RS.rdbPln >= RS0.rdbPln, label: `${RS.P}/${RS.total} desa · ${RL.label}` }, spark: rdbTrend().slice(-16).map(t => t.rdbPln) })
-        : kpiCard({ icon: 'home', color: 'green', label: 'Progres Lisdes 2026', value: '—', delta: { val: lisConfigured() ? 'menghubungkan…' : 'belum terhubung', good: false, label: 'sumber UPPK Maluku' } })}
+      ${rdbOk ? kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik PLN', value: fmt.pct(RS.rdbPln), delta: { val: `${RS.rdbPln - RS0.rdbPln >= 0 ? '+' : ''}${fmt.dec(RS.rdbPln - RS0.rdbPln, 2)} pp`, good: RS.rdbPln >= RS0.rdbPln, label: `${RS.P}/${RS.total} desa · ${RL.label}` }, spark: rdbTrend().slice(-16).map(t => t.rdbPln) }) : kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik PLN', value: '—', delta: { val: typeof RDB !== 'undefined' && RDB.error ? 'koneksi bermasalah' : 'memuat…', good: false, label: 'sumber Lisdes Monitor UP3 Masohi' } })}
       ${kpiCard({ icon: 'zapOff', color: 'red', label: 'Padam Berlangsung · Live', value: fmt.num(active.length), unit: 'gangguan', delta: { val: `${fmt.num(LIVE.list.length)} ${liveIsRange() ? 'dalam periode' : 'hari ini'}`, good: active.length === 0, label: liveAuthed() ? (LIVE.lastSync ? `UP3 Masohi · ${fmt.time(LIVE.lastSync)}` : 'menyinkronkan…') : 'belum masuk' }, spark: liveHarian7() })}
       ${kpiCard({ icon: 'activity', color: KS.nko >= 100 ? 'green' : 'amber', label: 'NKO UP3 Masohi', value: fmt.dec(KS.nko, 2), unit: '/ 110', delta: KS.prev != null ? { val: `${KS.nko - KS.prev >= 0 ? '+' : ''}${fmt.dec(KS.nko - KS.prev, 2)}`, good: KS.nko >= KS.prev, label: `vs ${kinMonthName(KM - 1)}` } : null, spark: KU.nko })}
     </div>
+
+    <section class="card">
+      ${cardHead('Peta Pulau Seram · wilayah kerja UP3 Masohi', '5 ULP · 26 kantor pelayanan · 26 sistem kelistrikan · desa & dusun belum berlistrik (Lisdes Monitor)', `<div class="seg seg-map" id="dashSeg" role="group" aria-label="Lapisan peta"><button type="button" data-lay="unit">Unit (ULP &amp; KP)</button><button type="button" data-lay="sistem">Sistem kelistrikan</button><button type="button" data-lay="desa">Desa belum berlistrik</button></div>`)}
+      <div id="dashMap" class="kin-map seram-map" role="region" aria-label="Peta Pulau Seram wilayah kerja UP3 Masohi"></div>
+      <div class="seram-legend" id="dashMapLegend"></div>
+    </section>
 
     <div class="grid grid-8-4">
       <section class="card">
@@ -66,15 +67,8 @@ function pageDashboard(root) {
         </div>
       </section>
       <section class="card">
-        ${cardHead(MD ? 'Material MDU Lisdes · Live' : 'Material MDU Lisdes', MD ? `${MD.items} item KR · ${MD.lokasi} lokasi · UPPK Maluku` : '', `<a class="btn btn-ghost btn-sm" href="#/material">Lihat Semua</a>`)}
-        ${MD ? `<div class="donut-row">
-          <div class="donut-wrap"><canvas id="chDashMat" role="img" aria-label="Material diambil vendor"></canvas><div class="donut-center"><b>${fmt.pct(MD.pctDiambil, 0)}</b><span>Diambil</span></div></div>
-          <div class="legend">
-            ${legendItem(C.green, 'Sudah diambil vendor', `${fmt.num(MD.totalDiambil)} satuan`, fmt.pct(MD.pctDiambil, 0))}
-            ${legendItem(C.amber, 'Belum diambil', `${fmt.num(Math.max(0, MD.totalVol - MD.totalDiambil))} satuan`, fmt.pct(100 - MD.pctDiambil, 0))}
-          </div>
-        </div>
-        <div class="note mt-4"><span class="ico">${icon('package')}</span><div><b>Status KR</b>${Object.entries(MD.kr).map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}</div></div>` : `<div class="empty">${typeof lisConfigured === 'function' && lisConfigured() ? 'Mengambil data material MDU dari sumber…' : 'Belum terhubung ke sumber Material MDU (UPPK Maluku). Sambungkan di Lisdes → Progres Lisdes 2026 (UPPK).'}</div>`}
+        ${cardHead('Rasio Desa Berlistrik', rdbOk ? `Sumber: Lisdes Monitor UP3 Masohi · ${esc(RL.label)}` : 'Sumber: Lisdes Monitor UP3 Masohi', `<a class="btn btn-ghost btn-sm" href="#/lisdes?view=rdb">Lihat Lisdes</a>`)}
+        ${rdbOk ? rdbDashTiles(RS) : `<div class="empty">${typeof RDB !== 'undefined' && RDB.error ? 'Koneksi Lisdes Monitor bermasalah. ' + esc(RDB.error) : 'Memuat data desa berlistrik dari Lisdes Monitor…'}</div>`}
       </section>
     </div>
 
@@ -111,20 +105,10 @@ function pageDashboard(root) {
       </div>` : `<div class="empty">${typeof NIA !== 'undefined' && NIA.live.status === 'error' ? 'Data niaga belum dapat ditarik: ' + esc(NIA.live.error) : 'Memuat data niaga dari Google Sheets…'}</div>`}
     </section>
 
-    <div class="grid grid-4-4-4">
+    <div class="grid grid-2">
       <section class="card">
         ${cardHead(live ? 'Padam Berlangsung · Live' : 'Padam Aktif Terbaru', live ? 'Sumber: Pantau Padam UP3 Masohi' : '', `<a class="btn btn-ghost btn-sm" href="#/padam">Lihat Semua</a>`)}
         ${active.length ? `<div class="ranked">${active.slice(0, 5).map((o, i) => `<div class="ranked-item"><span class="rank ${i < 3 ? 'rank-' + (i + 1) : 'rank-n'}">${i + 1}</span><span class="ranked-thumb ${o.status === 'Penanganan' ? 'bg-orange' : 'bg-amber'}">${icon('zapOff')}</span><div class="ranked-text"><b>${esc(o.penyulang)}</b><span>${esc(o.unit)} · ${o.pelanggan ? fmt.num(o.pelanggan) + ' plg' : esc(o.penyebab)}</span></div><span class="ranked-val" data-dur="${o.id}">${fmt.dur(outageDuration(o))}</span></div>`).join('')}</div>` : `<div class="empty">${live && !liveAuthed() ? 'Masuk ke sumber live di menu Pantau Padam.' : live && !LIVE.lastSync ? 'Menyinkronkan data live…' : 'Tidak ada padam berlangsung. Semua penyulang normal.'}</div>`}
-      </section>
-      <section class="card">
-        ${cardHead(lisLive ? 'Progres Lisdes 2026 · Live' : rdbOk ? 'Rasio Desa Berlistrik' : 'Progres Lisdes 2026', lisLive ? 'Sumber: UPPK Maluku' : rdbOk ? `Sumber: Lisdes Monitor UP3 Masohi · ${esc(RL.label)}` : 'Sumber: UPPK Maluku (live)', `<a class="btn btn-ghost btn-sm" href="#/lisdes?view=${lisLive ? 'progres' : 'rdb'}">${lisLive ? 'Lihat Semua' : 'Buka Lisdes'}</a>`)}
-        ${lisLive ? `<div class="gauge-wrap"><canvas id="chDashGauge" role="img" aria-label="Progres desa program listrik desa"></canvas><div class="gauge-center"><b>${fmt.pct(lisdesPct, 0)}</b><span>${LS.status['Selesai'] || 0} dari ${LS.n} lokasi selesai</span></div></div>` : ''}
-        ${lisLive ? `<div class="status-tiles">
-          <div class="status-tile"><span class="pct c-green">${fmt.pct((LS.status['Selesai'] || 0) / LS.n * 100, 0)}</span><b>${LS.status['Selesai'] || 0}</b><small>Selesai</small></div>
-          <div class="status-tile"><span class="pct c-orange">${fmt.pct((LS.status['On Progress'] || 0) / LS.n * 100, 0)}</span><b>${LS.status['On Progress'] || 0}</b><small>On Progress</small></div>
-          <div class="status-tile"><span class="pct c-amber">${fmt.pct((LS.status['Belum Mulai'] || 0) / LS.n * 100, 0)}</span><b>${LS.status['Belum Mulai'] || 0}</b><small>Belum Mulai</small></div>
-          <div class="status-tile"><span class="pct c-muted">${fmt.pct(LS.realisasi, 0)}</span><b>${fmt.pct(LS.rencana, 0)}</b><small>Real. / Rencana</small></div>
-        </div>` : rdbOk ? rdbDashTiles(RS) : `<div class="empty">${lisConfigured() ? (LIS.error ? 'Koneksi Lisdes bermasalah. ' + esc(LIS.error) : 'Mengambil data progres Lisdes dari sumber…') : 'Belum terhubung ke sumber data Lisdes. Sambungkan di menu Lisdes.'}</div>`}
       </section>
       <section class="card">
         ${cardHead('Insight Kinerja', '', '', 'bulb')}
@@ -142,9 +126,8 @@ function pageDashboard(root) {
   // charts
   mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
-  if (MD) donut($('#chDashMat'), ['Sudah diambil', 'Belum diambil'], [MD.totalDiambil, Math.max(0, MD.totalVol - MD.totalDiambil)], [C.green, C.amber]);
   if (NT) { const b25 = niaBulananDariKumulatif(NY[2025]), b26 = niaSeri('jual', 'bulanan', 'UP3 MASOHI'); mkChart($('#chDashNia'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), b25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), b26.map((v, i) => NMs.includes(i) ? +(v / 1e6).toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' GWh') } } }); }
-  if (lisLive) gauge($('#chDashGauge'), [{ label: 'Selesai', value: LS.status['Selesai'] || 0 }, { label: 'On Progress', value: LS.status['On Progress'] || 0 }, { label: 'Belum Mulai', value: LS.status['Belum Mulai'] || 0 }], [C.green, C.orange, C.amber]);
+  const dashMap = typeof seramMap === 'function' ? seramMap('dashMap', { legend: 'dashMapLegend', seg: 'dashSeg', layer: dashMapLayer, tiles: mataTiles, onLayer: l => { dashMapLayer = l; } }) : null; // lapisan terakhir dipertahankan saat dashboard digambar ulang oleh pembaruan live
   const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = LIVE.list.find(x => x.id === el.dataset.dur); if (o) el.textContent = fmt.dur(outageDuration(o)); }), 30000);
   const offLive = live ? liveListener() : () => {};
   const offLis = typeof LIS !== 'undefined' ? lisdesListener() : () => {};
@@ -152,7 +135,7 @@ function pageDashboard(root) {
   const offNia = typeof niagaListener === 'function' ? niagaListener() : () => {};
   const offSis = typeof sistemListener === 'function' ? sistemListener() : () => {};
   const offRis = typeof risikoListener === 'function' ? risikoListener() : () => {};
-  return { teardown: () => { clearInterval(tick); offLive(); offLis(); offKin(); offNia(); offSis(); offRis(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(SS ? [['Daya mampu total (MW) ' + sisTglLabel(SN.tgl), SS.dm], ['Beban puncak total (MW)', SS.bp], ['Cadangan daya (MW)', SS.cad], ['Sistem siaga/defisit', SS.Siaga + SS.Defisit]] : []), ...(SHS ? [['Stock BBM total (KL) ' + sisTglLabel(SH.tgl), SHS.stock], ['HOP agregat (hari)', SHS.hopAgregat], ['Pembangkit kritis/defisit', SHS.Kritis + SHS.Defisit]] : []), ...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Progres Lisdes 2026', lisLive ? fmt.pct(LS.realisasi) : '—'], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko], ['Material MDU diambil vendor', MD ? fmt.pct(MD.pctDiambil) : '—']] }) };
+  return { teardown: () => { clearInterval(tick); if (dashMap) dashMap.destroy(); offLive(); offLis(); offKin(); offNia(); offSis(); offRis(); }, export: () => ({ name: 'Ringkasan-Dashboard', headers: ['Indikator', 'Nilai'], rows: [...(SS ? [['Daya mampu total (MW) ' + sisTglLabel(SN.tgl), SS.dm], ['Beban puncak total (MW)', SS.bp], ['Cadangan daya (MW)', SS.cad], ['Sistem siaga/defisit', SS.Siaga + SS.Defisit]] : []), ...(SHS ? [['Stock BBM total (KL) ' + sisTglLabel(SH.tgl), SHS.stock], ['HOP agregat (hari)', SHS.hopAgregat], ['Pembangkit kritis/defisit', SHS.Kritis + SHS.Defisit]] : []), ...(NT ? [['Pelanggan UP3 Masohi (' + niaMonthLabel(NM) + ')', NT.plg], ['Penjualan bulan (kWh)', NT.kwh], ['Pendapatan bulan (Rp)', NT.rp]] : []), ...(rdbOk ? [['Rasio Desa Berlistrik PLN (' + RL.label + ')', fmt.pct(RS.rdbPln)], ['Desa Belum Berlistrik', RS.B]] : []), ['Terbayar Anggaran Investasi', fmt.rp(AT.terbayar)], ['Nilai AKI', fmt.rp(AT.nilaiAKI)], ['Padam Aktif', active.length], ['Pelanggan Terdampak', terdampak], ['NKO UP3 Masohi', KS.nko]] }) };
 }
 
 /* ======================= ANGGARAN ======================= */
