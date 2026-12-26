@@ -16,14 +16,12 @@ function sisWaData() {
   const datesN = sisDates('neraca', sisCurMonth());
   const tglN = SIS.ui.neracaTgl && datesN.includes(SIS.ui.neracaTgl) ? SIS.ui.neracaTgl : datesN[datesN.length - 1];
   const N = sisNeraca(tglN), S = sisNeracaSummary(N);
-  const datesH = sisDates('hop'); const tglH = datesH.filter(d => d <= (N.tgl || '9')).pop() || datesH[datesH.length - 1];
-  const H = sisHop(tglH);
-  const rows = N.rows.map(r => ({ ...r, hop: sisMatchHop(r.sistem, H.rows) }));
+  const rows = N.rows.map(r => ({ ...r }));
   const P = N.prev ? sisNeracaSummary(sisNeraca(N.prev)) : null;
   const snap = SIS.data.neraca.find(x => x.tgl === N.tgl) || {};
   const margin = r => r.dm ? r.cad / r.dm * 100 : null;
   const risky = rows.filter(r => r.status !== 'Aman' || (margin(r) != null && margin(r) < 20)).sort((a, b) => (margin(a) ?? 999) - (margin(b) ?? 999));
-  return { N, S, P, H, rows, risky, snap, margin };
+  return { N, S, P, rows, risky, snap, margin };
 }
 /* titik peta: koordinat dari dokumen profil, angka dari neraca (padanan nama seperti peta modul Sistem) */
 function sisWaPoints(D) {
@@ -49,7 +47,7 @@ function sisWaText(D, opt) {
   L.push(`▫️ Sistem : ${S.n} · 🟢 ${S.Aman} Normal · 🟡 ${S.Siaga} Siaga · 🔴 ${S.Defisit} Defisit`, '');
   if (risky.length) {
     L.push('⚠️ *PERLU PERHATIAN*');
-    risky.forEach(r => { const hop = r.hop && r.hop.hop != null ? ` · HOP ${r.hop.hop} hari` : ''; L.push(`${SIS_WA_EM[r.status] || '⚪'} ${r.sistem} (ULP ${r.ulp}) — BP ${d2(r.bp)} / DM ${d2(r.dm)} MW · CAD ${d2(r.cad)} (${fmt.pct(D.margin(r) || 0, 0)})${hop}`); });
+    risky.forEach(r => L.push(`${SIS_WA_EM[r.status] || '⚪'} ${r.sistem} (ULP ${r.ulp}) — BP ${d2(r.bp)} / DM ${d2(r.dm)} MW · CAD ${d2(r.cad)} (${fmt.pct(D.margin(r) || 0, 0)})`));
     L.push('');
   } else L.push('✅ Semua sistem normal dengan cadangan memadai.', '');
   if (opt.semua) {
@@ -61,7 +59,7 @@ function sisWaText(D, opt) {
     L.push('');
   }
   if (snap.catatan) L.push('📝 *Catatan:* ' + String(snap.catatan).trim(), '');
-  L.push(`_Dibuat otomatis oleh MATA UP3 Masohi · ${location.origin}${location.pathname}#/sistem_`);
+  L.push('_Sumber: Menu Sistem – Neraca Daya 2026 Aplikasi MATA_', `_Dibuat otomatis oleh MATA UP3 Masohi · ${location.origin}${location.pathname}#/sistem_`);
   return L.join('\n');
 }
 
@@ -153,7 +151,7 @@ function sisWaMap(D, w, h) {
 async function sisWaCard(D, opt, mapCv) {
   const { N, S, P, rows, risky, snap } = D; const d2 = sisWaD2;
   try { await document.fonts.ready; await Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 16px Inter`))); } catch (e) { /* font sistem */ }
-  const [logo, pln, dnt] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png')]);
+  const [logo, pln, dnt, wm] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark.png')]);
   const W = 1080, PAD = 40, IW = W - PAD * 2, mapH = mapCv ? 480 : 120;
   /* susunan baris tabel dua kolom */
   const items = []; S.ulp.forEach(u => { items.push({ t: 'ulp', u }); rows.filter(r => r.ulp === u.ulp).forEach(r => items.push({ t: 'row', r })); });
@@ -164,7 +162,7 @@ async function sisWaCard(D, opt, mapCv) {
   const cv0 = document.createElement('canvas'); const ctx0 = cv0.getContext('2d');
   const noteLines = snap.catatan ? sisWaWrap(ctx0, 'Catatan: ' + String(snap.catatan).trim(), IW - 48, '500 15px Inter, system-ui, sans-serif').slice(0, 4) : [];
   const noteH = noteLines.length ? 28 + noteLines.length * 22 + 20 : 0;
-  let y = 0; const yHead = 176, yKpi = yHead + 26, kpiH = 118, yMapT = yKpi + kpiH + 30, yMap = yMapT + 30, yRiskT = yMap + mapH + 30, yRisk = yRiskT + 28, yTblT = yRisk + riskH + 30, yTbl = yTblT + 30, yNote = yTbl + tblH + 18, yFoot = yNote + noteH + 10, H = yFoot + 78;
+  let y = 0; const yHead = 176, yKpi = yHead + 26, kpiH = 118, yMapT = yKpi + kpiH + 30, yMap = yMapT + 30, yRiskT = yMap + mapH + 30, yRisk = yRiskT + 28, yTblT = yRisk + riskH + 30, yTbl = yTblT + 30, yNote = yTbl + tblH + 18, yFoot = yNote + noteH + 10, footH = 100, H = yFoot + footH;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
   /* kepala: pita navy, ikon aplikasi MATA, judul, pelat putih berisi logo Danantara + PLN sejajar */
@@ -203,7 +201,12 @@ async function sisWaCard(D, opt, mapCv) {
     const vw = sisWaTxt(ctx, t.v, x + 20, yKpi + 72, { size: 36, weight: 800, color: C.text });
     sisWaTxt(ctx, t.u, x + 20 + vw + 8, yKpi + 72, { size: 15, weight: 600, color: C.muted });
     if (t.f) sisWaTxt(ctx, t.f, x + 20, yKpi + 98, { size: 12, weight: 500, color: C.muted, max: tw - 32 });
-    else { let lx = x + 20; [[S.Aman, C.green, 'normal'], [S.Siaga, C.orange, 'siaga'], [S.Defisit, C.red, 'defisit']].forEach(([n, col, lab]) => { ctx.beginPath(); ctx.arc(lx + 5, yKpi + 94, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); lx += 15; lx += sisWaTxt(ctx, `${n} ${lab}`, lx, yKpi + 98, { size: 12.5, weight: 600, color: C.text }) + 12; }); }
+    else { // rincian status: kecilkan huruf & jarak sampai muat di dalam ubin
+      const parts = [[S.Aman, C.green, 'normal'], [S.Siaga, C.orange, 'siaga'], [S.Defisit, C.red, 'defisit']]; const maxW = tw - 34; let sz = 12.5, gap = 12;
+      const need = () => { ctx.font = `600 ${sz}px Inter, system-ui, sans-serif`; return parts.reduce((a, [n, , lab]) => a + 13 + ctx.measureText(`${n} ${lab}`).width, 0) + gap * 2; };
+      while (need() > maxW && sz > 10) { sz -= .5; gap = Math.max(8, gap - 1); }
+      let lx = x + 18; parts.forEach(([n, col, lab]) => { ctx.beginPath(); ctx.arc(lx + 4.5, yKpi + 94, 4.5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); lx += 13; lx += sisWaTxt(ctx, `${n} ${lab}`, lx, yKpi + 98, { size: sz, weight: 600, color: C.text }) + gap; });
+    }
   });
   /* peta */
   sisWaTxt(ctx, 'PETA SISTEM KELISTRIKAN · PULAU SERAM & SEKITARNYA', PAD, yMapT + 10, { size: 13, weight: 800, color: C.muted });
@@ -222,7 +225,7 @@ async function sisWaCard(D, opt, mapCv) {
     ctx.beginPath(); ctx.arc(PAD + 28, ry + 6, 7, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
     sisWaTxt(ctx, `${r.sistem} · ULP ${r.ulp}`, PAD + 46, ry + 12, { size: 15.5, weight: 700, color: C.text, max: 470 });
     sisWaTxt(ctx, `BP ${d2(r.bp)} / DM ${d2(r.dm)} MW`, PAD + 560, ry + 12, { size: 14.5, weight: 500, color: C.text });
-    sisWaTxt(ctx, `CAD ${d2(r.cad)} MW (${fmt.pct(D.margin(r) || 0, 0)})${r.hop && r.hop.hop != null ? ` · HOP ${r.hop.hop} hr` : ''}`, W - PAD - 22, ry + 12, { size: 14.5, weight: 700, color: col, align: 'right' });
+    sisWaTxt(ctx, `CAD ${d2(r.cad)} MW (${fmt.pct(D.margin(r) || 0, 0)})`, W - PAD - 22, ry + 12, { size: 14.5, weight: 700, color: col, align: 'right' });
   });
   if (risky.length > riskN) sisWaTxt(ctx, `+${risky.length - riskN} sistem lain · lihat rincian di bawah`, PAD + 46, yRisk + 22 + riskN * 28 + 10, { size: 13, weight: 500, color: C.muted });
   /* rincian per sistem, dua kolom */
@@ -251,12 +254,16 @@ async function sisWaCard(D, opt, mapCv) {
   if (noteLines.length) { sisWaRR(ctx, PAD, yNote, IW, noteH, 14); ctx.fillStyle = '#FFF8E6'; ctx.fill(); ctx.strokeStyle = 'rgba(224,163,18,.35)'; ctx.stroke(); noteLines.forEach((ln, i) => sisWaTxt(ctx, ln, PAD + 24, yNote + 32 + i * 22, { size: 15, weight: i ? 500 : 600, color: '#5B4300' })); }
   /* kaki */
   ctx.fillStyle = '#F4F7FC'; ctx.fillRect(0, yFoot, W, H - yFoot); ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yFoot, W, 3);
-  sisWaTxt(ctx, `Sumber: Neraca Daya 2026 Masohi (Google Sheets)${D.H.tgl ? ` · HOP BBM ${sisTglLabel(D.H.tgl)}` : ''} · CAD = DM − BP`, PAD, yFoot + 34, { size: 13, weight: 500, color: C.muted });
-  sisWaTxt(ctx, `Dibuat otomatis oleh MATA · ${location.host} · ${new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, PAD, yFoot + 56, { size: 13, weight: 500, color: C.muted });
-  { let fx = W - PAD; const fh = 30; // kaki: PLN · Danantara · ikon MATA (kanan ke kiri)
-    if (logo) { const s2 = 44; fx -= s2; ctx.save(); sisWaRR(ctx, fx, yFoot + 17, s2, s2, s2 * .22); ctx.clip(); ctx.drawImage(logo, fx, yFoot + 17, s2, s2); ctx.restore(); fx -= 18; }
-    if (pln) { const w2 = fh * pln.width / pln.height; fx -= w2; ctx.drawImage(pln, fx, yFoot + 24, w2, fh); fx -= 18; }
-    if (dnt) { const h2 = 24, w2 = h2 * dnt.width / dnt.height; fx -= w2; ctx.drawImage(dnt, fx, yFoot + 27, w2, h2); }
+  const fMid = yFoot + footH / 2;
+  sisWaTxt(ctx, 'Sumber: Menu Sistem – Neraca Daya 2026 Aplikasi MATA', PAD, fMid - 4, { size: 13.5, weight: 600, color: C.text });
+  sisWaTxt(ctx, `Dibuat otomatis oleh MATA · ${location.host} · ${new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, PAD, fMid + 18, { size: 13, weight: 500, color: C.muted });
+  { let fx = W - PAD; // kaki kanan: logo horizontal MATA (wordmark + tagline), lalu PLN dan Danantara di kirinya
+    if (wm) { const tag = 'Manajemen Aktivitas Terintegrasi & Aktual', ts = 10.5; ctx.font = `700 ${ts}px Inter, system-ui, sans-serif`; const tagW = ctx.measureText(tag).width;
+      const bw = Math.min(236, Math.max(170, tagW + 6)), bh = bw * wm.height / wm.width, bx = fx - bw, by = fMid - (bh + 4 + ts) / 2;
+      ctx.drawImage(wm, bx, by, bw, bh); sisWaTxt(ctx, tag, bx + bw / 2, by + bh + 4 + ts * .78, { size: ts, weight: 700, color: C.navy, align: 'center' }); fx = bx - 26;
+      ctx.fillStyle = 'rgba(20,33,61,.14)'; ctx.fillRect(fx + 8, fMid - 22, 1, 44); fx -= 10; }
+    if (pln) { const h2 = 30, w2 = h2 * pln.width / pln.height; fx -= w2; ctx.drawImage(pln, fx, fMid - h2 / 2, w2, h2); fx -= 18; }
+    if (dnt) { const h2 = 24, w2 = h2 * dnt.width / dnt.height; fx -= w2; ctx.drawImage(dnt, fx, fMid - h2 / 2, w2, h2); }
   }
   return cv;
 }
