@@ -45,6 +45,7 @@
 .leaflet-tooltip.kin-map-label::before { display: none; }
 /* Layar HP: popup lebih ringkas agar muat di peta yang lebih pendek */
 @media (max-width: 640px) {
+  .leaflet-container .leaflet-top.leaflet-left { top: auto; bottom: 22px; } /* HP: tombol zoom ke kiri bawah agar tidak tertimpa popup */
   .mpop { min-width: 216px; max-width: min(82vw, calc(100vw - 116px)); padding: 13px 14px 12px; }
   .mpop > img { width: calc(100% + 28px); margin: 0 -14px 10px; height: 84px; }
   .mpop-title { font-size: 14px; }

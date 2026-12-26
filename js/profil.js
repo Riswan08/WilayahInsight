@@ -243,21 +243,24 @@
 
   /* Peta */
   let map = null, mapLayer = 'unit', layerGroup = null;
+  const fitPts = pts => { if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 8 }); };
   function drawMap(lay) {
     if (!map) return; mapLayer = lay;
     if (layerGroup) layerGroup.remove(); layerGroup = L.layerGroup().addTo(map);
-    const legend = [];
+    const legend = []; const rs = map.getSize().x < 520 ? .7 : 1; // HP: titik lebih kecil agar tidak saling tumpang tindih
     if (lay === 'unit') {
       Object.entries(P.koorNer).forEach(([n, c]) => { const isUlp = n.startsWith('ULP'), ulp = ulpOf(n), color = P.warnaUlp[ulp] || C.muted, d = P.neraca.find(r => r.n === n);
-        L.circleMarker(c, { radius: isUlp ? 10 : 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: .95 }).bindPopup(mapPop({ accent: color, kicker: isUlp ? 'ULP induk' : `Kantor pelayanan · ${esc(ulp)}`, title: n,
+        L.circleMarker(c, { radius: (isUlp ? 10 : 6) * rs, color: '#fff', weight: 2, fillColor: color, fillOpacity: .95 }).bindPopup(mapPop({ accent: color, kicker: isUlp ? 'ULP induk' : `Kantor pelayanan · ${esc(ulp)}`, title: n,
           rows: d ? [{ k: 'Pelanggan', v: num(d.p), unit: 'plg', hi: true }, { k: 'Daya tersambung', v: num(d.d / 1e6, 2), unit: 'MVA' }, { k: 'Penjualan', v: num(d.k / 1e6, 2), unit: 'GWh/bln' }] : [] }), MPOP_OPT).addTo(layerGroup); });
+      fitPts(Object.values(P.koorNer));
       ulpList.forEach(u => legend.push(`<span><i style="background:${P.warnaUlp[u]}"></i>${esc(u)}</span>`)); legend.push('<span><i style="background:#999;width:12px;height:12px"></i>titik besar = ULP induk</span>');
     } else if (lay === 'sistem') {
       const R = sisRows(); const byKey = new Map(R.rows.map(r => [r.sistem.toUpperCase().replace(/[^A-Z]/g, ''), r]));
       Object.entries(P.sistemKoor).forEach(([n, s]) => { const key = n.toUpperCase().replace(/[^A-Z]/g, ''); const r = byKey.get(key) || [...byKey.values()].find(x => { const a = x.sistem.toUpperCase().replace(/[^A-Z]/g, ''); return a.includes(key.replace('PLTD', '').replace('PLTMG', '').slice(0, 6)) || key.includes(a.replace('PLTD', '').replace('PLTMG', '').slice(0, 6)); }) || { status: s.st, dp: s.dp, dm: s.dm, bp: s.bp, cad: +(s.dm - s.bp).toFixed(2) };
         const color = r.status === 'Defisit' ? C.red : r.status === 'Siaga' ? C.orange : C.green;
-        L.circleMarker(s.c, { radius: Math.max(6, Math.min(18, Math.sqrt(r.dm || 1) * 4)), color: '#fff', weight: 2, fillColor: color, fillOpacity: .9 }).bindPopup(mapPop({ accent: color, kicker: `ULP ${esc(s.ulp)}`, title: n, status: { label: r.status, color }, note: R.src === 'live' ? 'Angka langsung dari modul Sistem MATA.' : 'Angka dari dokumen profil.',
+        L.circleMarker(s.c, { radius: Math.max(6, Math.min(18, Math.sqrt(r.dm || 1) * 4)) * rs, color: '#fff', weight: 2, fillColor: color, fillOpacity: .9 }).bindPopup(mapPop({ accent: color, kicker: `ULP ${esc(s.ulp)}`, title: n, status: { label: r.status, color }, note: R.src === 'live' ? 'Angka langsung dari modul Sistem MATA.' : 'Angka dari dokumen profil.',
           rows: [{ k: 'DP / DM', v: mpPair(num(r.dp, 2), num(r.dm, 2)), raw: true, unit: 'MW' }, { k: 'Beban puncak', v: num(r.bp, 2), unit: 'MW' }, { k: 'Cadangan', v: num(r.cad, 2), unit: 'MW', color, hi: true }] }), MPOP_OPT).addTo(layerGroup); });
+      fitPts(Object.values(P.sistemKoor).map(x => x.c));
       legend.push(`<span><i style="background:${C.green}"></i>Aman</span><span><i style="background:${C.orange}"></i>Siaga</span><span><i style="background:${C.red}"></i>Defisit</span><span><i style="background:#999;width:12px;height:12px"></i>ukuran titik = daya mampu</span>`);
     } else if (lay === 'desa') {
       /* Lapisan desa/dusun belum berlistrik: sama dengan peta Lisdes MATA (adapter lisdes-rdb.js → Lisdes Monitor) */
@@ -302,11 +305,11 @@
     $('#mapLegend').innerHTML = legend.join('');
   }
   if (window.L && $('#peta')) {
-    map = L.map('peta', { scrollWheelZoom: false, attributionControl: false }).setView([-3.35, 129.6], 8);
+    map = L.map('peta', { scrollWheelZoom: false, attributionControl: false, zoomSnap: .5 }).setView([-3.35, 129.6], 8); // zoomSnap .5: di HP seluruh Seram bisa pas tanpa terlalu kecil
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
     L.control.attribution({ prefix: false }).addAttribution('© OpenStreetMap').addTo(map);
     drawMap('unit');
-    $('#segMap').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segMap button').forEach(x => x.classList.toggle('on', x === b)); if (mapLayer === 'desa' && b.dataset.lay !== 'desa') map.setView([-3.35, 129.6], 8); drawMap(b.dataset.lay); });
+    $('#segMap').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segMap button').forEach(x => x.classList.toggle('on', x === b)); drawMap(b.dataset.lay); });
     document.addEventListener('lisdesrdb:update', () => { if (mapLayer === 'desa') drawMap('desa'); }); // data dasar/pembaruan Lisdes Monitor tiba → gambar ulang lapisan desa
   }
 
