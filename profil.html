@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/site.css?v=16">
-  <link rel="stylesheet" href="css/profil.css?v=10">
+  <link rel="stylesheet" href="css/profil.css?v=11">
   <link rel="stylesheet" href="css/map-pop.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -157,7 +157,7 @@
       <div class="pf-sechead reveal"><span class="pf-no">03</span><div><h2 id="wilTitle">Wilayah kerja &amp; elektrifikasi</h2><p>UP3 Masohi melayani seluruh Pulau Seram yang mencakup tiga kabupaten — Maluku Tengah, Seram Bagian Barat, dan Seram Bagian Timur — melalui 5 ULP dan 26 kantor pelayanan. Gunakan tombol lapisan peta untuk berpindah antara sebaran unit dan sistem pembangkitan.</p></div></div>
       <div class="pf-cards reveal" id="wilayahCards"></div>
       <div class="pf-card reveal" style="margin-top:16px">
-        <div class="pf-cardhead wrap"><h3>Peta Pulau Seram — wilayah kerja UP3 Masohi</h3><div class="pf-seg" id="segMap" role="group" aria-label="Lapisan peta"><button class="on" data-lay="unit" type="button">Unit (ULP &amp; KP)</button><button data-lay="sistem" type="button">Sistem kelistrikan</button></div></div>
+        <div class="pf-cardhead wrap"><h3>Peta Pulau Seram — wilayah kerja UP3 Masohi</h3><div class="pf-seg" id="segMap" role="group" aria-label="Lapisan peta"><button class="on" data-lay="unit" type="button">Unit (ULP &amp; KP)</button><button data-lay="sistem" type="button">Sistem kelistrikan</button><button data-lay="desa" type="button">Desa belum berlistrik</button></div></div>
         <div id="peta" class="pf-map" role="region" aria-label="Peta wilayah kerja"></div>
         <div class="pf-legend" id="mapLegend"></div>
         <p class="pf-note">© OpenStreetMap · koordinat sesuai data unit · klik titik untuk detail.</p>
@@ -243,7 +243,10 @@
   <script src="js/risiko-data.js?v=2"></script>
   <script src="js/risiko.js?v=5"></script>
   <script src="js/map-pop.js?v=1"></script>
-  <script src="js/profil.js?v=15"></script>
+  <!-- adapter Lisdes Monitor (dipakai juga modul Lisdes MATA); butuh palet C dan fmt.time seperti di aplikasi -->
+  <script>if (typeof C === 'undefined') window.C = { primary: '#1F6FE0', orange: '#F28C28', green: '#33A04A', amber: '#E0A312', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9', yellow: '#F4D23A', muted: '#74819A', text: '#14213D' }; if (typeof fmt === 'undefined') window.fmt = { time: t => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) };</script>
+  <script src="js/lisdes-rdb.js?v=3"></script>
+  <script src="js/profil.js?v=16"></script>
   <script src="js/site.js?v=6"></script>
 </body>
 </html>

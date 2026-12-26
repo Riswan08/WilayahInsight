@@ -708,7 +708,8 @@ function pageLisdesRdb(root) {
         note: `Koordinat dari ${esc(d.src)}`, action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/rdb/${encodeURIComponent(d.kode)}" target="_blank" rel="noopener">${icon('arrowRight')} Buka di Lisdes Monitor</a>` }), MPOP_OPT);
       pts.push([d.lat, d.lng]);
     });
-    if (pts.length) rdbMap.fitBounds(pts, { padding: [36, 36], maxZoom: 11 }); else rdbMap.setView([-3.3, 129.0], 8);
+    const ptsIn = pts.filter(([la, ln]) => la > -5.3 && la < -2.2 && ln > 127.3 && ln < 132.5); // abaikan koordinat sumber yang keliru (jauh di luar Seram) saat mengatur zoom
+    if (ptsIn.length) rdbMap.fitBounds(ptsIn, { padding: [36, 36], maxZoom: 11 }); else if (pts.length) rdbMap.fitBounds(pts, { padding: [36, 36], maxZoom: 11 }); else rdbMap.setView([-3.3, 129.0], 8);
     setTimeout(() => rdbMap && rdbMap.invalidateSize(), 50);
   };
   drawMap();
