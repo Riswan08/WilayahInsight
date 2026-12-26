@@ -243,24 +243,25 @@
 
   /* Peta */
   let map = null, mapLayer = 'unit', layerGroup = null;
-  const fitPts = pts => { if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 8 }); };
+  /* Pandangan tetap: seluruh wilayah kerja (Pulau Seram & kepulauan SBT) untuk ketiga lapisan; zoomSnap 0 agar pulau memenuhi peta di ukuran layar apa pun */
+  const SERAM_PTS = [...Object.values(P.koorNer), ...Object.values(P.sistemKoor).map(x => x.c)];
+  const fitSeram = () => map.fitBounds(SERAM_PTS, { padding: [18, 18], animate: false });
+  const warnaPeta = { ...P.warnaUlp, 'ULP Bula': '#8B5A2B', 'ULP Kobisonta': '#E64A9B' }; // khusus titik peta lapisan Unit (grafik/tabel tetap warna ULP standar)
   function drawMap(lay) {
     if (!map) return; mapLayer = lay;
     if (layerGroup) layerGroup.remove(); layerGroup = L.layerGroup().addTo(map);
     const legend = []; const rs = map.getSize().x < 520 ? .7 : 1; // HP: titik lebih kecil agar tidak saling tumpang tindih
     if (lay === 'unit') {
-      Object.entries(P.koorNer).forEach(([n, c]) => { const isUlp = n.startsWith('ULP'), ulp = ulpOf(n), color = P.warnaUlp[ulp] || C.muted, d = P.neraca.find(r => r.n === n);
+      Object.entries(P.koorNer).forEach(([n, c]) => { const isUlp = n.startsWith('ULP'), ulp = ulpOf(n), color = warnaPeta[ulp] || C.muted, d = P.neraca.find(r => r.n === n);
         L.circleMarker(c, { radius: (isUlp ? 10 : 6) * rs, color: '#fff', weight: 2, fillColor: color, fillOpacity: .95 }).bindPopup(mapPop({ accent: color, kicker: isUlp ? 'ULP induk' : `Kantor pelayanan · ${esc(ulp)}`, title: n,
           rows: d ? [{ k: 'Pelanggan', v: num(d.p), unit: 'plg', hi: true }, { k: 'Daya tersambung', v: num(d.d / 1e6, 2), unit: 'MVA' }, { k: 'Penjualan', v: num(d.k / 1e6, 2), unit: 'GWh/bln' }] : [] }), MPOP_OPT).addTo(layerGroup); });
-      fitPts(Object.values(P.koorNer));
-      ulpList.forEach(u => legend.push(`<span><i style="background:${P.warnaUlp[u]}"></i>${esc(u)}</span>`)); legend.push('<span><i style="background:#999;width:12px;height:12px"></i>titik besar = ULP induk</span>');
+      ulpList.forEach(u => legend.push(`<span><i style="background:${warnaPeta[u]}"></i>${esc(u)}</span>`)); legend.push('<span><i style="background:#999;width:12px;height:12px"></i>titik besar = ULP induk</span>');
     } else if (lay === 'sistem') {
       const R = sisRows(); const byKey = new Map(R.rows.map(r => [r.sistem.toUpperCase().replace(/[^A-Z]/g, ''), r]));
       Object.entries(P.sistemKoor).forEach(([n, s]) => { const key = n.toUpperCase().replace(/[^A-Z]/g, ''); const r = byKey.get(key) || [...byKey.values()].find(x => { const a = x.sistem.toUpperCase().replace(/[^A-Z]/g, ''); return a.includes(key.replace('PLTD', '').replace('PLTMG', '').slice(0, 6)) || key.includes(a.replace('PLTD', '').replace('PLTMG', '').slice(0, 6)); }) || { status: s.st, dp: s.dp, dm: s.dm, bp: s.bp, cad: +(s.dm - s.bp).toFixed(2) };
         const color = r.status === 'Defisit' ? C.red : r.status === 'Siaga' ? C.orange : C.green;
         L.circleMarker(s.c, { radius: Math.max(6, Math.min(18, Math.sqrt(r.dm || 1) * 4)) * rs, color: '#fff', weight: 2, fillColor: color, fillOpacity: .9 }).bindPopup(mapPop({ accent: color, kicker: `ULP ${esc(s.ulp)}`, title: n, status: { label: r.status, color }, note: R.src === 'live' ? 'Angka langsung dari modul Sistem MATA.' : 'Angka dari dokumen profil.',
           rows: [{ k: 'DP / DM', v: mpPair(num(r.dp, 2), num(r.dm, 2)), raw: true, unit: 'MW' }, { k: 'Beban puncak', v: num(r.bp, 2), unit: 'MW' }, { k: 'Cadangan', v: num(r.cad, 2), unit: 'MW', color, hi: true }] }), MPOP_OPT).addTo(layerGroup); });
-      fitPts(Object.values(P.sistemKoor).map(x => x.c));
       legend.push(`<span><i style="background:${C.green}"></i>Aman</span><span><i style="background:${C.orange}"></i>Siaga</span><span><i style="background:${C.red}"></i>Defisit</span><span><i style="background:#999;width:12px;height:12px"></i>ukuran titik = daya mampu</span>`);
     } else if (lay === 'desa') {
       /* Lapisan desa/dusun belum berlistrik: sama dengan peta Lisdes MATA (adapter lisdes-rdb.js → Lisdes Monitor) */
@@ -295,17 +296,17 @@
         if (nN) legend.push(`<span>${ring(C.amber)}Desa listrik non-PLN (${nN})</span>`);
         RDB_DUSUN_TAHAP.forEach(t => { const n = MP.dusun.filter(d => d.tahap === t.id).length; if (n) legend.push(`<span><i style="background:${t.color}"></i>Dusun ${esc(t.label.toLowerCase())} (${n})</span>`); });
         /* batas pandang hanya titik di wilayah kerja (Pulau Seram & sekitarnya); titik dengan koordinat sumber keliru tetap digambar tetapi tidak menarik zoom */
-        const inArea = ([la, ln]) => la > -5.3 && la < -2.2 && ln > 127.3 && ln < 132.5; const ptsIn = pts.filter(inArea);
+        const inArea = ([la, ln]) => la > -5.3 && la < -2.2 && ln > 127.3 && ln < 132.5;
         const outNames = [...MP.desa.filter(d => !inArea([d.lat, d.lng])).map(d => d.nama), ...MP.dusun.filter(d => !inArea([d.lat, d.lng])).map(d => 'Dusun ' + d.dusun)];
         const sync = typeof rdbAuthed === 'function' && rdbAuthed() ? `pembaruan server rev ${RDB.rev}${RDB.lastSync ? ' · sinkron ' + new Date(RDB.lastSync).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}` : 'data dasar publik';
         legend.push(`<span class="pf-legend-note">Sumber Lisdes Monitor UP3 Masohi · status ${esc(latest.label)} · <b>${S.total - S.P} desa belum berlistrik PLN</b> dari ${S.total} (${S.L} LTSHE · ${S.N} non-PLN · ${S.B} tanpa listrik) · ${MP.dusun.length} dusun belum berlistrik dalam roadmap${MP.desaTanpaKoordinat ? ` · ${MP.desaTanpaKoordinat} desa belum punya koordinat` : ''}${outNames.length ? ` · ${outNames.length} titik di luar Pulau Seram (koordinat sumber perlu dikoreksi: ${esc([...new Set(outNames)].join(', '))})` : ''} · ${sync} · klik titik untuk detail.</span>`);
-        if (ptsIn.length) map.fitBounds(ptsIn, { padding: [30, 30], maxZoom: 11 }); else if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 11 });
       }
     }
+    fitSeram();
     $('#mapLegend').innerHTML = legend.join('');
   }
   if (window.L && $('#peta')) {
-    map = L.map('peta', { scrollWheelZoom: false, attributionControl: false, zoomSnap: .5 }).setView([-3.35, 129.6], 8); // zoomSnap .5: di HP seluruh Seram bisa pas tanpa terlalu kecil
+    map = L.map('peta', { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0 }).setView([-3.35, 129.6], 8); // zoomSnap 0: fitBounds memakai zoom pecahan sehingga Pulau Seram memenuhi peta
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);
     L.control.attribution({ prefix: false }).addAttribution('© OpenStreetMap').addTo(map);
     drawMap('unit');
