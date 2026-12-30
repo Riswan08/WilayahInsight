@@ -722,12 +722,13 @@ function rdbStatusBar() {
   return `<span class="live" style="color:var(--${tone});background:var(--${tone}-soft)"><i style="background:var(--${tone})"></i>${authed ? 'LIVE' : 'PUBLIK'}</span>&nbsp; Sumber: <b>Lisdes Monitor UP3 Masohi</b> · ${esc(rdbSyncText())}${authed ? ` · akun <b>${esc(rdbUserLabel())}</b>${rdbServerOn() ? ' <span class="badge bg-primary" title="Akun disimpan di server MATA; semua perangkat memakainya">bersama · server</span>' : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="rdb-sync">${icon('refresh')} Segarkan</button>${rdbServerOn() ? (rdbCanServer() ? `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout" title="Hapus akun bersama dari server; semua perangkat kembali ke data dasar publik">Putuskan akun server</button>` : '') : `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout">Keluar</button>`}` : ''}`;
 }
 function pageLisdesKonstruksi(root) {
-  const actions = `${lisViewSelect()}<a class="btn btn-outline" href="${RDB_URL}/#/konstruksi" target="_blank" rel="noopener">${icon('zap')} Buka Lisdes Monitor</a>`;
+  const actions = `${lisViewSelect()}<a class="btn btn-outline" href="${RDB_URL}/#/konstruksi" target="_blank" rel="noopener">${icon('zap')} Buka Lisdes Monitor</a><button class="btn btn-outline" type="button" data-kons="wa" title="Kartu gambar + teks laporan untuk grup WhatsApp">${icon('share')} Laporan WA</button>`;
+  const bindWa = () => { const b = root.querySelector('[data-kons="wa"]'); if (b) b.addEventListener('click', () => konsWaOpen()); };
   const headHtml = sub => `<div class="page-head"><div><h2>Listrik Desa · Progres Konstruksi</h2><p>${sub}</p></div><div class="page-actions">${actions}<button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
   if (!rdbKonstruksiOk()) {
     root.innerHTML = `${headHtml('Sumber: <b>Lisdes Monitor UP3 Masohi</b> · progres pekerjaan Lisdes APBN 2026 per lokasi (tiang, JTM, JTR, gardu, SLO) dan Kurva S.')}
       ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Tidak dapat memuat</b>${esc(RDB.error)} <button class="btn btn-xs btn-outline" type="button" data-action="rdb-retry">Coba lagi</button></div></div>` : `<div class="empty">Memuat data progres konstruksi dari Lisdes Monitor…</div>`}`;
-    lisBindView(); return {};
+    lisBindView(); bindWa(); return {};
   }
   const all = rdbKonstruksiList(), S = rdbKonstruksiSummary(all), lap = rdbKonstruksiLaporan();
   const kecs = [...new Set(all.map(l => l.kec).filter(Boolean))].sort();
@@ -825,7 +826,7 @@ function pageLisdesKonstruksi(root) {
     lineDs('Realisasi aktual', K.weeks.map(w => w.realisasi == null ? null : +w.realisasi.toFixed(1)), C.green, { spanGaps: false }),
     ...(K.cutoff ? [{ label: `Cut-off ${fmt.date(K.cutoff.date)}`, data: K.weeks.map(w => w.w === cutIdx ? +K.cutoff.realisasi.toFixed(1) : null), borderColor: C.red, backgroundColor: C.red, pointRadius: 6, pointHoverRadius: 7, showLine: false, fill: false }] : [])] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { title: items => { const w = K.weeks[items[0].dataIndex]; return `${w.label} · ${fmt.date(w.date)}`; }, label: c => c.parsed.y == null ? null : ` ${c.dataset.label}: ${fmt.pct(c.parsed.y, 0)}` } } }, scales: { x: scaleX(), y: { ...scaleY(v => v + '%'), max: 100 } } } });
-  lisBindView();
+  lisBindView(); bindWa();
   $('[data-chips="konsSt"]').addEventListener('chipchange', e => { konsSt = e.detail; draw(); });
   $('#konsKec').addEventListener('change', e => { konsKec = e.target.value; draw(); });
   $('[data-table-search]').addEventListener('input', e => { konsQ = e.target.value.trim().toLowerCase(); draw(); });
