@@ -21,7 +21,7 @@
 'use strict';
 
 const RDB_URL = 'https://lisdes-monitor.netlify.app';
-const RDB_VER = '2.1.1'; // versi berkas data sumber (cache-bust mengikuti aplikasi sumber)
+const RDB_VER = '2.6.6'; // versi berkas data sumber (cache-bust mengikuti aplikasi sumber)
 const RDB_SKEY = 'wilayah-lisdes-rdb-session-v1', RDB_CKEY = 'wilayah-lisdes-rdb-cache-v1';
 const RDB_SRV = '/lisdes-api'; // akun bersama di server MATA (hanya di Netlify)
 const RDB_STATUS = {
@@ -35,7 +35,9 @@ const RDB_DUSUN_TAHAP = [
   { id: 'usulan', label: 'Usulan / Roadmap', cls: 'bg-purple', color: C.purple },
   { id: 'survei', label: 'Survei', cls: 'bg-blue', color: C.blue },
   { id: 'perizinan', label: 'Perizinan', cls: 'bg-amber', color: C.amber },
+  { id: 'kontrak', label: 'Kontrak / KR', cls: 'bg-navy', color: '#163A7A' },
   { id: 'konstruksi', label: 'Konstruksi', cls: 'bg-orange', color: C.orange },
+  { id: 'slo', label: 'SLO', cls: 'bg-teal', color: '#0E9F8E' },
   { id: 'energize', label: 'Energize / Berlistrik', cls: 'bg-green', color: C.green },
 ];
 const RDB_TAHAP_STATUS = { selesai: 'Selesai', proses: 'Proses', kendala: 'Kendala', belum: 'Belum mulai' };
@@ -65,7 +67,7 @@ function rdbLoadBase() {
   if (RDB.base) return Promise.resolve(true);
   if (RDB.loading) return RDB.loading;
   const one = f => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `${RDB_URL}/js/data/${f}.js?v=${RDB_VER}`; s.async = true; s.onload = () => res(f); s.onerror = () => rej(new Error(`berkas ${f}.js`)); document.head.appendChild(s); });
-  RDB.loading = Promise.all(['rdb', 'dusun', 'perizinan'].map(one)).then(() => {
+  RDB.loading = Promise.all(['rdb', 'dusun', 'perizinan', 'konstruksi'].map(one)).then(() => {
     if (!Array.isArray(window.LISDES_PERIODS) || !Array.isArray(window.LISDES_DESA)) throw new Error('format data tidak dikenal');
     RDB.baseIndex = {}; window.LISDES_PERIODS.forEach((p, i) => { RDB.baseIndex[p.key] = i; });
     RDB.base = true; RDB.error = null; rdbEmit(); return true;
@@ -179,7 +181,7 @@ function rdbTransitions() { // desa yang statusnya berubah antar periode, terbar
 }
 function rdbDusunList() {
   if (!RDB.base || !Array.isArray(window.LISDES_DUSUN)) return []; const ST = rdbState().dusun || {};
-  return window.LISDES_DUSUN.map(d => { const o = ST[d.id] || {}; return { ...d, tahap: o.tahap || 'usulan', catatan: o.catatan || '', pic: o.pic || '', targetEnergize: o.targetEnergize || null, updatedAt: o.updatedAt || null }; });
+  return window.LISDES_DUSUN.map(d => { const o = ST[d.id] || {}; return { ...d, tahap: o.tahap || d.tahap || 'usulan', catatan: o.catatan || '', pic: o.pic || '', targetEnergize: o.targetEnergize || null, updatedAt: o.updatedAt || null }; });
 }
 const rdbPerizinan = () => (rdbState().perizinan || window.LISDES_PERIZINAN || []);
 const rdbDaysUntil = iso => { const t = Date.parse(iso); if (!isFinite(t)) return null; const now = new Date(); now.setHours(0, 0, 0, 0); return Math.round((t - now) / 86400000); };
@@ -214,3 +216,91 @@ function rdbInit() {
   rdbServerStatus().then(() => { if (rdbServerOn()) { RDB.rev = 0; rdbPull(true); rdbStartPolling(); } });
 }
 rdbInit();
+/* ============================================================
+   Progres Konstruksi (Lisdes APBN 2026) — port logika store.js aplikasi
+   Lisdes Monitor: data dasar window.LISDES_KONSTRUKSI (berkas publik) +
+   pembaruan Admin di state.konstruksi { laporan, edits, extra, hidden }.
+   Angka (progres fisik, ringkasan, Kurva S) dihitung dengan rumus yang sama
+   sehingga MATA menampilkan nilai identik dengan halaman #/konstruksi sumber.
+   ============================================================ */
+const RDB_KITEMS = [{ id: 'tiang', label: 'Tiang', satuan: 'btg', dec: 0 }, { id: 'jtm', label: 'JTM', satuan: 'kms', dec: 2 }, { id: 'jtr', label: 'JTR', satuan: 'kms', dec: 2 }, { id: 'gardu', label: 'Gardu', satuan: 'unit', dec: 0 }, { id: 'slo', label: 'SLO', satuan: 'unit', dec: 0 }];
+const RDB_KSTATUS = {
+  selesai: { label: 'Selesai', short: 'Selesai', grup: 'selesai', cls: 'bg-green', color: C.green },
+  fisik: { label: 'Selesai Fisik (SLO proses)', short: 'Selesai Fisik', grup: 'fisik', cls: 'bg-blue', color: C.blue },
+  progres: { label: 'On Progress', short: 'On Progress', grup: 'progres', cls: 'bg-orange', color: C.orange },
+  persiapan: { label: 'Persiapan Material', short: 'Persiapan', grup: 'progres', cls: 'bg-amber', color: C.amber },
+  belum: { label: 'Belum Mulai', short: 'Belum Mulai', grup: 'belum', cls: 'bg-purple', color: C.muted },
+};
+const RDB_KGRUP = [{ id: 'selesai', label: 'Selesai', color: C.green }, { id: 'fisik', label: 'Selesai fisik', color: C.blue }, { id: 'progres', label: 'Progress', color: C.orange }, { id: 'belum', label: 'Belum mulai', color: C.muted }];
+const kDAY = 86400000;
+const kDate = s => { if (s instanceof Date) return isNaN(s) ? null : s; const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d) ? null : d; };
+const kISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const kValidT = t => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && !!kDate(t) && kISO(kDate(t)) === t;
+const kClone = x => JSON.parse(JSON.stringify(x));
+function rdbKState() { const k = rdbState().konstruksi; const o = k && typeof k === 'object' ? k : {}; return { laporan: o.laporan && typeof o.laporan === 'object' ? o.laporan : {}, edits: o.edits && typeof o.edits === 'object' ? o.edits : {}, extra: Array.isArray(o.extra) ? o.extra : [], hidden: Array.isArray(o.hidden) ? o.hidden : [] }; }
+const rdbKSeed = () => (window.LISDES_KONSTRUKSI && Array.isArray(window.LISDES_KONSTRUKSI.lokasi)) ? window.LISDES_KONSTRUKSI.lokasi : [];
+function kNorm(l) {
+  const item = {}; for (const it of RDB_KITEMS) { const v = (l.item || {})[it.id] || {}; item[it.id] = { rencana: Math.max(0, Number(v.rencana) || 0), realisasi: Math.max(0, Number(v.realisasi) || 0), selesai: !!v.selesai }; }
+  const riwayat = (Array.isArray(l.riwayat) ? l.riwayat : []).filter(p => p && kValidT(p.t)).map(p => ({ ...p, fisik: p.fisik === null || p.fisik === undefined ? null : Math.max(0, Math.min(100, Number(p.fisik) || 0)) })).sort((a, b) => a.t.localeCompare(b.t));
+  return { ...l, dusun: l.dusun || '', desa: l.desa || '', kec: l.kec || '', kab: l.kab || '', pic: l.pic || '', item, riwayat, log: Array.isArray(l.log) ? l.log : [], status: RDB_KSTATUS[l.status] ? l.status : 'belum' };
+}
+const rdbKonstruksiOk = () => RDB.base && !!window.LISDES_KONSTRUKSI;
+function rdbKonstruksiLaporan() { return Object.assign({}, (window.LISDES_KONSTRUKSI || {}).laporan || {}, rdbKState().laporan); }
+function rdbKonstruksiList() {
+  if (!rdbKonstruksiOk()) return [];
+  const k = rdbKState(); const hidden = new Set(k.hidden); const seedT = String((((window.LISDES_KONSTRUKSI || {}).laporan || {}).tanggal) || '').slice(0, 10);
+  const seed = rdbKSeed().filter(l => !hidden.has(l.id)).map(l => { const base = kClone(l); const ed = k.edits[l.id] || {}; const pts = (Array.isArray(ed.riwayat) ? ed.riwayat : []).filter(Boolean); const legacy = !!ed.item && !Array.isArray(ed.riwayat);
+    const seedPt = kValidT(seedT) && !pts.some(p => p.t === seedT) ? [{ t: seedT, item: kNorm(legacy ? { ...base, ...ed } : base).item, status: base.status, sumber: 'laporan', seed: true }] : [];
+    return kNorm({ ...base, ...ed, riwayat: seedPt.concat(pts), seed: true }); });
+  return seed.concat(k.extra.map(l => kNorm({ ...l, seed: false }))).sort((a, b) => (Number(a.no) || 999) - (Number(b.no) || 999) || a.dusun.localeCompare(b.dusun));
+}
+function rdbKonstruksiItemPct(v) { if (!v) return null; if (v.selesai) return 100; if (!(v.rencana > 0)) return null; return Math.max(0, Math.min(100, v.realisasi / v.rencana * 100)); }
+function rdbKonstruksiProgress(l) {
+  const withPlan = RDB_KITEMS.filter(it => l.item[it.id].rencana > 0); const pcts = withPlan.map(it => rdbKonstruksiItemPct(l.item[it.id]));
+  const fisik = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : (l.status === 'selesai' ? 100 : 0);
+  const du = l.target ? rdbDaysUntil(l.target) : null; const slo = l.item.slo; const sloDone = !(slo.rencana > 0) || rdbKonstruksiItemPct(slo) >= 100;
+  const belumSelesai = withPlan.filter(it => rdbKonstruksiItemPct(l.item[it.id]) < 100).map(it => it.label);
+  return { fisik, itemTotal: withPlan.length, itemDone: pcts.filter(p => p >= 100).length, allDone: withPlan.length > 0 && belumSelesai.length === 0, belumSelesai, sloDone, sloInScope: slo.rencana > 0, overdue: l.status !== 'selesai' && du !== null && du < 0, daysLeft: du };
+}
+function rdbKonstruksiSummary(list) {
+  list = list || rdbKonstruksiList(); const n = list.length; const g = { selesai: 0, fisik: 0, progres: 0, belum: 0 }; const byStatus = { selesai: 0, fisik: 0, progres: 0, persiapan: 0, belum: 0 };
+  list.forEach(l => { g[RDB_KSTATUS[l.status].grup]++; byStatus[l.status]++; });
+  const mat = {}; for (const it of RDB_KITEMS) { let r = 0, a = 0, done = 0, lok = 0; list.forEach(l => { const v = l.item[it.id]; r += v.rencana; a += v.realisasi; if (v.rencana > 0) { lok++; if (rdbKonstruksiItemPct(v) >= 100) done++; } }); mat[it.id] = { rencana: Math.round(r * 100) / 100, realisasi: Math.round(a * 100) / 100, lokasi: lok, lokasiSelesai: done, pct: r > 0 ? Math.min(100, a / r * 100) : (lok ? done / lok * 100 : 0) }; }
+  const tahap = {}; list.forEach(l => { if (l.tahap !== null && l.tahap !== undefined && l.tahap !== '') tahap[l.tahap] = (tahap[l.tahap] || 0) + 1; });
+  const fisik = n ? list.reduce((a, l) => a + rdbKonstruksiProgress(l).fisik, 0) / n : 0; const overdue = list.filter(l => rdbKonstruksiProgress(l).overdue).length; const pct = k => n ? Math.round(g[k] / n * 100) : 0;
+  return { n, selesai: g.selesai, selesaiFisik: g.fisik, progres: g.progres, belum: g.belum, byStatus, mat, tahap, tahapLengkap: n > 0 && list.every(l => l.tahap !== null && l.tahap !== undefined && l.tahap !== ''), fisik, overdue, pctSelesai: pct('selesai'), pctFisik: pct('fisik'), pctProgres: pct('progres'), pctBelum: pct('belum'), sloTerbit: list.filter(l => rdbKonstruksiProgress(l).sloInScope && rdbKonstruksiProgress(l).sloDone).length, sloBelum: list.filter(l => rdbKonstruksiProgress(l).sloInScope && !rdbKonstruksiProgress(l).sloDone).length };
+}
+function rdbKonstruksiPointPct(p) { if (!p) return null; if (p.item) { const item = {}; for (const it of RDB_KITEMS) { const v = p.item[it.id] || {}; item[it.id] = { rencana: Math.max(0, Number(v.rencana) || 0), realisasi: Math.max(0, Number(v.realisasi) || 0), selesai: !!v.selesai }; } return rdbKonstruksiProgress({ item, status: RDB_KSTATUS[p.status] ? p.status : 'progres', target: null }).fisik; } return p.fisik === null || p.fisik === undefined ? null : Number(p.fisik); }
+function kBaseline(x, type) { x = Math.max(0, Math.min(1, x)); switch (type) { case 'linear': return x; case 'depan': return 1 - Math.pow(1 - x, 2); case 'belakang': return Math.pow(x, 2.2); default: return x * x * x * (x * (x * 6 - 15) + 10); } }
+function kBaselinePts(text, mulaiMs, targetMs) {
+  const pts = []; for (const raw of String(text || '').split(/\n/)) { const s = raw.trim(); if (!s) continue; let m = s.match(/^M-?\s*(\d+)\s*[:=,;\s]\s*(\d+(?:[.,]\d+)?)\s*%?$/i); let ms = null, pct = null;
+    if (m) { ms = mulaiMs + Number(m[1]) * 7 * kDAY; pct = Number(m[2].replace(',', '.')); } else { m = s.match(/^(\d{4}-\d{2}-\d{2})\s*[:=,;\s]\s*(\d+(?:[.,]\d+)?)\s*%?$/); if (m) { const d = kDate(m[1]); if (d) { ms = d.getTime(); pct = Number(m[2].replace(',', '.')); } } }
+    if (ms !== null && Number.isFinite(pct) && ms >= mulaiMs - 1 && ms <= targetMs + 1) pts.push({ ms, pct: Math.max(0, Math.min(100, pct)) }); }
+  if (!pts.length) return null; pts.sort((a, b) => a.ms - b.ms); if (!pts.some(p => p.ms <= mulaiMs)) pts.unshift({ ms: mulaiMs, pct: 0 }); if (!pts.some(p => p.ms >= targetMs)) pts.push({ ms: targetMs, pct: 100 }); return pts;
+}
+function kActualAt(l, dateMs, mulaiMs, hold) {
+  const pts = l.riwayat.map(p => ({ ms: (kDate(p.t) || new Date(0)).getTime(), pct: rdbKonstruksiPointPct(p) })).filter(p => p.pct !== null && p.pct !== undefined && !Number.isNaN(p.pct)); if (!pts.length) return null;
+  if (!pts.some(p => p.ms <= mulaiMs)) pts.unshift({ ms: mulaiMs, pct: 0 }); pts.sort((a, b) => a.ms - b.ms); const last = pts[pts.length - 1];
+  if (dateMs > last.ms) return hold ? last.pct : null; if (dateMs <= pts[0].ms) return pts[0].pct;
+  for (let i = 1; i < pts.length; i++) { if (dateMs <= pts[i].ms) { const a = pts[i - 1], b = pts[i]; if (b.ms === a.ms) return b.pct; return a.pct + (b.pct - a.pct) * (dateMs - a.ms) / (b.ms - a.ms); } } return last.pct;
+}
+/* Kurva S: baseline rencana kumulatif vs realisasi per minggu (M-0 = laporan.mulai). list = null → seluruh lokasi (rata-rata) */
+function rdbKonstruksiKurva(list) {
+  const lap = rdbKonstruksiLaporan(); const all = list || rdbKonstruksiList(); const mulai = kDate(lap.mulai) || kDate('2026-08-05'); const mulaiMs = mulai.getTime();
+  const targets = all.map(l => kDate(l.target)).filter(Boolean).map(d => d.getTime()); const targetMs = targets.length ? Math.max(...targets) : mulaiMs + 20 * 7 * kDAY;
+  const targetW = Math.max(1, (targetMs - mulaiMs) / (7 * kDAY)); const n = Math.ceil(targetW - 1e-9); const globalPts = kBaselinePts(lap.baselineTitik, mulaiMs, targetMs);
+  const interp = (pts, ms) => { if (ms <= pts[0].ms) return pts[0].pct; for (let i = 1; i < pts.length; i++) if (ms <= pts[i].ms) { const a = pts[i - 1], b = pts[i]; return b.ms === a.ms ? b.pct : a.pct + (b.pct - a.pct) * (ms - a.ms) / (b.ms - a.ms); } return 100; };
+  const formula = ms => kBaseline((ms - mulaiMs) / Math.max(1, targetMs - mulaiMs), lap.kurva) * 100;
+  const perLok = all.map(l => kBaselinePts(l.baselineTitik, mulaiMs, targetMs) || globalPts); const anyManual = perLok.some(Boolean);
+  const planAt = ms => { if (!all.length) return globalPts ? interp(globalPts, ms) : formula(ms); const vals = perLok.map(p => p ? interp(p, ms) : (globalPts ? interp(globalPts, ms) : formula(ms))); return vals.reduce((a, b) => a + b, 0) / vals.length; };
+  const manual = anyManual || !!globalPts; const lastPts = all.flatMap(l => l.riwayat.map(p => (kDate(p.t) || new Date(0)).getTime())); const cutoffMs = lastPts.length ? Math.max(...lastPts) : null;
+  const avgAt = ms => { const vals = all.map(l => kActualAt(l, ms, mulaiMs, true)).filter(v => v !== null); return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null; };
+  const weeks = []; for (let w = 0; w <= n; w++) { const d = new Date(mulai.getFullYear(), mulai.getMonth(), mulai.getDate() + 7 * w); const ms = d.getTime(); const rencana = planAt(ms); let real = null; if (all.length && cutoffMs !== null && ms <= cutoffMs + 1) real = avgAt(ms); weeks.push({ w, ms, date: d, label: 'M-' + w, rencana, realisasi: real }); }
+  let cutoff = null; if (cutoffMs !== null) { const wC = Math.min(n, Math.max(0, Math.round((cutoffMs - mulaiMs) / kDAY) / 7)); cutoff = { ms: cutoffMs, date: new Date(cutoffMs), w: wC, label: 'M-' + Math.floor(wC), realisasi: avgAt(cutoffMs) || 0, rencana: planAt(cutoffMs) }; }
+  return { weeks, n, targetW, mulai, target: new Date(targetMs), cutoff, kurva: lap.kurva || 's', manual: !!manual, manualLokasi: all.length === 1 && !!perLok[0] && perLok[0] !== globalPts, lokasi: all.length };
+}
+/* Titik peta lokasi konstruksi: koordinat dusun (dusunId) atau koordinat khusus lokasi */
+function rdbKonstruksiPoints(list) {
+  const D = new Map(rdbDusunList().map(d => [d.id, d]));
+  return (list || rdbKonstruksiList()).map(l => { const d = l.dusunId ? D.get(l.dusunId) : null; const lat = l.lat != null ? l.lat : d && d.lat, lng = l.lng != null ? l.lng : d && d.lng; return rdbGeoOk(lat, lng) ? { l, lat: +lat, lng: +lng, d } : null; }).filter(Boolean);
+}

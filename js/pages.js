@@ -573,7 +573,7 @@ function pageLisdesLive(root) {
 
 /* ---------- Lisdes · Rasio Desa Berlistrik — sumber Lisdes Monitor UP3 Masohi (js/lisdes-rdb.js) ---------- */
 let lisView = 'rdb', rdbKab = 'all', rdbSt = 'all', rdbTahap = 'all', rdbMapF = 'all';
-const lisViewSelect = () => selectHtml('lisView', [{ v: 'rdb', label: 'Rasio Desa Berlistrik (Lisdes Monitor)' }, { v: 'progres', label: 'Progres Lisdes 2026 (UPPK Maluku)' }], lisView);
+const lisViewSelect = () => selectHtml('lisView', [{ v: 'rdb', label: 'Rasio Desa Berlistrik (Lisdes Monitor)' }, { v: 'konstruksi', label: 'Progres Konstruksi (Lisdes Monitor)' }, ...(lisView === 'progres' ? [{ v: 'progres', label: 'Progres Lisdes 2026 (UPPK Maluku)' }] : [])], lisView);
 function lisBindView() { const s = $('#lisView'); if (s) s.addEventListener('change', e => { lisView = e.target.value; history.replaceState(null, '', '#/lisdes?view=' + lisView); navigate({ soft: true }); }); }
 const rdbBadge = code => { const st = RDB_STATUS[code] || RDB_STATUS['-']; return `<span class="badge ${st.cls}">${esc(st.short)}</span>`; };
 const rdbTahapBadge = id => { const t = RDB_DUSUN_TAHAP.find(x => x.id === id) || RDB_DUSUN_TAHAP[0]; return `<span class="badge ${t.cls}">${esc(t.label)}</span>`; };
@@ -618,7 +618,7 @@ function pageLisdesRdb(root) {
   const pz = lok.map(l => ({ l, p: rdbLokasiProgress(l) })); const pzTot = pz.reduce((a, x) => a + x.p.total, 0), pzDone = pz.reduce((a, x) => a + x.p.done, 0), pzKendala = pz.filter(x => x.p.kendala).length, pzOverdue = pz.reduce((a, x) => a + x.p.overdue, 0);
   const MP = rdbMapPoints();
   const authed = rdbAuthed(), tone = authed ? 'green' : 'amber';
-  const status = `<span class="live" style="color:var(--${tone});background:var(--${tone}-soft)"><i style="background:var(--${tone})"></i>${authed ? 'LIVE' : 'PUBLIK'}</span>&nbsp; Sumber: <b>Lisdes Monitor UP3 Masohi</b> · ${esc(rdbSyncText())}${authed ? ` · akun <b>${esc(rdbUserLabel())}</b>${rdbServerOn() ? ' <span class="badge bg-primary" title="Akun disimpan di server MATA; semua perangkat memakainya">bersama · server</span>' : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="rdb-sync">${icon('refresh')} Segarkan</button>${rdbServerOn() ? (rdbCanServer() ? `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout" title="Hapus akun bersama dari server; semua perangkat kembali ke data dasar publik">Putuskan akun server</button>` : '') : `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout">Keluar</button>`}` : ''}`;
+  const status = rdbStatusBar();
   root.innerHTML = `
     ${headHtml(status)}
     ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Pembaruan bermasalah</b>${esc(RDB.error)} · menampilkan data terakhir yang tersimpan.</div></div>` : ''}
@@ -712,10 +712,130 @@ function pageLisdesRdb(root) {
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.pct(c.parsed.y, 2)}` } } }, scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } }), y: { grid: { color: C.grid }, border: { display: false }, ticks: { color: C.muted, callback: v => v + '%' } } } } });
   return { teardown: () => { if (rdbMap) { rdbMap.remove(); rdbMap = null; } }, export: () => ({ name: 'Lisdes-RDB-' + latest.key, headers: ['Kode', 'Desa', 'Jenis', 'Kecamatan', 'Kabupaten', 'Status ' + latest.label, 'Sejak', 'Progres / Catatan'], rows: target.map(d => [d.kode, d.nama, d.jenis || '', d.kec, d.kab, RDB_STATUS[d.latest].label, rdbSince(d).label, d.progres || d.catatan || '']) }) };
 }
-function pageLisdes(root) { // view=rdb (Lisdes Monitor) | view=progres (UPPK live, memasang listener-nya sendiri)
+/* ---------- Progres Konstruksi · Lisdes APBN 2026 (Lisdes Monitor, halaman #/konstruksi) ---------- */
+let konsSt = '', konsQ = '', konsKec = '', konsLok = '';
+const konsPill = s => { const st = RDB_KSTATUS[s] || RDB_KSTATUS.belum; return `<span class="badge ${st.cls}">${esc(st.short)}</span>`; };
+const konsQty = (v, it) => fmt.dec(v || 0, it.dec);
+const konsTone = p => p >= 100 ? C.green : p > 0 ? C.orange : C.muted;
+function rdbStatusBar() {
+  const authed = rdbAuthed(), tone = authed ? 'green' : 'amber';
+  return `<span class="live" style="color:var(--${tone});background:var(--${tone}-soft)"><i style="background:var(--${tone})"></i>${authed ? 'LIVE' : 'PUBLIK'}</span>&nbsp; Sumber: <b>Lisdes Monitor UP3 Masohi</b> · ${esc(rdbSyncText())}${authed ? ` · akun <b>${esc(rdbUserLabel())}</b>${rdbServerOn() ? ' <span class="badge bg-primary" title="Akun disimpan di server MATA; semua perangkat memakainya">bersama · server</span>' : ''} <button class="btn btn-ghost btn-xs" type="button" data-action="rdb-sync">${icon('refresh')} Segarkan</button>${rdbServerOn() ? (rdbCanServer() ? `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout" title="Hapus akun bersama dari server; semua perangkat kembali ke data dasar publik">Putuskan akun server</button>` : '') : `<button class="btn btn-ghost btn-xs" type="button" data-action="rdb-logout">Keluar</button>`}` : ''}`;
+}
+function pageLisdesKonstruksi(root) {
+  const actions = `${lisViewSelect()}<a class="btn btn-outline" href="${RDB_URL}/#/konstruksi" target="_blank" rel="noopener">${icon('zap')} Buka Lisdes Monitor</a>`;
+  const headHtml = sub => `<div class="page-head"><div><h2>Listrik Desa · Progres Konstruksi</h2><p>${sub}</p></div><div class="page-actions">${actions}<button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
+  if (!rdbKonstruksiOk()) {
+    root.innerHTML = `${headHtml('Sumber: <b>Lisdes Monitor UP3 Masohi</b> · progres pekerjaan Lisdes APBN 2026 per lokasi (tiang, JTM, JTR, gardu, SLO) dan Kurva S.')}
+      ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Tidak dapat memuat</b>${esc(RDB.error)} <button class="btn btn-xs btn-outline" type="button" data-action="rdb-retry">Coba lagi</button></div></div>` : `<div class="empty">Memuat data progres konstruksi dari Lisdes Monitor…</div>`}`;
+    lisBindView(); return {};
+  }
+  const all = rdbKonstruksiList(), S = rdbKonstruksiSummary(all), lap = rdbKonstruksiLaporan();
+  const kecs = [...new Set(all.map(l => l.kec).filter(Boolean))].sort();
+  if (konsLok && !all.some(l => l.id === konsLok)) konsLok = '';
+  const focus = konsLok ? all.find(l => l.id === konsLok) : null, K = rdbKonstruksiKurva(focus ? [focus] : null), SK = focus ? rdbKonstruksiSummary([focus]) : S;
+  const dev = K.cutoff ? K.cutoff.realisasi - K.cutoff.rencana : null;
+  const byKec = kecs.map(k => { const ls = all.filter(l => l.kec === k); const g = id => ls.filter(l => RDB_KSTATUS[l.status].grup === id).length; return { kec: k, kab: ls[0].kab, n: ls.length, selesai: g('selesai'), fisik: g('fisik'), progres: g('progres'), belum: g('belum'), avg: ls.reduce((a, l) => a + rdbKonstruksiProgress(l).fisik, 0) / ls.length }; });
+  const pts = rdbKonstruksiPoints(all); const nSlo = S.sloTerbit + S.sloBelum;
+  const tglLap = lap.tanggal ? fmt.date(lap.tanggal) : '—', target0 = all.find(l => l.target);
+  const KURVA_LABEL = { s: 'kurva S standar (lambat–cepat–lambat)', linear: 'linear (merata tiap minggu)', depan: 'depan (cepat di awal)', belakang: 'belakang (menumpuk di akhir)' };
+  const tile = (pct, pctCls, val, small) => `<div class="status-tile"><span class="pct ${pctCls}">${pct}</span><b>${val}</b><small>${small}</small></div>`;
+  const mt = SK.mat.tiang, kon = { r: SK.mat.jtm.rencana + SK.mat.jtr.rencana, a: SK.mat.jtm.realisasi + SK.mat.jtr.realisasi };
+  root.innerHTML = `
+    ${headHtml(rdbStatusBar())}
+    ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Pembaruan bermasalah</b>${esc(RDB.error)} · menampilkan data terakhir yang tersimpan.</div></div>` : ''}
+    <div class="grid grid-3 grid-kons">
+      ${kpiCard({ icon: 'layers', color: 'primary', label: `Total lokasi · ${esc(lap.program || 'Lisdes APBN 2026')}`, value: fmt.num(S.n), unit: 'lokasi', delta: { val: `rata-rata fisik ${Math.round(S.fisik)}%`, good: S.fisik >= 50, label: `${kecs.length} kecamatan · laporan per ${tglLap}` } })}
+      ${kpiCard({ icon: 'check', color: 'green', label: 'Selesai (SLO terbit)', value: fmt.num(S.selesai), unit: 'lokasi', delta: { val: `${S.pctSelesai}%`, good: S.selesai > 0, label: 'dari total lokasi · semua item & SLO tuntas' } })}
+      ${kpiCard({ icon: 'home', color: 'blue', label: 'Selesai fisik · SLO proses', value: fmt.num(S.selesaiFisik), unit: 'lokasi', delta: { val: `${S.pctFisik}%`, good: true, label: 'konstruksi tuntas, menunggu SLO terbit' } })}
+      ${kpiCard({ icon: 'activity', color: 'orange', label: 'Progress', value: fmt.num(S.progres), unit: 'lokasi', delta: { val: `${S.byStatus.progres} on progress`, good: true, label: `${S.byStatus.persiapan} persiapan material · ${S.pctProgres}% dari total` } })}
+      ${kpiCard({ icon: 'alert', color: 'amber', label: 'Belum mulai', value: fmt.num(S.belum), unit: 'lokasi', delta: S.overdue ? { val: `${S.overdue} lokasi lewat target`, good: false, label: `${S.pctBelum}% dari total` } : { val: `${S.pctBelum}%`, good: S.belum === 0, label: target0 ? `target selesai ${fmt.date(target0.target)}` : 'dari total lokasi' } })}
+      ${kpiCard({ icon: 'flag', color: 'purple', label: 'SLO terbit', value: fmt.num(S.sloTerbit), unit: `/ ${nSlo} lokasi`, delta: { val: fmt.pct(nSlo ? S.sloTerbit / nSlo * 100 : 0, 0), good: S.sloTerbit === nSlo, label: `${S.sloBelum} lokasi SLO masih proses` } })}
+    </div>
+    <div class="grid grid-8-4">
+      <section class="card">
+        ${cardHead('Peta lokasi konstruksi', `${pts.length} dari ${all.length} lokasi berkoordinat · warna = status pekerjaan · ukuran = tiang rencana · klik titik untuk rincian`)}
+        <div class="kin-map" id="konsMap" style="height:420px" role="region" aria-label="Peta lokasi konstruksi Lisdes APBN 2026"></div>
+        <div class="kin-map-legend">${RDB_KGRUP.map(g => `<span><i style="background:${g.color};border-radius:50%"></i>${g.label}</span>`).join('')}</div>
+      </section>
+      <section class="card">
+        ${cardHead('Rekap material & pekerjaan', 'Akumulasi realisasi terhadap rencana seluruh lokasi')}
+        <div class="kons-mat">${RDB_KITEMS.map(it => { const m = S.mat[it.id]; return `<div class="kons-mat-row"><div class="row-between"><b>${it.label}</b><span class="small muted">${konsQty(m.realisasi, it)} / ${konsQty(m.rencana, it)} ${it.satuan}</span></div>${progressRow(m.pct, konsTone(m.pct))}<small class="muted">${m.lokasiSelesai}/${m.lokasi} lokasi selesai</small></div>`; }).join('')}</div>
+      </section>
+    </div>
+    <section class="card">
+      ${cardHead('Kurva-S Pemantauan Progres Konstruksi', `Rencana kumulatif (baseline) vs realisasi aktual · M-0 ${fmt.date(K.mulai)} · target 100% ${fmt.date(K.target)} (M-${K.targetW.toFixed(1).replace('.', ',')})${K.cutoff ? ` · cut-off data ${fmt.date(K.cutoff.date)} (${K.cutoff.label})` : ' · belum ada titik realisasi'}`, selectHtml('konsLok', [{ v: '', label: `Semua lokasi UP3 Masohi (${Math.round(S.fisik)}%)` }, ...all.map(l => ({ v: l.id, label: `Dusun ${l.dusun} — Desa ${l.desa} (${Math.round(rdbKonstruksiProgress(l).fisik)}%)` }))], konsLok))}
+      <div class="status-tiles" style="margin:0 0 14px">
+        ${focus ? tile(`${Math.round(SK.fisik)}% fisik`, 'c-primary', esc(RDB_KSTATUS[focus.status].short), esc(focus.kec)) : tile(`${Math.round(SK.fisik)}% fisik`, 'c-primary', `${SK.selesai + SK.selesaiFisik} <small style="font-size:12px;color:var(--muted)">/ ${SK.n}</small>`, 'lokasi fisik tuntas')}
+        ${K.cutoff ? tile(dev !== null ? `${dev >= 0 ? '+' : ''}${dev.toFixed(1)} poin vs rencana` : '—', dev === null ? 'c-muted' : dev >= -0.5 ? 'c-green' : dev >= -10 ? 'c-amber' : 'c-red', `${Math.round(K.cutoff.realisasi)}%`, `realisasi cut-off · rencana ${Math.round(K.cutoff.rencana)}%`) : tile('—', 'c-muted', '—', 'belum ada realisasi')}
+        ${tile(`${mt.rencana ? Math.round(mt.realisasi / mt.rencana * 100) : 0}%`, mt.rencana && mt.realisasi >= mt.rencana ? 'c-green' : 'c-amber', konsQty(mt.realisasi, RDB_KITEMS[0]), `/ ${konsQty(mt.rencana, RDB_KITEMS[0])} btg tiang`)}
+        ${tile(`${kon.r ? Math.round(kon.a / kon.r * 100) : 0}%`, kon.r && kon.a >= kon.r ? 'c-green' : 'c-amber', fmt.dec(kon.a, 2), `/ ${fmt.dec(kon.r, 2)} kms konduktor (JTM + JTR)`)}
+      </div>
+      <div class="chart-box h-300"><canvas id="chKons" role="img" aria-label="Kurva S rencana kumulatif vs realisasi progres konstruksi"></canvas></div>
+      <div class="small muted" style="margin-top:10px">Baseline: ${K.manualLokasi ? 'titik rencana khusus lokasi ini' : K.manual ? 'titik rencana yang diatur Admin Lisdes Monitor (interpolasi linear)' : (KURVA_LABEL[K.kurva] || KURVA_LABEL.s) + ' dari M-0 ke target'}. Realisasi = progres fisik rata-rata item (tiang, JTM, JTR, gardu, SLO) yang diinterpolasi antar titik tercatat; titik baru tercatat setiap Admin memperbarui progres di Lisdes Monitor.${focus ? '' : ' Kurva total = rata-rata seluruh lokasi.'}</div>
+    </section>
+    <section class="card">
+      ${cardHead('Status per lokasi', `<span id="konsCount">${all.length}</span> dari ${all.length} lokasi · realisasi / rencana per item · ✓ = item tuntas`, `<div class="table-tools">${chips('konsSt', [{ v: '', label: `Semua (${S.n})` }, { v: 'selesai', label: `Selesai (${S.selesai})` }, { v: 'fisik', label: `Selesai fisik (${S.selesaiFisik})` }, { v: 'progres', label: `Progress (${S.progres})` }, { v: 'belum', label: `Belum mulai (${S.belum})` }], konsSt)}${selectHtml('konsKec', [{ v: '', label: 'Semua kecamatan' }, ...kecs.map(k => ({ v: k, label: k }))], konsKec)}<input class="input" data-table-search placeholder="Cari dusun / desa…" aria-label="Cari lokasi" value="${esc(konsQ)}"></div>`)}
+      <div class="table-wrap"><table class="kons-table"><thead><tr><th>No</th><th>Lokasi</th>${RDB_KITEMS.map(it => `<th class="num">${it.label} <small class="muted" style="text-transform:none">${it.satuan}</small></th>`).join('')}<th style="min-width:150px">Progres fisik</th><th>Status</th><th>Target</th></tr></thead><tbody id="konsBody"></tbody></table></div>
+    </section>
+    <div class="grid grid-2">
+      <section class="card">
+        ${cardHead('Per kecamatan', `${kecs.length} kecamatan · ${all.length} lokasi`)}
+        <div class="table-wrap"><table><thead><tr><th>Kecamatan</th><th class="num">Lokasi</th><th class="num">Selesai</th><th class="num">Fisik</th><th class="num">Progress</th><th class="num">Belum</th><th style="min-width:130px">Rata-rata fisik</th></tr></thead><tbody>
+          ${byKec.map(k => `<tr><td><b>${esc(k.kec)}</b><div class="small muted">${esc(k.kab)}</div></td><td class="num">${k.n}</td><td class="num c-green">${k.selesai}</td><td class="num c-blue">${k.fisik}</td><td class="num c-orange">${k.progres}</td><td class="num ${k.belum ? 'c-red' : ''}">${k.belum}</td><td>${progressRow(k.avg, konsTone(k.avg))}</td></tr>`).join('')}
+          <tr><td><b>TOTAL</b></td><td class="num"><b>${S.n}</b></td><td class="num c-green"><b>${S.selesai}</b></td><td class="num c-blue"><b>${S.selesaiFisik}</b></td><td class="num c-orange"><b>${S.progres}</b></td><td class="num c-red"><b>${S.belum}</b></td><td>${progressRow(S.fisik, konsTone(S.fisik))}</td></tr>
+        </tbody></table></div>
+      </section>
+      <section class="card">
+        ${cardHead('Info laporan', 'Kepala laporan progres yang dibagikan di grup WA · dikelola Admin Lisdes Monitor', `<a class="btn btn-ghost btn-sm" href="${RDB_URL}/#/konstruksi/laporan" target="_blank" rel="noopener">Laporan progres</a>`)}
+        <div class="table-wrap"><table><tbody>
+          <tr><td class="muted" style="width:40%">Program</td><td><b>${esc(lap.program || '—')}</b></td></tr>
+          <tr><td class="muted">Unit / wilayah</td><td>${esc(lap.unit || '—')} · ${esc(lap.uiw || '')}</td></tr>
+          <tr><td class="muted">Ditujukan kepada</td><td>${esc(lap.kepada || '—')}</td></tr>
+          <tr><td class="muted">Tanggal laporan sumber</td><td>${tglLap}</td></tr>
+          <tr><td class="muted">Mulai pelaksanaan (M-0)</td><td>${lap.mulai ? fmt.date(lap.mulai) : '—'}</td></tr>
+          <tr><td class="muted">Tahap paket</td><td>${S.tahapLengkap ? Object.keys(S.tahap).sort((a, b) => Number(a) - Number(b)).map(t => `Tahap ${esc(t)}: ${S.tahap[t]} lokasi`).join(' · ') : esc(lap.tahapTeks || '—').split('\n').join(' · ')}</td></tr>
+          <tr><td class="muted">PIC pelaksana</td><td>${esc([...new Set(all.map(l => l.pic).filter(Boolean))].join(', ') || '—')}</td></tr>
+        </tbody></table></div>
+      </section>
+    </div>`;
+  const itemCell = (l, it) => { const v = l.item[it.id]; if (!(v.rencana > 0) && !(v.realisasi > 0)) return '<td class="num muted">—</td>'; const p = rdbKonstruksiItemPct(v); return `<td class="num"><b class="${p >= 100 ? 'c-green' : p > 0 ? 'c-orange' : 'muted'}">${konsQty(v.realisasi, it)}</b><span class="muted"> / ${konsQty(v.rencana, it)}</span>${p >= 100 ? ' <span class="c-green">✓</span>' : ''}</td>`; };
+  const draw = () => {
+    const rows = all.filter(l => (!konsSt || RDB_KSTATUS[l.status].grup === konsSt) && (!konsKec || l.kec === konsKec) && (!konsQ || (l.dusun + ' ' + l.desa + ' ' + l.kec).toLowerCase().includes(konsQ)));
+    $('#konsCount').textContent = rows.length;
+    $('#konsBody').innerHTML = rows.length ? rows.map(l => { const p = rdbKonstruksiProgress(l); return `<tr><td class="num muted">${l.no}</td><td><a href="${RDB_URL}/#/konstruksi/${encodeURIComponent(l.id)}" target="_blank" rel="noopener" style="text-decoration:none"><b>Dusun ${esc(l.dusun)}</b></a><div class="small muted">Desa ${esc(l.desa)} · Kec. ${esc(l.kec)}${l.tahap ? ` · Tahap ${esc(l.tahap)}` : ''}</div></td>${RDB_KITEMS.map(it => itemCell(l, it)).join('')}<td>${progressRow(p.fisik, konsTone(p.fisik))}<div class="small muted">${p.itemDone}/${p.itemTotal} item selesai</div></td><td>${konsPill(l.status)}</td><td class="small" style="white-space:nowrap">${l.target ? `<span class="${p.overdue ? 'c-red' : ''}">${fmt.date(l.target)}${p.overdue ? `<br><small>${-p.daysLeft} hari lewat</small>` : ''}</span>` : '—'}</td></tr>`; }).join('') : `<tr><td colspan="${RDB_KITEMS.length + 5}"><div class="empty">Tidak ada lokasi yang cocok dengan filter.</div></td></tr>`;
+  };
+  draw();
+  let konsMap = null;
+  if (window.L && $('#konsMap')) {
+    konsMap = L.map('konsMap', { scrollWheelZoom: false }); mataTiles().addTo(konsMap); const b = [];
+    pts.forEach(({ l, lat, lng }) => { const st = RDB_KSTATUS[l.status], p = rdbKonstruksiProgress(l); const r = Math.max(7, Math.min(16, 5 + Math.sqrt(l.item.tiang.rencana || 0) * 1.1));
+      L.circleMarker([lat, lng], { radius: r, color: '#fff', weight: 2, fillColor: st.color, fillOpacity: .92 }).addTo(konsMap)
+        .bindTooltip(`<b>${esc(l.dusun)}</b><span>${esc(st.short)} · ${Math.round(p.fisik)}%</span>`, { direction: 'top', offset: [0, -r], className: 'kin-map-label', opacity: 1 })
+        .bindPopup(mapPop({ accent: st.color, kicker: `Lisdes APBN 2026 · ${esc(l.kec)}`, title: `Dusun ${l.dusun}`, sub: `Desa ${esc(l.desa)}, ${esc(l.kab)}`, status: { label: st.label, color: st.color },
+          rows: [{ k: 'Progres fisik', v: `${Math.round(p.fisik)}%`, hi: true, color: st.color }, ...RDB_KITEMS.filter(it => l.item[it.id].rencana > 0).map(it => ({ k: it.label, v: `${konsQty(l.item[it.id].realisasi, it)} / ${konsQty(l.item[it.id].rencana, it)}`, unit: it.satuan })), l.target && { k: 'Target selesai', v: fmt.date(l.target), color: p.overdue ? C.red : undefined }],
+          note: l.pic ? `PIC ${esc(l.pic)}` : '', action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/konstruksi/${encodeURIComponent(l.id)}" target="_blank" rel="noopener">Buka di Lisdes Monitor →</a>` }), MPOP_OPT);
+      b.push([lat, lng]); });
+    const bIn = b.filter(([la, ln]) => la > -5.3 && la < -2.2 && ln > 127.3 && ln < 132.5);
+    if (bIn.length) konsMap.fitBounds(bIn, { padding: [30, 30], maxZoom: 11 }); else if (b.length) konsMap.fitBounds(b, { padding: [30, 30], maxZoom: 11 }); else konsMap.setView([-3.3, 129.3], 8);
+    setTimeout(() => konsMap && konsMap.invalidateSize(), 50);
+  }
+  const cutIdx = K.cutoff ? K.weeks.reduce((m, w) => w.realisasi == null ? m : w.w, -1) : -1; // titik cut-off digambar pada minggu terakhir yang punya realisasi (sumbu kategori mingguan)
+  mkChart($('#chKons'), { type: 'line', data: { labels: K.weeks.map(w => w.label), datasets: [
+    { label: 'Rencana kumulatif (baseline)', data: K.weeks.map(w => +w.rencana.toFixed(1)), borderColor: C.primary, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, fill: false, tension: .3 },
+    lineDs('Realisasi aktual', K.weeks.map(w => w.realisasi == null ? null : +w.realisasi.toFixed(1)), C.green, { spanGaps: false }),
+    ...(K.cutoff ? [{ label: `Cut-off ${fmt.date(K.cutoff.date)}`, data: K.weeks.map(w => w.w === cutIdx ? +K.cutoff.realisasi.toFixed(1) : null), borderColor: C.red, backgroundColor: C.red, pointRadius: 6, pointHoverRadius: 7, showLine: false, fill: false }] : [])] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { title: items => { const w = K.weeks[items[0].dataIndex]; return `${w.label} · ${fmt.date(w.date)}`; }, label: c => c.parsed.y == null ? null : ` ${c.dataset.label}: ${fmt.pct(c.parsed.y, 0)}` } } }, scales: { x: scaleX(), y: { ...scaleY(v => v + '%'), max: 100 } } } });
+  lisBindView();
+  $('[data-chips="konsSt"]').addEventListener('chipchange', e => { konsSt = e.detail; draw(); });
+  $('#konsKec').addEventListener('change', e => { konsKec = e.target.value; draw(); });
+  $('[data-table-search]').addEventListener('input', e => { konsQ = e.target.value.trim().toLowerCase(); draw(); });
+  $('#konsLok').addEventListener('change', e => { konsLok = e.target.value; navigate({ soft: true }); });
+  return { teardown: () => { if (konsMap) { konsMap.remove(); konsMap = null; } }, export: () => ({ name: 'Lisdes-Progres-Konstruksi-' + (lap.tanggal || ''), headers: ['No', 'Dusun', 'Desa', 'Kecamatan', 'Kabupaten', 'Tahap paket', ...RDB_KITEMS.flatMap(it => [`${it.label} rencana (${it.satuan})`, `${it.label} realisasi (${it.satuan})`]), 'Progres fisik (%)', 'Status', 'Target', 'PIC'], rows: all.map(l => { const p = rdbKonstruksiProgress(l); return [l.no, l.dusun, l.desa, l.kec, l.kab, l.tahap || '', ...RDB_KITEMS.flatMap(it => [l.item[it.id].rencana, l.item[it.id].realisasi]), Math.round(p.fisik), RDB_KSTATUS[l.status].label, l.target || '', l.pic]; }) }) };
+}
+function pageLisdes(root) { // view=rdb (Rasio Desa Berlistrik) | view=konstruksi (Progres Konstruksi) — keduanya Lisdes Monitor; view=progres (UPPK, hanya lewat tautan langsung: pengaturan sumber Material MDU)
   if (lisView === 'progres') return pageLisdesLive(root);
   const off = lisdesListener(); // render ulang saat data dasar selesai dimuat / pembaruan server tiba
-  const r = pageLisdesRdb(root) || {}; const td = r.teardown;
+  const r = (lisView === 'konstruksi' ? pageLisdesKonstruksi(root) : pageLisdesRdb(root)) || {}; const td = r.teardown;
   r.teardown = () => { off(); if (td) td(); }; return r;
 }
 
@@ -1791,9 +1911,9 @@ const ROUTES = {
   },
   lisdes: {
     title: 'Lisdes', icon: 'home', render: pageLisdes, parentQuery: 'view=rdb',
-    children: [{ v: 'rdb', q: 'view=rdb', title: 'Rasio Desa Berlistrik' }, { v: 'progres', q: 'view=progres', title: 'Progres Lisdes 2026 (UPPK)' }],
+    children: [{ v: 'rdb', q: 'view=rdb', title: 'Rasio Desa Berlistrik' }, { v: 'konstruksi', q: 'view=konstruksi', title: 'Progres Konstruksi' }],
     current: () => lisView,
-    applyQuery: q => { const v = q.get('view'); if (v && ['rdb', 'progres'].includes(v)) lisView = v; },
+    applyQuery: q => { const v = q.get('view'); if (v && ['rdb', 'konstruksi', 'progres'].includes(v)) lisView = v; },
   },
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
   kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },

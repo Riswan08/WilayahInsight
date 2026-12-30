@@ -80,7 +80,7 @@ function seramMap(elId, opt = {}) {
         if (nB || !(nL || nN)) legend.push(`<span>${ring(C.red)}Desa tanpa listrik (${nB})</span>`);
         if (nL) legend.push(`<span>${ring(C.blue)}Desa LTSHE (${nL})</span>`);
         if (nN) legend.push(`<span>${ring(C.amber)}Desa listrik non-PLN (${nN})</span>`);
-        RDB_DUSUN_TAHAP.forEach(t => { const n = MP.dusun.filter(d => d.tahap === t.id).length; if (n) legend.push(`<span><i style="background:${t.color}"></i>Dusun ${esc(t.label.toLowerCase())} (${n})</span>`); });
+        RDB_DUSUN_TAHAP.forEach(t => { const n = MP.dusun.filter(d => d.tahap === t.id).length; if (n) legend.push(`<span><i style="background:${t.color}"></i>Dusun ${esc(t.id === 'slo' ? 'SLO' : t.label.toLowerCase())} (${n})</span>`); });
         /* titik dengan koordinat sumber keliru (di luar Pulau Seram) tetap digambar, tetapi pandangan peta tetap Pulau Seram */
         const inArea = ([la, ln]) => la > -5.3 && la < -2.2 && ln > 127.3 && ln < 132.5;
         const outNames = [...MP.desa.filter(d => !inArea([d.lat, d.lng])).map(d => d.nama), ...MP.dusun.filter(d => !inArea([d.lat, d.lng])).map(d => 'Dusun ' + d.dusun)];

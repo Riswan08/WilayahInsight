@@ -295,6 +295,8 @@ canvas { display: block; }
 .bg-primary { background: var(--primary-soft); color: var(--primary); }
 .bg-orange { background: var(--orange-soft); color: var(--orange); }
 .bg-green { background: var(--green-soft); color: var(--green); }
+.bg-navy { background: #E3EAF7; color: #163A7A; }
+.bg-teal { background: #DDF3F0; color: #0E8F80; }
 .bg-amber { background: var(--amber-soft); color: var(--amber); }
 .bg-red { background: var(--red-soft); color: var(--red); }
 .bg-blue { background: var(--blue-soft); color: var(--blue); }
@@ -556,7 +558,7 @@ tr.kin-sub:hover { background: #F6F8FC; }
 .kin-mini-title b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kin-mini-title small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
 .kin-mini .chart-box { margin-top: 8px; }
-.chart-box.h-150 { height: 150px; }
+.chart-box.h-150 { height: 150px; } .chart-box.h-300 { height: 300px; }
 .ranked-item.is-active .ranked-text b { color: var(--primary-600); }
 .insight-foot a { color: var(--primary-600); font-weight: 600; text-decoration: none; }
 @media (max-width: 1280px) { .kin-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -864,3 +866,19 @@ tr.row-total td { background: var(--primary-soft); font-weight: 600; border-top:
 .kin-warn-tr b { color: var(--orange); font-weight: 700; }
 .kin-warn-tr span:first-child b { color: var(--text); }
 @media (max-width: 640px) { .kin-warn-list { grid-template-columns: 1fr; } .kin-warn-n b { font-size: 28px; } }
+
+/* Lisdes · Progres Konstruksi */
+.kons-mat-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.kons-mat-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.kons-mat-row .progress-row { margin: 6px 0 2px; }
+.row-between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.grid.grid-kons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kons-table { min-width: 900px; }
+.kons-table td:nth-child(2) b { white-space: nowrap; }
+@media (max-width: 1280px) { .grid.grid-kons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .card-head:has(.table-tools) { flex-direction: column; align-items: stretch; }
+  .table-tools .chips { flex-wrap: wrap; }
+  .table-tools .input { flex: 1 1 160px; }
+}
+@media (max-width: 520px) { .grid.grid-kons { grid-template-columns: 1fr; } }
