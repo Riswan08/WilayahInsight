@@ -1,10 +1,10 @@
 /* ===== Popup rincian titik peta (bersama: Sistem, Kinerja, Lisdes, Profil) ===== */
-.mpop-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 18px 44px -14px rgba(20, 40, 90, .32), 0 2px 8px rgba(20, 40, 90, .08); border: 1px solid rgba(20, 40, 90, .08); }
+.mpop-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 16px; overflow: hidden; background: var(--card, #fff); box-shadow: 0 18px 44px -14px rgba(20, 40, 90, .32), 0 2px 8px rgba(20, 40, 90, .08); border: 1px solid rgba(20, 40, 90, .08); }
 .mpop-popup .leaflet-popup-content { margin: 0; width: auto !important; line-height: 1.4; font-family: inherit; }
 .mpop-popup .leaflet-popup-tip-container { margin-top: -1px; }
 .mpop-popup .leaflet-popup-tip { box-shadow: 0 3px 10px rgba(20, 40, 90, .14); }
-.mpop-popup a.leaflet-popup-close-button { top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.92); border: 1px solid var(--border, #E3E9F2); color: var(--muted, #74819A); font: 700 16px/24px system-ui, sans-serif; text-align: center; padding: 0; box-shadow: 0 2px 6px rgba(20, 40, 90, .12); transition: background .15s, color .15s; z-index: 2; }
-.mpop-popup a.leaflet-popup-close-button:hover { background: #fff; color: var(--text, #0E1B33); }
+.mpop-popup a.leaflet-popup-close-button { top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--card, #fff); border: 1px solid var(--border, #E3E9F2); color: var(--muted, #74819A); font: 700 16px/24px system-ui, sans-serif; text-align: center; padding: 0; box-shadow: 0 2px 6px rgba(20, 40, 90, .12); transition: background .15s, color .15s; z-index: 2; }
+.mpop-popup a.leaflet-popup-close-button:hover { background: var(--primary-soft, #EAF2FD); color: var(--text, #0E1B33); }
 
 .mpop { --acc: var(--primary, #1F6FE0); position: relative; display: flex; flex-direction: column; min-width: 248px; max-width: 320px; padding: 16px 16px 14px; color: var(--text, #0E1B33); font-size: 13px; }
 .mpop::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--acc); }
@@ -19,8 +19,8 @@
 .mpop-sub { font-size: 12px; color: var(--muted, #74819A); line-height: 1.4; }
 
 /* Pil status */
-.mpop-status { --sc: var(--acc); align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px 0 9px; margin-top: 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: var(--sc); background: color-mix(in srgb, var(--sc) 12%, #fff); border: 1px solid color-mix(in srgb, var(--sc) 30%, #fff); }
-.mpop-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 22%, #fff); }
+.mpop-status { --sc: var(--acc); align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px 0 9px; margin-top: 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: var(--sc); background: color-mix(in srgb, var(--sc) 12%, var(--card, #fff)); border: 1px solid color-mix(in srgb, var(--sc) 30%, var(--card, #fff)); }
+.mpop-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 22%, var(--card, #fff)); }
 
 /* Baris angka: label kiri, nilai kanan rata, pemisah tipis */
 .mpop-rows { margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border, #E3E9F2); }
@@ -30,7 +30,7 @@
 .mpop-row dd small { font-size: 11px; font-weight: 600; color: var(--muted, #74819A); margin-left: 3px; letter-spacing: 0; }
 .mpop-row dd .sep { color: var(--muted, #74819A); font-weight: 500; margin: 0 4px; }
 .mpop-row dd.wrap { white-space: normal; max-width: 180px; font-size: 12.5px; font-weight: 700; }
-.mpop-row.hi { margin: 4px -16px -1px; padding: 8px 16px; background: color-mix(in srgb, var(--acc) 7%, #fff); border-bottom: 1px solid color-mix(in srgb, var(--acc) 22%, #fff); border-top: 1px solid color-mix(in srgb, var(--acc) 22%, #fff); }
+.mpop-row.hi { margin: 4px -16px -1px; padding: 8px 16px; background: color-mix(in srgb, var(--acc) 7%, var(--card, #fff)); border-bottom: 1px solid color-mix(in srgb, var(--acc) 22%, var(--card, #fff)); border-top: 1px solid color-mix(in srgb, var(--acc) 22%, var(--card, #fff)); }
 .mpop-row.hi dt { color: var(--text, #0E1B33); font-weight: 700; }
 .mpop-row.hi dd { font-size: 17px; }
 
@@ -39,7 +39,7 @@
 .mpop-foot .btn { flex: 1; justify-content: center; }
 
 /* Tooltip ringkas saat hover (nama + angka utama) */
-.leaflet-tooltip.kin-map-label { background: #fff; border: 1px solid #cfd6de; border-radius: 8px; box-shadow: 0 3px 10px rgba(20, 40, 90, .14); padding: 5px 9px; line-height: 1.25; color: var(--text, #0E1B33); white-space: nowrap; font-family: inherit; }
+.leaflet-tooltip.kin-map-label { background: var(--card, #fff); border: 1px solid var(--border, #cfd6de); border-radius: 8px; box-shadow: 0 3px 10px rgba(20, 40, 90, .14); padding: 5px 9px; line-height: 1.25; color: var(--text, #0E1B33); white-space: nowrap; font-family: inherit; }
 .leaflet-tooltip.kin-map-label b { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; }
 .leaflet-tooltip.kin-map-label span { display: block; font-size: 10.5px; color: var(--text-2, #3E4C68); font-variant-numeric: tabular-nums; }
 .leaflet-tooltip.kin-map-label::before { display: none; }
@@ -73,3 +73,14 @@
   .card-head:has(.seg-map) { flex-direction: column; align-items: stretch; }
   .seg-map button { flex: 1 1 auto; justify-content: center; padding: 7px 8px; font-size: 12px; }
 }
+
+/* Mode gelap aplikasi (html.dark, lihat css/style.css): kontrol, atribusi, ekor popup & latar peta mengikuti kartu; ubin OSM tetap */
+html.dark .leaflet-container { background: #1E2A44; }
+html.dark .leaflet-bar a, html.dark .leaflet-bar a:hover, html.dark .leaflet-bar a:focus { background: var(--card); color: var(--text); border-bottom-color: var(--border); }
+html.dark .leaflet-bar a.leaflet-disabled { color: var(--muted); }
+html.dark .leaflet-touch .leaflet-bar, html.dark .leaflet-touch .leaflet-control-layers { border-color: rgba(0, 0, 0, .55); }
+html.dark .leaflet-control-attribution { background: rgba(22, 32, 56, .85); color: var(--muted); }
+html.dark .leaflet-control-attribution a { color: var(--primary-600); }
+html.dark .mpop-popup .leaflet-popup-tip { background: var(--card); box-shadow: 0 3px 10px rgba(0, 0, 0, .4); }
+html.dark .mpop-popup .leaflet-popup-content-wrapper { box-shadow: 0 18px 44px -14px rgba(0, 0, 0, .7), 0 2px 8px rgba(0, 0, 0, .3); border-color: var(--border); }
+html.dark .leaflet-tooltip.kin-map-label { box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }

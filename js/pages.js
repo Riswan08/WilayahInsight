@@ -271,7 +271,7 @@ function pageAnggaranAI(root) {
   const progAgg = {}; kerja.forEach(k => { progAgg[k.progres] = (progAgg[k.progres] || 0) + 1; });
   const progOrder = ['Terbayar', 'Pemberkasan', 'Selesai', 'Fisik 76–99%', 'Fisik 51–75%', 'Fisik 26–50%', 'Fisik 1–25%', 'Fisik 0%', 'Meluncur 2027', 'Belum ada data'];
   const progRows = progOrder.filter(p => progAgg[p]).map(p => ({ nama: p, jumlah: progAgg[p] }));
-  const PCOL = { 'Terbayar': C.green, 'Pemberkasan': '#3FB0A0', 'Meluncur 2027': '#F0B36B', 'Selesai': '#5BC08C', 'Fisik 76–99%': C.blue, 'Fisik 51–75%': '#7FA6F3', 'Fisik 26–50%': C.amber, 'Fisik 1–25%': '#F3C56B', 'Fisik 0%': C.red, 'Belum ada data': '#D5DDE8' };
+  const PCOL = { 'Terbayar': C.green, 'Pemberkasan': '#3FB0A0', 'Meluncur 2027': '#F0B36B', 'Selesai': '#5BC08C', 'Fisik 76–99%': C.blue, 'Fisik 51–75%': '#7FA6F3', 'Fisik 26–50%': C.amber, 'Fisik 1–25%': '#F3C56B', 'Fisik 0%': C.red, 'Belum ada data': C.track };
   const selesai = kerja.filter(k => k.progresPct === 100).length;
   const fungsiOpts = [{ v: 'all', label: aiFgrp === 'all' ? 'Semua Fungsi' : 'Semua (' + AI_FGRP[aiFgrp].label.split(' (')[0] + ')' }, ...[...new Set(K.map(k => k.fungsi))].map(f => ({ v: f, label: f }))];
   const progOpts = [{ v: 'all', label: 'Semua Progres' }, ...progOrder.filter(p => progAgg[p]).map(p => ({ v: p, label: p }))];
@@ -376,7 +376,7 @@ function pageAnggaranAI(root) {
       barDs('Belum AKI', sorted.map(r => Math.max(0, r.terkontrak - r.nilaiAKI) / M), C.primaryLight, { maxBarThickness: 14 })] },
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       plugins: { tooltip: { callbacks: { title: i => { const r = sorted[i[0].dataIndex]; return `${r.prk} · ${r.uraian}`; }, label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.x * M)}`, footer: i => `Nilai AI ${fmt.rp(sorted[i[0].dataIndex].nilaiAI)}` } } },
-      scales: { x: scaleY(v => v + ' M', { stacked: true }), y: scaleX({ stacked: true, ticks: { color: C.muted, font: { size: 10 } } }) } } });
+      scales: { x: scaleY(v => v + ' M', { stacked: true }), y: scaleX({ stacked: true, ticks: { color: C.axis, font: { size: 10 } } }) } } });
   const dF = donut($('#chAiFungsi'), fungsiRows.map(([f]) => f), fungsiRows.map(([, v]) => v.nilaiAI / M), fungsiRows.map(([f]) => FCOL[f] || C.muted), { cutout: '70%' });
   dF.options.plugins.tooltip.callbacks.label = c => ` ${c.label}: ${fmt.rp(c.parsed * M)} (${fmt.pct(c.parsed * M / T.nilaiAI, 0)})`; dF.update();
   donut($('#chAiProg'), progRows.map(r => r.nama), progRows.map(r => r.jumlah), progRows.map(r => PCOL[r.nama]), { cutout: '68%' });
@@ -463,7 +463,7 @@ function pageAnggaran(root) {
 
   mkChart($('#chAngFungsi'), { type: 'bar', data: { labels: fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green), barDs('Lanjutan 2027', fungsi.map(f => +(f.lanjutan2027 / M).toFixed(2)), C.amber)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
-  donut($('#chAngAIAO'), ['AI terbayar', 'AI sisa AKI'], [T.terbayar / M, Math.max(0, T.nilaiAKI - T.terbayar) / M], [C.purple, '#E7E0FA']);
+  donut($('#chAngAIAO'), ['AI terbayar', 'AI sisa AKI'], [T.terbayar / M, Math.max(0, T.nilaiAKI - T.terbayar) / M], [C.purple, C.purpleLight]);
   return { export: () => ({ name: 'Ringkasan-Anggaran-' + D.tahun, headers: ['PRK', 'Fungsi', 'Uraian', 'Status', 'Nilai AI', 'Terkontrak', 'Sisa AI', 'Nilai AKI', 'Terbayar', 'Sisa AKI', 'Lanjutan 2027'], rows: filtered.map(r => [r.prk, r.fungsi, r.uraian, r.status, r.nilaiAI, r.terkontrak, r.sisaAI, r.nilaiAKI, r.terbayar, r.sisaAKI, r.lanjutan2027]) }) };
 }
 
@@ -716,7 +716,7 @@ function pageLisdesRdb(root) {
     catch (err) { btn.disabled = false; toast(err.message || 'Gagal masuk.', true); }
   });
   mkChart($('#chRdbTrend'), { type: 'line', data: { labels: tr.map(t => t.short), datasets: [lineDs('RDB PLN', tr.map(t => +t.rdbPln.toFixed(2)), C.green), lineDs('Semua sumber', tr.map(t => +t.rdbAll.toFixed(2)), C.primary, { fill: false })] },
-    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.pct(c.parsed.y, 2)}` } } }, scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } }), y: { grid: { color: C.grid }, border: { display: false }, ticks: { color: C.muted, callback: v => v + '%' } } } } });
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.pct(c.parsed.y, 2)}` } } }, scales: { x: scaleX({ ticks: { color: C.axis, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } }), y: { grid: { color: C.grid }, border: { display: false }, ticks: { color: C.axis, callback: v => v + '%' } } } } });
   return { teardown: () => { if (rdbMap) { rdbMap.remove(); rdbMap = null; } }, export: () => ({ name: 'Lisdes-RDB-' + latest.key, headers: ['Kode', 'Desa', 'Jenis', 'Kecamatan', 'Kabupaten', 'Status ' + latest.label, 'Sejak', 'Progres / Catatan'], rows: target.map(d => [d.kode, d.nama, d.jenis || '', d.kec, d.kab, RDB_STATUS[d.latest].label, rdbSince(d).label, d.progres || d.catatan || '']) }) };
 }
 /* ---------- Progres Konstruksi · Lisdes APBN 2026 (Lisdes Monitor, halaman #/konstruksi) ---------- */
@@ -871,7 +871,7 @@ function sisHead(title, sub, view, dates, curTgl, onDateId) {
   return pageHead(title, sub, `${sisViewSelect()}${selectHtml('sisBulan', sisMonths().map(m => ({ v: m, label: sisMonthLabel(m) })), ym, 'select')}${selectHtml(onDateId, dates.length ? dates.map(d => ({ v: d, label: sisTglLabel(d) })) : [{ v: '', label: 'Belum ada tanggal' }], curTgl || '', 'select')}${view === 'neraca' && AUTH.can('export') && typeof sisWaOpen === 'function' ? `<button class="btn btn-outline btn-wa" type="button" data-sis="wa" title="Teks siap tempel + kartu gambar laporan beban puncak malam (dengan peta sistem) untuk grup WhatsApp">${icon('share')} Laporan WA</button>` : ''}${edit ? `<button class="btn btn-outline" type="button" data-sis="import" title="Impor CSV/XLSX hasil ekspor tabel Looker Studio">${icon('arrowUp')} Impor Data</button>` : ''}<a class="btn btn-outline" href="${sisLooker(view)}" target="_blank" rel="noopener" title="Buka laporan sumber di Looker Studio">${icon('zap')} Looker Studio</a>`);
 }
 const sisBar = (lastNote) => { const L = SIS.live, ym = sisCurMonth(); const nN = sisDates('neraca', ym).length, nH = sisDates('hop', ym).length; const ok = L.status === 'ok' || L.status === 'cache' || L.status === 'partial';
-  const badge = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, '#fee2e2', C.red] : ok ? ['LIVE', C.green, '#dcfce7', '#15803d'] : ['DATA AWAL', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
+  const badge = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, 'var(--red-soft)', C.red] : ok ? ['LIVE', C.green, 'var(--green-soft)', 'var(--green-ink)'] : ['DATA AWAL', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
   return `<div class="live-bar"><span class="live" style="color:${badge[3]};background:${badge[2]}"><i style="background:${badge[1]}"></i>${badge[0]}</span>
   <span class="muted small">Ditarik langsung dari Google Sheets sumber laporan <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Looker Studio</a> (<a href="${SIS_GS.neraca.url}" target="_blank" rel="noopener">NeracaDaya 2026 MASOHI</a> · <a href="${SIS_GS.hop.url}" target="_blank" rel="noopener">Masohi BBM</a>) · ${esc(sisMonthLabel(ym))}: <b>${nN}</b> hari neraca daya · <b>${nH}</b> hari HOP${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''} · <button class="btn btn-ghost btn-xs" type="button" data-sis="refresh">${icon('refresh')} Segarkan</button>${lastNote ? ` · impor: ${esc(lastNote)}` : ''}${SIS.origin === 'impor' && AUTH.can('data.edit') ? ` · <button class="btn btn-ghost btn-xs" type="button" data-sis="reset">Hapus data impor</button>` : ''}</span></div>`; };
 function sisBind(root, kind) {
@@ -939,7 +939,7 @@ function sisDrawBulanChart(id, B, kind) {
   if (kind === 'neraca') mkChart(el, { type: 'bar', data: { labels: B.perTgl.map(d => +d.tgl.slice(8)), datasets: [barDs('BP total (MW)', B.perTgl.map(d => +d.bp.toFixed(2)), B.perTgl.map(d => d.tgl === B.peak.tgl ? C.red : d.Defisit ? C.orange : d.Siaga ? C.yellow : C.primary), { maxBarThickness: 18 }), { ...lineDs('DM total (MW)', B.perTgl.map(d => +d.dm.toFixed(2)), C.green), type: 'line', fill: false, pointRadius: 0, borderDash: [4, 4], borderWidth: 1.5 }] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { title: it => sisTglLabel(B.perTgl[it[0].dataIndex].tgl), label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} MW`, afterBody: it => { const d = B.perTgl[it[0].dataIndex]; return [`CAD ${fmt.dec(d.cad, 2)} MW · ${d.Siaga} siaga · ${d.Defisit} defisit`]; } } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' MW') } } });
   else mkChart(el, { type: 'bar', data: { labels: B.perTgl.map(d => +d.tgl.slice(8)), datasets: [barDs('Stock total (KL)', B.perTgl.map(d => +d.stock.toFixed(1)), B.perTgl.map(d => d.kritis ? C.yellow : C.primary), { maxBarThickness: 18, yAxisID: 'y' }), { ...lineDs('Pembangkit kritis/defisit', B.perTgl.map(d => d.kritis), C.red), type: 'line', fill: false, yAxisID: 'y1', pointRadius: 3, borderWidth: 1.5 }] },
-    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { title: it => sisTglLabel(B.perTgl[it[0].dataIndex].tgl), afterBody: it => { const d = B.perTgl[it[0].dataIndex]; return [`HOP agregat ${d.hop != null ? fmt.dec(d.hop, 1) : '—'} hari · pemakaian ${fmt.dec(d.avg, 1)} KL/hari`]; } } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v) + ' KL'), y1: { position: 'right', grid: { display: false }, border: { display: false }, ticks: { color: C.muted, precision: 0 }, beginAtZero: true } } } });
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: true, position: 'bottom' }, tooltip: { callbacks: { title: it => sisTglLabel(B.perTgl[it[0].dataIndex].tgl), afterBody: it => { const d = B.perTgl[it[0].dataIndex]; return [`HOP agregat ${d.hop != null ? fmt.dec(d.hop, 1) : '—'} hari · pemakaian ${fmt.dec(d.avg, 1)} KL/hari`]; } } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v) + ' KL'), y1: { position: 'right', grid: { display: false }, border: { display: false }, ticks: { color: C.axis, precision: 0 }, beginAtZero: true } } } });
 }
 
 
@@ -1094,7 +1094,7 @@ function niaHead(title, sub) {
 }
 function niaBar() {
   const L = NIA.live, ok = L.status === 'ok' || L.status === 'cache', ms = niaMonths();
-  const b = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, '#fee2e2', C.red] : ok ? ['LIVE', C.green, '#dcfce7', '#15803d'] : ['MENUNGGU', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
+  const b = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, 'var(--red-soft)', C.red] : ok ? ['LIVE', C.green, 'var(--green-soft)', 'var(--green-ink)'] : ['MENUNGGU', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
   return `<div class="live-bar"><span class="live" style="color:${b[3]};background:${b[2]}"><i style="background:${b[1]}"></i>${b[0]}</span>
     <span class="muted small">Ditarik langsung dari Google Sheets <a href="${NIA_GS.url}" target="_blank" rel="noopener">Laporan 309 UP3 Masohi</a> (tab RAW 309 DOWNLOAD · laporan 309 per unit per bulan, diolah di aplikasi)${ms.length ? ` · data s.d. <b>${esc(niaMonthLabel(ms[ms.length - 1]))}</b>` : ''}${L.at ? ` · diperbarui ${fmt.time(L.at)}` : ''}${L.error ? ` · <span class="c-red">${esc(L.error)}</span>` : ''}</span></div>`;
 }
@@ -1147,7 +1147,7 @@ function pageNiagaRingkasan(root) {
         </tbody></table></div>
       </div></section>`;
   mkChart($('#chNiaJual'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), bln25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), bln26.map((v, i) => ms.includes(i) ? +v.toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
-  mkChart($('#chNiaGol'), { type: 'doughnut', data: { labels: gol.map(g => g.nama), datasets: [{ data: gol.map(g => g.kwh), backgroundColor: gol.map(g => NIA_GOL_COLOR[g.g]), borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }] }, options: { maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)} kWh (${fmt.pct(c.parsed / (T.kwh || 1) * 100, 1)})` } } } } });
+  mkChart($('#chNiaGol'), { type: 'doughnut', data: { labels: gol.map(g => g.nama), datasets: [{ data: gol.map(g => g.kwh), backgroundColor: gol.map(g => NIA_GOL_COLOR[g.g]), borderWidth: 2, borderColor: C.card, hoverOffset: 6 }] }, options: { maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)} kWh (${fmt.pct(c.parsed / (T.kwh || 1) * 100, 1)})` } } } } });
   mkChart($('#chNiaUlp'), { type: 'bar', data: { labels: units.map(x => niaUnitLabel(x).replace('ULP ', '')), datasets: [barDs('Penjualan (GWh)', units.map(x => +(niaTotal(x, m).kwh / 1e6).toFixed(2)), C.green)] }, options: { maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmt.dec(c.parsed.x, 2)} GWh` } } }, scales: { x: scaleY(v => fmt.dec(v, 0)), y: scaleX() } } });
   niaBind(root);
   return { export: () => ({ name: `Niaga-Ringkasan-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', 'Daya (VA)', 'kWh', 'Rupiah', 'Rp/kWh'], rows: niaUnitRows(m).map(({ x, t }) => [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], t.va, t.kwh, t.rp, Math.round(t.rpkwh)]) }) };
@@ -1345,10 +1345,10 @@ function pagePadamLive(root) {
     const days = liveDays(); const perHari = {}; list.forEach(o => { const d = isoDate(o.mulai); perHari[d] = (perHari[d] || 0) + 1; }); const vals = days.map(d => perHari[d] || 0);
     mkChart($('#chLiveJam'), { type: 'bar', data: { labels: days, datasets: [barDs('Gangguan', vals, vals.map(v => v >= 5 ? C.red : v >= 3 ? C.orange : C.primaryLight), { maxBarThickness: 22 })] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: i => fmt.date(i[0].label + 'T00:00:00'), label: c => ` ${c.parsed.y} kejadian` } } },
-        scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: days.length > 31 ? 8 : 12, callback: (v, i) => days.length > 31 ? fmt.date(days[i] + 'T00:00:00').replace(/ \d{4}$/, '') : days[i].slice(8) } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.muted, padding: 8, maxTicksLimit: 6 } }) } } });
+        scales: { x: scaleX({ ticks: { color: C.axis, maxRotation: 0, autoSkip: true, maxTicksLimit: days.length > 31 ? 8 : 12, callback: (v, i) => days.length > 31 ? fmt.date(days[i] + 'T00:00:00').replace(/ \d{4}$/, '') : days[i].slice(8) } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.axis, padding: 8, maxTicksLimit: 6 } }) } } });
   } else {
     mkChart($('#chLiveJam'), { type: 'bar', data: { labels: perJam.map((_, i) => String(i).padStart(2, '0')), datasets: [barDs('Gangguan', perJam, perJam.map((v, i) => tgl === today && i === new Date().getHours() ? C.red : v >= 3 ? C.primary : C.primaryLight), { maxBarThickness: 18 })] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: i => `Pukul ${i[0].label}:00`, label: c => ` ${c.parsed.y} kejadian` } } }, scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.muted, padding: 8 } }) } } });
+      options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { title: i => `Pukul ${i[0].label}:00`, label: c => ` ${c.parsed.y} kejadian` } } }, scales: { x: scaleX({ ticks: { color: C.axis, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }), y: scaleY(v => v, { ticks: { stepSize: 1, color: C.axis, padding: 8 } }) } } });
   }
   if (sebabTotal) donut($('#chLiveSebab'), sebab.map(p => p.nama), sebab.map(p => p.jumlah), SEB_COLORS);
   const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = list.find(x => x.id === el.dataset.dur); if (o && !o.selesai) el.innerHTML = `<b>${fmt.dur(menit(o))}</b>`; }), 30000);
@@ -1366,10 +1366,10 @@ function kinGaugeSvg(p, color) {
   const [nx, ny] = pt(has ? p : 0, r - 14);
   return `<svg class="g-svg" viewBox="0 0 120 66" aria-hidden="true">
     <g fill="none" stroke-width="10" stroke-linecap="butt">${arc(0, 95, hexA(C.red, .85))}${arc(95, 100, hexA(C.amber, .9))}${arc(100, MAX, hexA(C.green, .85))}</g>
-    <g fill="none" stroke="#fff" stroke-width="2">${arc(94.6, 95.4, '#fff')}${arc(99.6, 100.4, '#fff')}</g>
-    ${has ? `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${C.text}" stroke-width="2.5" stroke-linecap="round"/>` : ''}
-    <circle cx="${cx}" cy="${cy}" r="4.5" fill="${color}" stroke="#fff" stroke-width="2"/>
-    <text x="8" y="66" font-size="7" fill="${C.muted}">0</text><text x="112" y="66" font-size="7" fill="${C.muted}" text-anchor="end">110</text>
+    <g fill="none" stroke="${C.card}" stroke-width="2">${arc(94.6, 95.4, C.card)}${arc(99.6, 100.4, C.card)}</g>
+    ${has ? `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${C.ink}" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="${color}" stroke="${C.card}" stroke-width="2"/>
+    <text x="8" y="66" font-size="7" fill="${C.axis}">0</text><text x="112" y="66" font-size="7" fill="${C.axis}" text-anchor="end">110</text>
   </svg>`;
 }
 function kinerjaListener() {
@@ -1629,7 +1629,7 @@ function pageKinerja(root) {
       lineDs('Realisasi', k.realisasi, C.primary, { pointRadius: 2.5, pointBackgroundColor: C.primary, cubicInterpolationMode: 'monotone' }), ...targetDs] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${kinVal(c.parsed.y, k.satuan)}${k.satuan && k.satuan !== '%' ? ' ' + k.satuan : ''}` } } },
-      scales: { x: scaleX({ ticks: { color: C.muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } }), y: scaleY(v => kinVal(v), { beginAtZero: false, ticks: { color: C.muted, padding: 6, maxTicksLimit: 4, callback: v => Math.abs(v) >= 10000 ? fmt.num(v) : fmt.dec(v, Number.isInteger(v) ? 0 : 1) } }) } } });
+      scales: { x: scaleX({ ticks: { color: C.axis, maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } }), y: scaleY(v => kinVal(v), { beginAtZero: false, ticks: { color: C.axis, padding: 6, maxTicksLimit: 4, callback: v => Math.abs(v) >= 10000 ? fmt.num(v) : fmt.dec(v, Number.isInteger(v) ? 0 : 1) } }) } } });
   });
 
   /* ---- peta infografis NKO (Leaflet) ---- */
@@ -1734,7 +1734,7 @@ function pageMaterial(root) {
   $('#mdUp3').addEventListener('change', e => { mdUp3 = e.target.value; draw(); });
   $('#mdKr').addEventListener('change', e => { mdKr = e.target.value; draw(); });
   mkChart($('#chMatJenis'), { type: 'bar', data: { labels: Mt.perJenis.map(j => j.nama), datasets: [barDs('Volume', Mt.perJenis.map(j => j.volume), C.primaryLight), barDs('Diambil vendor', Mt.perJenis.map(j => j.diambil), C.green)] },
-    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.x)} ${Mt.perJenis[c.dataIndex].satuan || ''}` } } }, scales: { x: scaleY(v => fmt.num(v)), y: scaleX({ ticks: { color: C.muted, font: { size: 10 } } }) } } });
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.x)} ${Mt.perJenis[c.dataIndex].satuan || ''}` } } }, scales: { x: scaleY(v => fmt.num(v)), y: scaleX({ ticks: { color: C.axis, font: { size: 10 } } }) } } });
   donut($('#chMatKr'), krKeys, krKeys.map(k => Mt.kr[k]), krKeys.map((_, i) => [C.primary, C.green, C.orange, C.purple, C.amber, C.teal][i % 6]));
   return { teardown: offLive, export: () => ({ name: 'Material-MDU-Lisdes', headers: ['Lokasi', 'UP3', 'Jenis', 'Material', 'Satuan', 'Volume', 'Diambil Vendor', 'Belum Diambil', 'Gudang', 'Status KR'], rows: filtered.map(r => [r.lokasi, r.up3, r.jenis, r.nama, r.satuan, r.volume, r.diambil, r.belum, r.gudang, r.kr]) }) };
 }

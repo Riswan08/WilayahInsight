@@ -4,8 +4,9 @@
    Dimuat setelah js/app.js, sebelum skrip halaman. Dipanggil oleh app.js:
      uiNavAfterRender()      setelah #nav dirender ulang (indikator aktif, flyout, data-i)
      uiAfterNavigate(soft)   setelah halaman dirender (splash, hitung-naik, judul)
-   Preferensi: localStorage wilayah-ui-v1 { mini: bool } — mode rail diterapkan lebih awal
-   oleh skrip kecil di <head> app.html (kelas html.sb-mini) agar tidak berkedip saat muat.
+   Preferensi: localStorage wilayah-ui-v1 { mini: bool, theme: 'light'|'dark'|'system' } — mode rail
+   (html.sb-mini) dan tema gelap (html.dark) diterapkan lebih awal oleh skrip kecil di <head> app.html
+   agar tidak berkedip saat muat; bawaan tema mengikuti prefers-color-scheme.
    Semua animasi mengikuti prefers-reduced-motion (dimatikan di CSS; JS ikut memeriksa).
    ============================================================ */
 'use strict';
@@ -15,6 +16,7 @@ const UI = {
   reduced: () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   desktop: () => window.matchMedia('(min-width: 1025px)').matches,
   mini: () => document.documentElement.classList.contains('sb-mini'),
+  dark: () => document.documentElement.classList.contains('dark'),
   pref: () => { try { return JSON.parse(localStorage.getItem(UI_LS)) || {}; } catch (e) { return {}; } },
   save: p => { try { localStorage.setItem(UI_LS, JSON.stringify({ ...UI.pref(), ...p })); } catch (e) { /* abaikan */ } },
 };
@@ -37,6 +39,33 @@ function uiSetMini(on, persist = true) {
   if (persist) UI.save({ mini: !!on });
   uiFlyHide(true);
   [60, 200, 360].forEach(t => setTimeout(uiNavIndicator, t)); // ikuti perubahan lebar
+}
+
+/* ---------- Tema terang / gelap ---------- */
+const THEME_COLOR = { light: '#1F6FE0', dark: '#0D1424' }; // <meta name="theme-color">
+function uiThemePref() { const t = UI.pref().theme; return t === 'light' || t === 'dark' ? t : 'system'; }
+function uiThemeDark(pref = uiThemePref()) { return pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+function uiThemeSyncUi() {
+  const dark = UI.dark();
+  $$('#themeSwitch .ts-opt').forEach(b => { const on = (b.dataset.theme === 'dark') === dark; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  const btn = $('#themeBtn'); if (btn) { const lbl = dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'; btn.setAttribute('aria-label', lbl); btn.title = lbl; btn.dataset.tip = dark ? 'Mode terang' : 'Mode gelap'; btn.setAttribute('aria-pressed', String(dark)); }
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light);
+  const sel = $('#setTheme'); if (sel) sel.value = uiThemePref();
+}
+/* pref: 'light' | 'dark' | 'system'. Mengganti kelas html.dark, palet grafik (applyChartTheme di app.js), lalu merender ulang
+   halaman secara lunak agar grafik/peta ikut; transisi warna ringan lewat kelas sementara html.theme-anim. */
+function uiSetTheme(pref, persist = true) {
+  if (pref !== 'light' && pref !== 'dark') pref = 'system';
+  const html = document.documentElement, dark = uiThemeDark(pref), was = UI.dark();
+  if (persist) UI.save({ theme: pref });
+  if (was !== dark) {
+    if (!UI.reduced()) { html.classList.add('theme-anim'); clearTimeout(UI.themeTimer); UI.themeTimer = setTimeout(() => html.classList.remove('theme-anim'), 420); }
+    html.classList.toggle('dark', dark);
+  }
+  if (typeof applyChartTheme === 'function') applyChartTheme(dark);
+  uiThemeSyncUi();
+  if (was !== dark && !UI.first && typeof navigate === 'function') navigate({ soft: true });
+  document.dispatchEvent(new CustomEvent('theme:change', { detail: { dark, pref } }));
 }
 
 /* ---------- Flyout / tooltip saat mode rail ---------- */
@@ -141,11 +170,21 @@ function uiAfterNavigate(soft) {
   const pref = UI.pref();
   uiSetMini(document.documentElement.classList.contains('sb-mini') || !!pref.mini, false);
   const tg = $('#sbToggle'); if (tg) tg.addEventListener('click', () => uiSetMini(!UI.mini()));
+  /* Tema: sinkronkan sakelar & palet grafik dengan kelas html.dark yang sudah dipasang skrip <head>; ikuti perubahan tema sistem bila 'system' */
+  uiSetTheme(uiThemePref(), false);
+  const ts = $('#themeSwitch');
+  if (ts) {
+    ts.addEventListener('click', e => { const b = e.target.closest('.ts-opt'); if (b) uiSetTheme(b.dataset.theme); });
+    ts.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); uiSetTheme(UI.dark() ? 'light' : 'dark'); const on = ts.querySelector('.ts-opt[aria-checked="true"]'); if (on) on.focus(); } });
+  }
+  const tb = $('#themeBtn'); if (tb) tb.addEventListener('click', () => uiSetTheme(UI.dark() ? 'light' : 'dark'));
+  const mq = window.matchMedia('(prefers-color-scheme: dark)'), onMq = () => { if (uiThemePref() === 'system') uiSetTheme('system', false); };
+  if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
   /* Ctrl/⌘ + B: ciutkan / bentangkan */
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && UI.desktop()) { e.preventDefault(); uiSetMini(!UI.mini()); } if (e.key === 'Escape') uiFlyHide(true); });
   const sb = $('#sidebar');
   if (sb) {
-    const hoverSel = '.nav > a, .nav-group, .sidebar-card .btn, .brand';
+    const hoverSel = '.nav > a, .nav-group, .sidebar-card .btn, .theme-btn, .brand';
     sb.addEventListener('mouseover', e => { const t = e.target.closest(hoverSel); if (!t || !UI.mini() || !UI.desktop()) return; if (UI.flyFor === t) { clearTimeout(UI.flyTimer); return; } uiFlyShow(t); });
     sb.addEventListener('mouseout', e => { const t = e.target.closest(hoverSel); if (!t) return; const to = e.relatedTarget; if (to && (t.contains(to) || (to.closest && to.closest('#sbFly')))) return; uiFlyHide(); });
     sb.addEventListener('focusin', e => { const t = e.target.closest(hoverSel); if (t && UI.mini() && UI.desktop()) uiFlyShow(t); });

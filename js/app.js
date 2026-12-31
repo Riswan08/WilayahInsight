@@ -11,7 +11,8 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const C = {
   primary: '#1F6FE0', orange: '#F28C28', green: '#33A04A', amber: '#E0A312', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9',
   teal: '#17B1B8', lime: '#8CD44A', yellow: '#F4D23A', navy: '#163A7A',
-  muted: '#74819A', text: '#14213D', grid: '#E3E9F2', track: '#E8EDF5',
+  muted: '#74819A', text: '#14213D', // tetap di kedua tema: juga dipakai kartu WA (kanvas PNG) yang selalu terang
+  axis: '#74819A', ink: '#14213D', grid: '#E3E9F2', track: '#E8EDF5', card: '#FFFFFF', purpleLight: '#E7E0FA', tipBg: '#14213D', tipFg: '#FFFFFF', // ikut tema (applyChartTheme)
   primaryLight: '#BBD4F7', orangeLight: '#FFD3AD', greenLight: '#B9E6C1', amberLight: '#FBE6A8',
 };
 const COLOR_CLASS = { primary: 'bg-primary', orange: 'bg-orange', green: 'bg-green', amber: 'bg-amber', red: 'bg-red', blue: 'bg-blue', purple: 'bg-purple' };
@@ -97,24 +98,35 @@ const activeOutages = () => (typeof liveActive === 'function' ? liveActive() : [
 const outageDuration = o => ((o.selesai || Date.now()) - o.mulai) / 60000;
 
 /* ---------- Chart helpers ---------- */
+/* Bagian palet yang bergantung tema terang/gelap (html.dark). applyChartTheme() dipanggil saat boot dan oleh uiSetTheme()
+   (js/ui-motion.js) saat sakelar tema berganti; halaman lalu dirender ulang (navigate soft) agar grafik, gauge, dan peta ikut. */
+const THEME_C = {
+  light: { axis: '#74819A', ink: '#14213D', grid: '#E3E9F2', track: '#E8EDF5', card: '#FFFFFF', purpleLight: '#E7E0FA', tipBg: '#14213D', tipFg: '#FFFFFF' },
+  dark: { axis: '#8E9BB5', ink: '#E8EDF5', grid: '#26324D', track: '#26324D', card: '#162038', purpleLight: '#3B3160', tipBg: '#E8EDF5', tipFg: '#14213D' },
+};
+function applyChartTheme(dark) {
+  Object.assign(C, THEME_C[dark ? 'dark' : 'light']);
+  Chart.defaults.color = C.axis;
+  Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: C.tipBg, titleColor: C.tipFg, bodyColor: C.tipFg });
+}
 Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
 Chart.defaults.font.size = 11;
-Chart.defaults.color = C.muted;
 Chart.defaults.plugins.legend.display = false;
 Object.assign(Chart.defaults.plugins.tooltip, {
-  backgroundColor: C.text, titleColor: '#fff', bodyColor: '#fff', padding: 10, cornerRadius: 10,
+  padding: 10, cornerRadius: 10,
   titleFont: { weight: '700', size: 12 }, bodyFont: { size: 12 }, displayColors: true, boxPadding: 4, usePointStyle: true,
 });
+applyChartTheme(document.documentElement.classList.contains('dark'));
 let charts = [];
 function mkChart(canvas, cfg) { const c = new Chart(canvas, cfg); charts.push(c); return c; }
 function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
-const scaleX = (extra = {}) => ({ grid: { display: false }, border: { display: false }, ticks: { color: C.muted, maxRotation: 0 }, ...extra });
-const scaleY = (cb, extra = {}) => ({ grid: { color: C.grid, drawTicks: false }, border: { display: false, dash: [4, 4] }, ticks: { color: C.muted, padding: 8, callback: cb, maxTicksLimit: 6 }, beginAtZero: true, ...extra });
+const scaleX = (extra = {}) => ({ grid: { display: false }, border: { display: false }, ticks: { color: C.axis, maxRotation: 0 }, ...extra });
+const scaleY = (cb, extra = {}) => ({ grid: { color: C.grid, drawTicks: false }, border: { display: false, dash: [4, 4] }, ticks: { color: C.axis, padding: 8, callback: cb, maxTicksLimit: 6 }, beginAtZero: true, ...extra });
 const gradient = (color, from = 0.32) => ctx => {
   const { ctx: c, chartArea } = ctx.chart; if (!chartArea) return hexA(color, 0);
   const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom); g.addColorStop(0, hexA(color, from)); g.addColorStop(1, hexA(color, 0)); return g;
 };
-const lineDs = (label, data, color, extra = {}) => ({ label, data, borderColor: color, backgroundColor: gradient(color), fill: true, tension: 0.42, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#fff', pointHoverBorderColor: color, pointHoverBorderWidth: 2.5, ...extra });
+const lineDs = (label, data, color, extra = {}) => ({ label, data, borderColor: color, backgroundColor: gradient(color), fill: true, tension: 0.42, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: C.card, pointHoverBorderColor: color, pointHoverBorderWidth: 2.5, ...extra });
 const barDs = (label, data, color, extra = {}) => ({ label, data, backgroundColor: color, borderRadius: 6, borderSkipped: false, maxBarThickness: 28, ...extra });
 
 const SPARK = {};
@@ -132,14 +144,14 @@ function donut(canvas, labels, values, colors, opts = {}) {
   const total = values.reduce((a, b) => a + b, 0) || 1;
   return mkChart(canvas, {
     type: 'doughnut',
-    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }] },
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 3, borderColor: C.card, hoverOffset: 6 }] },
     options: { cutout: opts.cutout || '72%', responsive: true, maintainAspectRatio: false, rotation: opts.rotation ?? 0, circumference: opts.circumference ?? 360,
       plugins: { legend: { display: false }, tooltip: { enabled: opts.tooltip !== false, callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)} (${fmt.pct(c.parsed / total * 100, 0)})` } } } },
   });
 }
 function gauge(canvas, segments, colors) {
   return mkChart(canvas, {
-    type: 'doughnut', data: { labels: segments.map(s => s.label), datasets: [{ data: segments.map(s => s.value), backgroundColor: colors, borderWidth: 3, borderColor: '#fff', borderRadius: 4 }] },
+    type: 'doughnut', data: { labels: segments.map(s => s.label), datasets: [{ data: segments.map(s => s.value), backgroundColor: colors, borderWidth: 3, borderColor: C.card, borderRadius: 4 }] },
     options: { cutout: '76%', rotation: -90, circumference: 180, responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)}` } } } },
   });
 }
@@ -241,6 +253,7 @@ function openNotif() {
 function openSettings() {
   openModal(`<div class="modal-head"><h3>Pengaturan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
     <div class="kv"><span>Akun</span><b>${(() => { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; const r = s ? AUTH.roleOf(s.role) : null; return s ? `${esc(s.name)} · ${esc(r ? r.label : s.role)}` : 'Belum masuk'; })()}</b></div>
+    <div class="kv"><span>Tampilan</span><b><select class="select sm" id="setTheme" aria-label="Tema tampilan"><option value="light">Terang</option><option value="dark">Gelap</option><option value="system">Ikuti sistem</option></select></b></div>
     <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
     <div class="kv"><span>Sumber Pantau Padam</span><b>${LIVE.proxy ? `Live · UP3 Masohi via proxy server${LIVE.proxyUser ? ' (' + esc(LIVE.proxyUser) + ')' : ''}` : LIVE.token ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Belum masuk (UP3 Masohi)'}</b></div>
@@ -250,6 +263,7 @@ function openSettings() {
     <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token && !LIVE.proxy ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Perubahan Lokal</button></div>`, root => {
     root.querySelector('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wilayah-session-v1'); });
+    const th = root.querySelector('#setTheme'); if (th && typeof uiSetTheme === 'function') { th.value = uiThemePref(); th.addEventListener('change', e => uiSetTheme(e.target.value)); }
     root.querySelector('#btnReset').addEventListener('click', () => { localStorage.removeItem(LEGACY_STORE_KEY); localStorage.removeItem('wilayah-ai-edit-v1'); if (typeof AI_EDIT !== 'undefined') AI_EDIT = { edits: {}, deleted: [] }; if (typeof aiClearImport === 'function') aiClearImport(); if (typeof aiSkkiClear === 'function') aiSkkiClear(); closeModal(); renderNav(); navigate(); toast('Perubahan lokal rincian Anggaran Investasi direset.'); });
     const lo = root.querySelector('#btnLiveLogout'); if (lo) lo.addEventListener('click', () => { liveLogout(); closeModal(); renderNav(); navigate(); toast('Sesi live ditutup.'); });
   });
