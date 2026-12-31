@@ -6,7 +6,7 @@
    sisWaRR/sisWaTxt/sisWaImg/sisWaBlob/sisWaDownload/sisWaCopyText (js/sis-wa.js) dan waPdfFromCanvas (js/kons-wa.js). */
 const AI_WA_SCALE = 2;
 const AI_WA_KEYS = ['nilaiAI', 'terkontrak', 'nilaiAKI', 'terbayar', 'lanjutan2027'];
-const aiWaRp = v => { const a = Math.abs(v || 0); return a >= 1e9 ? 'Rp ' + fmt.dec(v / 1e9, 2) + ' M' : a >= 1e6 ? 'Rp ' + fmt.dec(v / 1e6, 1) + ' Jt' : a >= 1e3 ? 'Rp ' + fmt.dec(v / 1e3, 0) + ' rb' : a >= 1 ? 'Rp ' + fmt.num(v) : 'Rp 0'; };
+const aiWaRp = v => 'Rp ' + fmt.num(Math.round(v || 0)); // digit penuh, tanpa pembulatan Jt/M
 const aiWaPct = (a, b) => fmt.pct(aiPct(a, b), 1);
 const aiWaRp0 = v => (v || 0) > 1000 ? aiWaRp(v) : 'Rp 0'; // residu pembulatan (< Rp 1.000) = nol
 const aiWaHari = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
@@ -51,7 +51,7 @@ async function aiWaCard(W, opt) {
   /* isi kolom: metrik (5 baris) + tabel rincian; tinggi kolom = yang terpanjang agar sejajar */
   const MET = [{ k: 'nilaiAI', l: 'Nilai AI', c: C.navy, base: null }, { k: 'terkontrak', l: 'Terkontrak', c: C.primary, base: 'nilaiAI' }, { k: 'nilaiAKI', l: 'Nilai AKI', c: C.blue, base: 'nilaiAI' }, { k: 'terbayar', l: 'Terbayar', c: C.green, base: 'nilaiAKI' }, { k: 'lanjutan2027', l: 'Luncuran 2027', c: C.amber, base: 'terkontrak' }];
   const MRH = 46, HDR = 46, TBH = 30, TRH = 28, MAXPRK = 8;
-  const tbl = G.map(g => { const rows = []; if (g.perFungsi.length > 1) { rows.push({ t: 'sub', s: 'Per fungsi' }); g.perFungsi.forEach(f => rows.push({ t: 'row', nama: f.nama, sub: `${f.n} PRK`, v: f, dot: AI_FCOL[f.nama] })); rows.push({ t: 'sub', s: 'PRK dengan luncuran 2027 terbesar' }); [...g.rows].sort((a, b) => b.lanjutan2027 - a.lanjutan2027).slice(0, Math.max(0, MAXPRK - g.perFungsi.length - 1)).forEach(r => rows.push({ t: 'row', nama: r.uraian, sub: `${r.prk} · ${r.fungsi}`, v: r })); } else { rows.push({ t: 'sub', s: 'Per PRK' }); g.rows.slice(0, MAXPRK).forEach(r => rows.push({ t: 'row', nama: r.uraian, sub: r.prk, v: r })); if (g.rows.length > MAXPRK) rows.push({ t: 'more', s: `+${g.rows.length - MAXPRK} PRK lain` }); } return rows; });
+  const tbl = G.map(g => { const rows = []; if (g.perFungsi.length > 1) { rows.push({ t: 'sub', s: 'Per fungsi' }); g.perFungsi.forEach(f => rows.push({ t: 'row', nama: f.nama, sub: `${f.n} PRK`, v: f, dot: AI_FCOL[f.nama] })); rows.push({ t: 'sub', s: 'PRK luncuran terbesar' }); [...g.rows].sort((a, b) => b.lanjutan2027 - a.lanjutan2027).slice(0, Math.max(0, MAXPRK - g.perFungsi.length - 1)).forEach(r => rows.push({ t: 'row', nama: r.uraian, sub: `${r.prk} · ${r.fungsi}`, v: r })); } else { rows.push({ t: 'sub', s: 'Per PRK' }); g.rows.slice(0, MAXPRK).forEach(r => rows.push({ t: 'row', nama: r.uraian, sub: r.prk, v: r })); if (g.rows.length > MAXPRK) rows.push({ t: 'more', s: `+${g.rows.length - MAXPRK} PRK lain` }); } return rows; });
   const tblH = rows => rows.reduce((a, r) => a + (r.t === 'row' ? TRH : r.t === 'sub' ? TBH : 22), 0);
   const colH = HDR + 12 + MET.length * MRH + 10 + Math.max(...tbl.map(tblH)) + 12;
   const yHead = 176, yKpi = yHead + 26, kpiH = 112, yGrpT = yKpi + kpiH + 30, yGrp = yGrpT + 30, yNoteT = yGrp + colH + 22, noteH = 44, yFoot = yNoteT + noteH + 22, footH = 100, H = yFoot + footH;
@@ -82,16 +82,16 @@ async function aiWaCard(W, opt) {
   /* KPI total 5 ubin */
   const tiles = [
     { l: 'NILAI AI', v: aiWaRp(T.nilaiAI), f: `${T.n} PRK · Pemasaran + Dalefi`, c: C.navy },
-    { l: 'TERKONTRAK', v: aiWaRp(T.terkontrak), f: `${aiWaPct(T.terkontrak, T.nilaiAI)} dari AI · sisa ${aiWaRp0(T.nilaiAI - T.terkontrak)}`, c: C.primary },
+    { l: 'TERKONTRAK', v: aiWaRp(T.terkontrak), f: `${aiWaPct(T.terkontrak, T.nilaiAI)} dari AI · sisa ${aiWaRp0(T.nilaiAI - T.terkontrak)}`.replace('Rp ', ''), c: C.primary },
     { l: 'NILAI AKI', v: aiWaRp(T.nilaiAKI), f: `${aiWaPct(T.nilaiAKI, T.nilaiAI)} dari nilai AI`, c: C.blue },
-    { l: 'TERBAYAR', v: aiWaRp(T.terbayar), f: `${aiWaPct(T.terbayar, T.nilaiAKI)} dari AKI · sisa ${aiWaRp0(T.nilaiAKI - T.terbayar)}`, c: C.green },
-    { l: 'LUNCURAN 2027', v: aiWaRp0(T.lanjutan2027), f: `${aiWaPct(T.lanjutan2027, T.terkontrak)} dari terkontrak · terkontrak − terbayar`, c: C.amber },
+    { l: 'TERBAYAR', v: aiWaRp(T.terbayar), f: `${aiWaPct(T.terbayar, T.nilaiAKI)} dari AKI · sisa ${aiWaRp0(T.nilaiAKI - T.terbayar)}`.replace('Rp ', ''), c: C.green },
+    { l: 'LUNCURAN 2027', v: aiWaRp0(T.lanjutan2027), f: `${aiWaPct(T.lanjutan2027, T.terkontrak)} dari terkontrak`, c: C.amber },
   ];
   const tw = (IW - 12 * 4) / 5;
   tiles.forEach((t, i) => {
     const x = PAD + i * (tw + 12); sisWaRR(ctx, x, yKpi, tw, kpiH, 16); ctx.fillStyle = '#F4F7FC'; ctx.fill(); ctx.fillStyle = t.c; sisWaRR(ctx, x, yKpi, 6, kpiH, 3); ctx.fill();
     sisWaTxt(ctx, t.l, x + 18, yKpi + 28, { size: 12, weight: 700, color: C.muted, max: tw - 28 });
-    sisWaTxt(ctx, t.v, x + 18, yKpi + 66, { size: fit(t.v, tw - 30, 27, 18, 800), weight: 800, color: C.text, max: tw - 30 });
+    sisWaTxt(ctx, t.v, x + 18, yKpi + 66, { size: fit(t.v, tw - 30, 24, 13, 800), weight: 800, color: C.text, max: tw - 30 });
     sisWaTxt(ctx, t.f, x + 18, yKpi + 92, { size: 11.5, weight: 500, color: C.muted, max: tw - 28 });
   });
   /* dua kolom fungsi */
@@ -108,23 +108,23 @@ async function aiWaCard(W, opt) {
     MET.forEach(m => {
       const v = grp.T[m.k], base = m.base ? grp.T[m.base] : v; const pct = m.base ? aiPct(v, base) : 100;
       sisWaTxt(ctx, m.l, x + 18, y + 17, { size: 13.5, weight: 700, color: C.text });
-      sisWaTxt(ctx, m.k === 'lanjutan2027' ? aiWaRp0(v) : aiWaRp(v), x + cw - 18, y + 17, { size: 14, weight: 800, color: m.c, align: 'right' });
+      sisWaTxt(ctx, m.k === 'lanjutan2027' ? aiWaRp0(v) : aiWaRp(v), x + cw - 18, y + 17, { size: 13.5, weight: 800, color: m.c, align: 'right' });
       const bx = x + 18, bw = cw - 36 - 88; sisWaRR(ctx, bx, y + 25, bw, 9, 4.5); ctx.fillStyle = 'rgba(20,33,61,.08)'; ctx.fill();
       if (pct > 0) { sisWaRR(ctx, bx, y + 25, Math.max(9, bw * Math.min(100, pct) / 100), 9, 4.5); ctx.fillStyle = m.c; ctx.fill(); }
       sisWaTxt(ctx, m.base ? `${fmt.pct(pct, 1)} ${m.base === 'nilaiAKI' ? 'AKI' : m.base === 'terkontrak' ? 'kontrak' : 'AI'}` : '100%', x + cw - 18, y + 34, { size: 11, weight: 600, color: C.muted, align: 'right' });
       y += MRH;
     });
     y += 10; ctx.fillStyle = 'rgba(20,33,61,.12)'; ctx.fillRect(x + 14, y - 6, cw - 28, 1);
-    const CX = [cw - 190, cw - 100, cw - 16]; // tepi kanan kolom Nilai AI, Terbayar, Luncuran 2027
+    const CX = [cw - 236, cw - 126, cw - 16]; // tepi kanan kolom Nilai AI, Terbayar, Luncuran 2027 (digit penuh)
     tbl[ci].forEach(r => {
-      if (r.t === 'sub') { sisWaTxt(ctx, r.s.toUpperCase(), x + 18, y + 19, { size: 11, weight: 800, color: C.muted }); ['NILAI AI', 'TERBAYAR', 'LUNCURAN 27'].forEach((h, i) => sisWaTxt(ctx, h, x + CX[i], y + 19, { size: 10.5, weight: 800, color: C.muted, align: 'right' })); y += TBH; return; }
+      if (r.t === 'sub') { sisWaTxt(ctx, r.s.toUpperCase(), x + 18, y + 19, { size: 11, weight: 800, color: C.muted, max: CX[0] - 120 }); ['NILAI AI', 'TERBAYAR', 'LUNCURAN 27'].forEach((h, i) => sisWaTxt(ctx, h, x + CX[i], y + 19, { size: 10.5, weight: 800, color: C.muted, align: 'right' })); y += TBH; return; }
       if (r.t === 'more') { sisWaTxt(ctx, r.s, x + 18, y + 14, { size: 11, weight: 500, color: C.muted }); y += 22; return; }
       let nx = x + 18; if (r.dot) { ctx.beginPath(); ctx.arc(nx + 5, y + 13, 5, 0, Math.PI * 2); ctx.fillStyle = r.dot; ctx.fill(); nx += 16; }
-      sisWaTxt(ctx, r.nama, nx, y + 12, { size: 11.5, weight: 700, color: C.text, max: x + CX[0] - 70 - nx });
-      sisWaTxt(ctx, r.sub, nx, y + 24, { size: 9.5, weight: 500, color: C.muted, max: x + CX[0] - 70 - nx });
-      sisWaTxt(ctx, aiWaRp(r.v.nilaiAI), x + CX[0], y + 18, { size: 11.5, weight: 600, color: C.text, align: 'right' });
-      sisWaTxt(ctx, aiWaRp(r.v.terbayar), x + CX[1], y + 18, { size: 11.5, weight: 600, color: '#1F6A32', align: 'right' });
-      sisWaTxt(ctx, r.v.lanjutan2027 > 1000 ? aiWaRp(r.v.lanjutan2027) : '–', x + CX[2], y + 18, { size: 11.5, weight: 700, color: r.v.lanjutan2027 > 1000 ? '#9A6B00' : C.muted, align: 'right' });
+      sisWaTxt(ctx, r.nama, nx, y + 12, { size: 11.5, weight: 700, color: C.text, max: x + CX[0] - 104 - nx });
+      sisWaTxt(ctx, r.sub, nx, y + 24, { size: 9.5, weight: 500, color: C.muted, max: x + CX[0] - 104 - nx });
+      sisWaTxt(ctx, aiWaRp(r.v.nilaiAI), x + CX[0], y + 18, { size: 10.5, weight: 600, color: C.text, align: 'right' });
+      sisWaTxt(ctx, aiWaRp(r.v.terbayar), x + CX[1], y + 18, { size: 10.5, weight: 600, color: '#1F6A32', align: 'right' });
+      sisWaTxt(ctx, r.v.lanjutan2027 > 1000 ? aiWaRp(r.v.lanjutan2027) : '–', x + CX[2], y + 18, { size: 10.5, weight: 700, color: r.v.lanjutan2027 > 1000 ? '#9A6B00' : C.muted, align: 'right' });
       ctx.fillStyle = 'rgba(20,33,61,.06)'; ctx.fillRect(x + 14, y + TRH - 1, cw - 28, 1); y += TRH;
     });
   });
