@@ -56,8 +56,8 @@ function pageDashboard(root) {
 
     <div class="grid grid-8-4">
       <section class="card">
-        ${cardHead('Anggaran Investasi 2026 per Fungsi', `Nilai AI, terkontrak, dan terbayar · Rp Miliar · ${esc(AI_LKAI.unit)}`, `<a class="btn btn-ghost btn-sm" href="#/anggaran">Ringkasan Anggaran</a>`)}
-        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.primaryLight}"></i>Nilai AI</span><span><i style="background:${C.primary}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span></div>
+        ${cardHead('Anggaran Investasi 2026 per Fungsi', `Nilai AI, terkontrak, terbayar, dan lanjutan ke 2027 · Rp Miliar · ${esc(AI_LKAI.unit)}`, `<a class="btn btn-ghost btn-sm" href="#/anggaran">Ringkasan Anggaran</a>`)}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.primaryLight}"></i>Nilai AI</span><span><i style="background:${C.primary}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span><span><i style="background:${C.amber}"></i>Lanjutan 2027</span></div>
         <div class="chart-box h-260"><canvas id="chDashAI" role="img" aria-label="Grafik anggaran investasi per fungsi"></canvas></div>
         <div class="stat-strip">
           <div><span class="ico">${icon('layers')}</span><div><small>Nilai AI</small><b>${fmt.rp(AT.nilaiAI)}</b></div></div>
@@ -124,7 +124,7 @@ function pageDashboard(root) {
     ${typeof risDashHtml === 'function' ? risDashHtml() : ''}`;
 
   // charts
-  mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
+  mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green), barDs('Lanjutan 2027', AI.fungsi.map(f => +(f.lanjutan2027 / M).toFixed(2)), C.amber)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
   if (NT) { const b25 = niaBulananDariKumulatif(NY[2025]), b26 = niaSeri('jual', 'bulanan', 'UP3 MASOHI'); mkChart($('#chDashNia'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), b25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), b26.map((v, i) => NMs.includes(i) ? +(v / 1e6).toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' GWh') } } }); }
   const dashMap = typeof seramMap === 'function' ? seramMap('dashMap', { legend: 'dashMapLegend', seg: 'dashSeg', layer: dashMapLayer, tiles: mataTiles, onLayer: l => { dashMapLayer = l; } }) : null; // lapisan terakhir dipertahankan saat dashboard digambar ulang oleh pembaruan live
@@ -252,7 +252,7 @@ const AI_FCOL = { 'Pemasaran': C.primary, 'Keandalan': C.green, 'Peningkatan Kea
 function aiTotals() { // ringkasan LKAI (data riil) untuk dashboard & ringkasan anggaran
   const P = aiPrkAll(), K = aiKontrakAll();
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'sisaAI', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
-  const agg = {}; P.forEach(r => { const f = agg[r.fungsi] || (agg[r.fungsi] = { nilaiAI: 0, terkontrak: 0, terbayar: 0, n: 0 }); f.nilaiAI += r.nilaiAI; f.terkontrak += r.terkontrak; f.terbayar += r.terbayar; f.n++; });
+  const agg = {}; P.forEach(r => { const f = agg[r.fungsi] || (agg[r.fungsi] = { nilaiAI: 0, terkontrak: 0, terbayar: 0, lanjutan2027: 0, n: 0 }); f.nilaiAI += r.nilaiAI; f.terkontrak += r.terkontrak; f.terbayar += r.terbayar; f.lanjutan2027 += r.lanjutan2027 || 0; f.n++; });
   const fungsi = Object.entries(agg).sort((a, b) => b[1].nilaiAI - a[1].nilaiAI).map(([nama, v]) => ({ nama, ...v }));
   return { P, T, fungsi, kerja: K.filter(k => !k.pajak).length };
 }
@@ -265,7 +265,7 @@ function pageAnggaranAI(root) {
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'proyeksi', 'sisaAI', 'sisaProyeksi', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
   const byPrk = {}; K.forEach(k => (byPrk[k.prk] = byPrk[k.prk] || []).push(k));
   const kerja = K.filter(k => !k.pajak);
-  const fungsiAgg = {}; P.forEach(r => { const f = fungsiAgg[r.fungsi] || (fungsiAgg[r.fungsi] = { nilaiAI: 0, terbayar: 0, n: 0 }); f.nilaiAI += r.nilaiAI; f.terbayar += r.terbayar; f.n++; });
+  const fungsiAgg = {}; P.forEach(r => { const f = fungsiAgg[r.fungsi] || (fungsiAgg[r.fungsi] = { nilaiAI: 0, terkontrak: 0, nilaiAKI: 0, terbayar: 0, lanjutan2027: 0, n: 0, nLanjut: 0 }); f.nilaiAI += r.nilaiAI; f.terkontrak += r.terkontrak || 0; f.nilaiAKI += r.nilaiAKI || 0; f.terbayar += r.terbayar; f.lanjutan2027 += r.lanjutan2027 || 0; f.n++; if ((r.lanjutan2027 || 0) > 1000) f.nLanjut++; });
   const fungsiRows = Object.entries(fungsiAgg).sort((a, b) => b[1].nilaiAI - a[1].nilaiAI);
   const FCOL = { 'Pemasaran': C.primary, 'Keandalan': C.green, 'Peningkatan Keandalan Jaringan': C.purple, 'Efisiensi': C.orange };
   const progAgg = {}; kerja.forEach(k => { progAgg[k.progres] = (progAgg[k.progres] || 0) + 1; });
@@ -302,12 +302,18 @@ function pageAnggaranAI(root) {
       <section class="card">
         ${cardHead('Komposisi per Fungsi', 'Nilai AI menurut fungsi')}
         <div class="donut-wrap" style="width:170px;height:170px"><canvas id="chAiFungsi" role="img" aria-label="Komposisi nilai AI per fungsi"></canvas><div class="donut-center"><b>${P.length}</b><span>PRK</span></div></div>
-        <div class="legend mt-4">${fungsiRows.map(([f, v]) => legendItem(FCOL[f] || C.muted, f, `${v.n} PRK · terbayar ${fmt.pct(aiPct(v.terbayar, v.nilaiAI), 0)}`, fmt.rp(v.nilaiAI))).join('')}</div>
+        <div class="legend mt-4">${fungsiRows.map(([f, v]) => legendItem(FCOL[f] || C.muted, f, `${v.n} PRK · terbayar ${fmt.pct(aiPct(v.terbayar, v.nilaiAI), 0)} · lanjutan 2027 ${v.lanjutan2027 > 1000 ? fmt.rp(v.lanjutan2027) : '–'}`, fmt.rp(v.nilaiAI))).join('')}</div>
         <div style="margin-top:20px">${cardHead('Progres Pekerjaan', `${kerja.length} kontrak (di luar pajak)`)}</div>
         <div class="donut-row"><div class="donut-wrap" style="width:120px;height:120px"><canvas id="chAiProg" role="img" aria-label="Sebaran progres pekerjaan"></canvas></div>
           <div class="legend" style="gap:6px">${progRows.map(r => legendItem(PCOL[r.nama], r.nama, '', r.jumlah)).join('')}</div></div>
       </section>
     </div>
+    <section class="card">
+      ${cardHead('Lanjutan ke 2027 per Fungsi', `Sisa nilai AI yang belum terbayar sampai akhir ${D.tahun} dan menjadi luncuran 2027 · Lanjutan 2027 = Nilai AI − Terbayar · total <b class="c-amber">${rpFull(T.lanjutan2027)}</b> (${fmt.pct(aiPct(T.lanjutan2027, T.nilaiAI), 1)} dari nilai AI)`)}
+      <div class="table-wrap"><table><thead><tr><th>Fungsi</th><th class="num">PRK</th><th class="num">Nilai AI</th><th class="num">Terkontrak</th><th class="num">Nilai AKI</th><th class="num">Terbayar</th><th class="num">Lanjutan 2027</th><th style="min-width:180px">Porsi lanjutan dari nilai AI</th></tr></thead>
+        <tbody>${fungsiRows.map(([f, v]) => `<tr><td><b><i class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${FCOL[f] || C.muted};margin-right:8px;vertical-align:middle"></i>${esc(f)}</b><span class="sub">${v.nLanjut} dari ${v.n} PRK punya sisa lanjutan</span></td><td class="num">${v.n}</td><td class="num">${rp(v.nilaiAI)}</td><td class="num">${rp(v.terkontrak)}</td><td class="num">${rp(v.nilaiAKI)}</td><td class="num c-green">${rp(v.terbayar)}</td><td class="num"><b class="c-amber">${v.lanjutan2027 > 1000 ? rp(v.lanjutan2027) : '<span class="muted">–</span>'}</b></td><td>${progressRow(aiPct(v.lanjutan2027, v.nilaiAI), C.amber)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td><b>TOTAL</b></td><td class="num"><b>${P.length}</b></td><td class="num"><b>${rpFull(T.nilaiAI)}</b></td><td class="num"><b>${rpFull(T.terkontrak)}</b></td><td class="num"><b>${rpFull(T.nilaiAKI)}</b></td><td class="num"><b>${rpFull(T.terbayar)}</b></td><td class="num"><b class="c-amber">${rpFull(T.lanjutan2027)}</b></td><td>${progressRow(aiPct(T.lanjutan2027, T.nilaiAI), C.amber)}</td></tr></tfoot></table></div>
+    </section>
     <section class="card">
       ${cardHead('Ringkasan per PRK', 'Klik baris untuk melihat rincian pekerjaan/kontrak di bawah PRK tersebut', `<div class="table-tools">${chips('aiStatus', [{ v: 'all', label: 'Semua' }, { v: 'Lanjutan', label: 'Lanjutan' }, { v: 'Murni', label: 'Murni' }], aiStatus)}<button class="btn btn-ghost btn-xs" type="button" id="aiToggleAll">${Object.keys(aiOpen).length ? 'Tutup semua' : 'Buka semua'}</button>${AUTH.can('data.edit') ? `<button class="btn btn-outline btn-xs" type="button" id="aiSkki" title="Unggah SKKI/SKKAI (PDF) untuk memperbarui No SKKI dan Nilai AI satu PRK">${icon('arrowUp')} Unggah SKKI (PDF)</button>` : ''}</div>`)}
       <div class="table-wrap"><table class="ai-table"><thead><tr><th class="ai-no">No</th><th class="ai-uraian">PRK · Uraian</th><th class="num">Nilai AI</th><th class="num">Terkontrak</th><th class="num">Proyeksi /<br>Rencana Kontrak</th><th class="num">Sisa AI</th><th class="num">Sisa AI<br>(Proyeksi / Renc. Kontrak)</th><th class="num">Nilai AKI</th><th class="num">Terbayar</th><th class="num">Sisa AKI</th><th class="num">Lanjutan 2027</th><th style="min-width:120px">Bayar / AKI</th><th>Sumber Anggaran /<br>No SKKI</th></tr></thead><tbody id="aiPrkBody"></tbody>
@@ -420,11 +426,11 @@ function pageAnggaran(root) {
     </div>
     <div class="grid grid-8-4">
       <section class="card">
-        ${cardHead('Anggaran Investasi per Fungsi', 'Nilai AI, terkontrak, dan terbayar · Rp Miliar', `<a class="btn btn-ghost btn-sm" href="#/anggaran?view=ai">Rincian AI</a>`)}
-        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.primaryLight}"></i>Nilai AI</span><span><i style="background:${C.primary}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span></div>
+        ${cardHead('Anggaran Investasi per Fungsi', 'Nilai AI, terkontrak, terbayar, dan lanjutan ke 2027 (AI belum terbayar) · Rp Miliar', `<a class="btn btn-ghost btn-sm" href="#/anggaran?view=ai">Rincian AI</a>`)}
+        <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.primaryLight}"></i>Nilai AI</span><span><i style="background:${C.primary}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span><span><i style="background:${C.amber}"></i>Lanjutan 2027</span></div>
         <div class="chart-box h-260"><canvas id="chAngFungsi" role="img" aria-label="Grafik anggaran investasi per fungsi"></canvas></div>
         <div class="stat-strip">
-          ${fungsi.map(f => `<div><span class="ico" style="color:${AI_FCOL[f.nama] || C.muted}">${icon('layers')}</span><div><small>${esc(f.nama)}</small><b>${fmt.rp(f.terbayar)} · ${fmt.pct(aiPct(f.terbayar, f.nilaiAI), 0)}</b></div></div>`).join('')}
+          ${fungsi.map(f => `<div><span class="ico" style="color:${AI_FCOL[f.nama] || C.muted}">${icon('layers')}</span><div><small>${esc(f.nama)}</small><b>${fmt.rp(f.terbayar)} · ${fmt.pct(aiPct(f.terbayar, f.nilaiAI), 0)}</b><small class="c-amber">lanjutan 2027 ${f.lanjutan2027 > 1000 ? fmt.rp(f.lanjutan2027) : '–'}</small></div></div>`).join('')}
         </div>
       </section>
       <section class="card">
@@ -454,7 +460,7 @@ function pageAnggaran(root) {
   $('#angFungsi').addEventListener('change', e => { fg = e.target.value; draw(); });
   $('#angView').addEventListener('change', e => { angView = e.target.value; location.hash = '#/anggaran?view=' + angView; });
 
-  mkChart($('#chAngFungsi'), { type: 'bar', data: { labels: fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green)] },
+  mkChart($('#chAngFungsi'), { type: 'bar', data: { labels: fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green), barDs('Lanjutan 2027', fungsi.map(f => +(f.lanjutan2027 / M).toFixed(2)), C.amber)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
   donut($('#chAngAIAO'), ['AI terbayar', 'AI sisa AKI'], [T.terbayar / M, Math.max(0, T.nilaiAKI - T.terbayar) / M], [C.purple, '#E7E0FA']);
   return { export: () => ({ name: 'Ringkasan-Anggaran-' + D.tahun, headers: ['PRK', 'Fungsi', 'Uraian', 'Status', 'Nilai AI', 'Terkontrak', 'Sisa AI', 'Nilai AKI', 'Terbayar', 'Sisa AKI', 'Lanjutan 2027'], rows: filtered.map(r => [r.prk, r.fungsi, r.uraian, r.status, r.nilaiAI, r.terkontrak, r.sisaAI, r.nilaiAKI, r.terbayar, r.sisaAKI, r.lanjutan2027]) }) };
