@@ -301,7 +301,7 @@ function sisWaOpen() {
       D = sisWaData(); refreshText(); // susun ulang selalu dari neraca & status terbaru
       box.innerHTML = '<div class="wa-loading"><span class="wa-spin"></span>Menyusun kartu & memotret peta sistem…</div>';
       try { mapCv = await sisWaMap(D, 1000, 480); card = await sisWaCard(D, opt, mapCv); } catch (e) { card = null; }
-      if (!root.isConnected || !q('waImg')) return;
+      if (!q('waImg')) return;
       if (!card) { q('waImg').innerHTML = '<div class="wa-loading c-red">Kartu gagal disusun. Coba Susun ulang.</div>'; setBusy(false); return; }
       const im = new Image(); im.alt = 'Kartu laporan beban puncak'; im.src = card.toDataURL('image/png'); im.title = 'Ketuk untuk melihat ukuran penuh'; im.style.cursor = 'zoom-in';
       im.addEventListener('click', async () => { const b = await sisWaBlob(card); if (!b) return; const u = URL.createObjectURL(b); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); });
@@ -314,7 +314,7 @@ function sisWaOpen() {
     /* dibuka saat Google Sheets masih dimuat → susun ulang otomatis begitu data terbaru tiba */
     if (SIS.live.status === 'loading') {
       const w = setInterval(() => {
-        if (!root.isConnected) { clearInterval(w); return; }
+        if (!q('waImg')) { clearInterval(w); return; } // modal sudah ditutup
         if (SIS.live.status === 'loading') return;
         if (busy) return; clearInterval(w); build(); toast('Data terbaru diterima; kartu & teks disusun ulang.');
       }, 800);

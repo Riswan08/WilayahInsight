@@ -334,6 +334,13 @@ function konsWaOpen() {
     q('kwMode').addEventListener('change', e => { opt.mode = e.target.value; });
     q('kwDlPdf').addEventListener('click', () => { if (card) { waDownloadBlob(waPdfFromCanvas(card, judulPdf()), name('', 'pdf')); toast('PDF resolusi penuh diunduh.'); } });
     q('kwRedo').addEventListener('click', () => { if (!busy) { D = konsWaData(opt.tgl); refreshText(); build(true); } });
+    /* pembaruan dari server Lisdes Monitor tiba saat modal terbuka → data, tanggal laporan (bila belum diubah pengguna), kartu & teks disusun ulang */
+    const sigRdb = () => { try { return JSON.stringify([rdbKonstruksiLaporan(), rdbKonstruksiList().map(l => [l.id, l.status, l.target, l.pic, l.item])]); } catch (e) { return String(Math.random()); } };
+    let tglAuto = opt.tgl, sig0 = sigRdb(); const onRdb = () => { if (!q('kwImg')) { document.removeEventListener('lisdesrdb:update', onRdb); return; }
+      const sg = sigRdb(); if (sg === sig0) return; sig0 = sg; // event juga dipicu health check/pull tanpa perubahan → abaikan
+      const lap = rdbKonstruksiLaporan(); if (kValidT(lap.tanggal) && lap.tanggal !== tglAuto && q('kwTgl').value === tglAuto) { tglAuto = opt.tgl = lap.tanggal; q('kwTgl').value = lap.tanggal; }
+      D = konsWaData(opt.tgl); refreshText(); clearTimeout(tmr); tmr = setTimeout(() => { if (!busy) build(true); }, 400); toast('Data progres konstruksi terbaru diterima; kartu & teks disusun ulang.'); };
+    document.addEventListener('lisdesrdb:update', onRdb);
     q('kwDl').addEventListener('click', () => { if (card) { sisWaDownload(card, name()); toast('Kartu PNG diunduh.'); } });
     q('kwDlMap').addEventListener('click', () => { if (mapCv) { sisWaDownload(mapCv, name('-peta')); toast('Peta PNG diunduh.'); } });
     q('kwCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });

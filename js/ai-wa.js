@@ -190,6 +190,9 @@ function aiWaOpen() {
     q('awCat').addEventListener('input', e => { opt.catatan = e.target.value; refreshText(); rebuild(); });
     q('awMode').addEventListener('change', e => { opt.mode = e.target.value; });
     q('awRedo').addEventListener('click', () => { if (!busy) { W = aiWaData(); refreshText(); build(); } });
+    /* data master tiba/berubah saat modal terbuka (mis. disimpan dari perangkat lain) → kartu & teks disusun ulang dari data terbaru */
+    const onMaster = e => { if (!q('awImg')) { document.removeEventListener('master:update', onMaster); return; } if (!e.detail || !e.detail.changed) return; W = aiWaData(); refreshText(); rebuild(); toast('Data Anggaran Investasi terbaru diterima; kartu & teks disusun ulang.'); };
+    document.addEventListener('master:update', onMaster);
     q('awDl').addEventListener('click', () => { if (card) { sisWaDownload(card, name()); toast('Kartu PNG diunduh.'); } });
     q('awDlPdf').addEventListener('click', () => { if (card) { waDownloadBlob(waPdfFromCanvas(card, judul()), name('pdf')); toast('PDF resolusi penuh diunduh.'); } });
     q('awCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });
