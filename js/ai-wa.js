@@ -2,7 +2,7 @@
    Sama seperti laporan WA lainnya: (1) teks siap tempel berformat WA dan (2) kartu PNG 1080 px (dirender 2×) berisi
    Nilai AI, Terkontrak, Nilai AKI, Terbayar, dan Luncuran 2027 untuk Fungsi Pemasaran dan Fungsi Dalefi
    (Keandalan, Efisiensi, Peningkatan Keandalan Jaringan). Data dari ringkasan PRK yang sama dengan halaman Anggaran
-   Investasi (aiPrkAll: LKAI + edit/impor pengguna; Luncuran 2027 = Nilai AI − Terbayar). Memakai helper kanvas
+   Investasi (aiPrkAll: LKAI + edit/impor pengguna; Luncuran 2027 = Terkontrak − Terbayar). Memakai helper kanvas
    sisWaRR/sisWaTxt/sisWaImg/sisWaBlob/sisWaDownload/sisWaCopyText (js/sis-wa.js) dan waPdfFromCanvas (js/kons-wa.js). */
 const AI_WA_SCALE = 2;
 const AI_WA_KEYS = ['nilaiAI', 'terkontrak', 'nilaiAKI', 'terbayar', 'lanjutan2027'];
@@ -25,7 +25,7 @@ function aiWaData() {
 
 /* ---------- teks WhatsApp ---------- */
 function aiWaLines(T) {
-  return [`▫️ Nilai AI : *${aiWaRp(T.nilaiAI)}*`, `▫️ Terkontrak : *${aiWaRp(T.terkontrak)}* (${aiWaPct(T.terkontrak, T.nilaiAI)} dari AI)`, `▫️ Nilai AKI : *${aiWaRp(T.nilaiAKI)}* (${aiWaPct(T.nilaiAKI, T.nilaiAI)} dari AI)`, `▫️ Terbayar : *${aiWaRp(T.terbayar)}* (${aiWaPct(T.terbayar, T.nilaiAKI)} dari AKI)`, `▫️ Luncuran 2027 : *${aiWaRp0(T.lanjutan2027)}* (${aiWaPct(T.lanjutan2027, T.nilaiAI)} dari AI)`];
+  return [`▫️ Nilai AI : *${aiWaRp(T.nilaiAI)}*`, `▫️ Terkontrak : *${aiWaRp(T.terkontrak)}* (${aiWaPct(T.terkontrak, T.nilaiAI)} dari AI)`, `▫️ Nilai AKI : *${aiWaRp(T.nilaiAKI)}* (${aiWaPct(T.nilaiAKI, T.nilaiAI)} dari AI)`, `▫️ Terbayar : *${aiWaRp(T.terbayar)}* (${aiWaPct(T.terbayar, T.nilaiAKI)} dari AKI)`, `▫️ Luncuran 2027 : *${aiWaRp0(T.lanjutan2027)}* (${aiWaPct(T.lanjutan2027, T.terkontrak)} dari terkontrak)`];
 }
 function aiWaText(W, opt) {
   const { D, G, T } = W; const L = [];
@@ -38,7 +38,7 @@ function aiWaText(W, opt) {
     L.push('');
   });
   if (opt.catatan) L.push('📝 *Catatan:* ' + opt.catatan.trim(), '');
-  L.push('_Luncuran 2027 = Nilai AI − Terbayar (sisa AI yang belum terbayar) · AKI = Anggaran Kas Investasi_', `_Sumber: Menu Anggaran – Anggaran Investasi (${D.sumber}) Aplikasi MATA_`, `_Dibuat otomatis oleh MATA UP3 Masohi · ${location.origin}${location.pathname}#/anggaran?view=ai_`);
+  L.push('_Luncuran 2027 = Terkontrak − Terbayar (nilai kontrak yang belum terbayar) · AKI = Anggaran Kas Investasi_', `_Sumber: Menu Anggaran – Anggaran Investasi (${D.sumber}) Aplikasi MATA_`, `_Dibuat otomatis oleh MATA UP3 Masohi · ${location.origin}${location.pathname}#/anggaran?view=ai_`);
   return L.join('\n');
 }
 
@@ -49,7 +49,7 @@ async function aiWaCard(W, opt) {
   const [logo, pln, dnt, wm] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark.png')]);
   const Wd = 1080, PAD = 40, IW = Wd - PAD * 2;
   /* isi kolom: metrik (5 baris) + tabel rincian; tinggi kolom = yang terpanjang agar sejajar */
-  const MET = [{ k: 'nilaiAI', l: 'Nilai AI', c: C.navy, base: null }, { k: 'terkontrak', l: 'Terkontrak', c: C.primary, base: 'nilaiAI' }, { k: 'nilaiAKI', l: 'Nilai AKI', c: C.blue, base: 'nilaiAI' }, { k: 'terbayar', l: 'Terbayar', c: C.green, base: 'nilaiAKI' }, { k: 'lanjutan2027', l: 'Luncuran 2027', c: C.amber, base: 'nilaiAI' }];
+  const MET = [{ k: 'nilaiAI', l: 'Nilai AI', c: C.navy, base: null }, { k: 'terkontrak', l: 'Terkontrak', c: C.primary, base: 'nilaiAI' }, { k: 'nilaiAKI', l: 'Nilai AKI', c: C.blue, base: 'nilaiAI' }, { k: 'terbayar', l: 'Terbayar', c: C.green, base: 'nilaiAKI' }, { k: 'lanjutan2027', l: 'Luncuran 2027', c: C.amber, base: 'terkontrak' }];
   const MRH = 46, HDR = 46, TBH = 30, TRH = 28, MAXPRK = 8;
   const tbl = G.map(g => { const rows = []; if (g.perFungsi.length > 1) { rows.push({ t: 'sub', s: 'Per fungsi' }); g.perFungsi.forEach(f => rows.push({ t: 'row', nama: f.nama, sub: `${f.n} PRK`, v: f, dot: AI_FCOL[f.nama] })); rows.push({ t: 'sub', s: 'PRK dengan luncuran 2027 terbesar' }); [...g.rows].sort((a, b) => b.lanjutan2027 - a.lanjutan2027).slice(0, Math.max(0, MAXPRK - g.perFungsi.length - 1)).forEach(r => rows.push({ t: 'row', nama: r.uraian, sub: `${r.prk} · ${r.fungsi}`, v: r })); } else { rows.push({ t: 'sub', s: 'Per PRK' }); g.rows.slice(0, MAXPRK).forEach(r => rows.push({ t: 'row', nama: r.uraian, sub: r.prk, v: r })); if (g.rows.length > MAXPRK) rows.push({ t: 'more', s: `+${g.rows.length - MAXPRK} PRK lain` }); } return rows; });
   const tblH = rows => rows.reduce((a, r) => a + (r.t === 'row' ? TRH : r.t === 'sub' ? TBH : 22), 0);
@@ -85,7 +85,7 @@ async function aiWaCard(W, opt) {
     { l: 'TERKONTRAK', v: aiWaRp(T.terkontrak), f: `${aiWaPct(T.terkontrak, T.nilaiAI)} dari AI · sisa ${aiWaRp0(T.nilaiAI - T.terkontrak)}`, c: C.primary },
     { l: 'NILAI AKI', v: aiWaRp(T.nilaiAKI), f: `${aiWaPct(T.nilaiAKI, T.nilaiAI)} dari nilai AI`, c: C.blue },
     { l: 'TERBAYAR', v: aiWaRp(T.terbayar), f: `${aiWaPct(T.terbayar, T.nilaiAKI)} dari AKI · sisa ${aiWaRp0(T.nilaiAKI - T.terbayar)}`, c: C.green },
-    { l: 'LUNCURAN 2027', v: aiWaRp0(T.lanjutan2027), f: `${aiWaPct(T.lanjutan2027, T.nilaiAI)} dari AI · AI − terbayar`, c: C.amber },
+    { l: 'LUNCURAN 2027', v: aiWaRp0(T.lanjutan2027), f: `${aiWaPct(T.lanjutan2027, T.terkontrak)} dari terkontrak · terkontrak − terbayar`, c: C.amber },
   ];
   const tw = (IW - 12 * 4) / 5;
   tiles.forEach((t, i) => {
@@ -96,7 +96,7 @@ async function aiWaCard(W, opt) {
   });
   /* dua kolom fungsi */
   sisWaTxt(ctx, 'PER FUNGSI · PEMASARAN DAN DALEFI', PAD, yGrpT + 10, { size: 13, weight: 800, color: C.muted });
-  sisWaTxt(ctx, 'batang = porsi terhadap nilai AI fungsi (terbayar: terhadap AKI)', Wd - PAD, yGrpT + 10, { size: 12.5, weight: 500, color: C.muted, align: 'right' });
+  sisWaTxt(ctx, 'batang = porsi terhadap nilai AI fungsi (terbayar: AKI · luncuran: terkontrak)', Wd - PAD, yGrpT + 10, { size: 12.5, weight: 500, color: C.muted, align: 'right' });
   const cw = (IW - 20) / 2;
   G.forEach((grp, ci) => {
     const x = PAD + ci * (cw + 20); let y = yGrp;
@@ -111,7 +111,7 @@ async function aiWaCard(W, opt) {
       sisWaTxt(ctx, m.k === 'lanjutan2027' ? aiWaRp0(v) : aiWaRp(v), x + cw - 18, y + 17, { size: 14, weight: 800, color: m.c, align: 'right' });
       const bx = x + 18, bw = cw - 36 - 88; sisWaRR(ctx, bx, y + 25, bw, 9, 4.5); ctx.fillStyle = 'rgba(20,33,61,.08)'; ctx.fill();
       if (pct > 0) { sisWaRR(ctx, bx, y + 25, Math.max(9, bw * Math.min(100, pct) / 100), 9, 4.5); ctx.fillStyle = m.c; ctx.fill(); }
-      sisWaTxt(ctx, m.base ? `${fmt.pct(pct, 1)} ${m.base === 'nilaiAKI' ? 'AKI' : 'AI'}` : '100%', x + cw - 18, y + 34, { size: 11, weight: 600, color: C.muted, align: 'right' });
+      sisWaTxt(ctx, m.base ? `${fmt.pct(pct, 1)} ${m.base === 'nilaiAKI' ? 'AKI' : m.base === 'terkontrak' ? 'kontrak' : 'AI'}` : '100%', x + cw - 18, y + 34, { size: 11, weight: 600, color: C.muted, align: 'right' });
       y += MRH;
     });
     y += 10; ctx.fillStyle = 'rgba(20,33,61,.12)'; ctx.fillRect(x + 14, y - 6, cw - 28, 1);
@@ -130,7 +130,7 @@ async function aiWaCard(W, opt) {
   });
   /* catatan / rumus */
   sisWaRR(ctx, PAD, yNoteT, IW, noteH, 12); ctx.fillStyle = '#FFF8E6'; ctx.fill(); ctx.strokeStyle = 'rgba(224,163,18,.35)'; ctx.lineWidth = 1; ctx.stroke();
-  sisWaTxt(ctx, opt.catatan ? `Catatan: ${opt.catatan.trim()}` : 'Luncuran 2027 = Nilai AI − Terbayar (sisa AI yang belum terbayar sampai akhir tahun) · AKI = Anggaran Kas Investasi · Terkontrak = Σ nilai kontrak PRK', PAD + 20, yNoteT + 27, { size: 13, weight: 600, color: '#5B4300', max: IW - 40 });
+  sisWaTxt(ctx, opt.catatan ? `Catatan: ${opt.catatan.trim()}` : 'Luncuran 2027 = Terkontrak − Terbayar (nilai kontrak yang belum terbayar sampai akhir tahun) · AKI = Anggaran Kas Investasi · Terkontrak = Σ nilai kontrak PRK', PAD + 20, yNoteT + 27, { size: 13, weight: 600, color: '#5B4300', max: IW - 40 });
   /* kaki */
   ctx.fillStyle = '#F4F7FC'; ctx.fillRect(0, yFoot, Wd, H - yFoot); ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yFoot, Wd, 3);
   const fMid = yFoot + footH / 2;
