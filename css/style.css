@@ -509,7 +509,10 @@ td .sub { display: block; font-size: 11.5px; color: var(--muted); }
 }
 @media (max-width: 640px) {
   .content { padding: 4px 16px 32px; gap: 16px; }
-  .topbar { padding: 0 16px; gap: 10px; }
+  .topbar { padding: 0 14px; gap: 8px; }
+  .topbar-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+  .topbar-right { flex: none; gap: 8px; }
+  .user { padding: 2px; gap: 0; }
   .search { display: none; }
   .grid-4, .grid-6 { grid-template-columns: 1fr; }
   .page-head h2 { font-size: 20px; }
@@ -1171,7 +1174,7 @@ html.night .clock .ck-moon { display: block; }
 @media (max-width: 640px) { .clock b .ck-sec { display: none; } }
 @keyframes ckBlink { 50% { opacity: .25; } }
 @media (max-width: 640px) { .clock small { display: none; } .clock { padding: 0 10px; height: 36px; gap: 6px; } .clock b { font-size: 12.5px; } }
-@media (max-width: 400px) { .clock { padding: 0 8px; height: 34px; gap: 5px; } .clock svg { width: 15px; height: 15px; } .clock b { font-size: 12px; } }
+@media (max-width: 420px) { .clock { padding: 0 9px; height: 34px; gap: 0; } .clock .ck-sun, html.night .clock .ck-moon { display: none; } .clock b { font-size: 12px; } .topbar { padding: 0 12px; gap: 8px; } .topbar-right { gap: 6px; } .topbar-right .icon-btn { width: 40px; height: 40px; } }
 /* HP/tablet: lockup brand lebih ringkas di laci sidebar */
 @media (max-width: 1024px) { .brand { padding: 2px 2px 14px; gap: 8px; } .brand-mark { width: 34px; height: 34px; border-radius: 9px; } .brand-text { max-width: 104px; } }
 /* Pop-up sapaan & transisi "mata berkedip" saat berganti mode */
