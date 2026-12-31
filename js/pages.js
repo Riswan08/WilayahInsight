@@ -279,7 +279,7 @@ function pageAnggaranAI(root) {
   const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
 
   root.innerHTML = `
-    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
+    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-wa" title="Kartu satu halaman + teks laporan untuk grup WhatsApp (Pemasaran & Dalefi)">${icon('share')} Laporan WA</button><button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
     <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}
@@ -341,6 +341,7 @@ function pageAnggaranAI(root) {
   };
   drawPrk();
   const bImp = root.querySelector('[data-action="ai-import"]'); if (bImp) bImp.addEventListener('click', aiOpenImport);
+  const bWa = root.querySelector('[data-action="ai-wa"]'); if (bWa) bWa.addEventListener('click', () => aiWaOpen());
   const bSk = root.querySelector('#aiSkki'); if (bSk) bSk.addEventListener('click', aiOpenSkki);
   root.querySelector('[data-action="ai-export"]').addEventListener('click', () => { try { aiExportXlsx(); toast('Data Anggaran Investasi diunduh (XLSX).'); } catch (e) { toast(e.message, true); } });
   aiBindActions($('#aiPrkBody'), K);
