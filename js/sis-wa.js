@@ -75,27 +75,30 @@ function sisWaWrap(ctx, s, maxW, font) { ctx.font = font; const out = []; String
 const sisWaImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 
 /* ---------- kanvas: potret peta (ubin OSM + titik status + label) ---------- */
-function sisWaMap(D, w, h) {
+const SIS_WA_SCALE = 2; // kartu & peta dirender 2× (2160 px) agar tetap tajam setelah dikompresi WhatsApp
+function sisWaMap(D, w, h, S) {
+  S = S || SIS_WA_SCALE; const SW = w * S, SH = h * S; // peta Leaflet dibuat sebesar SW×SH (zoom lebih dalam → ubin asli, tidak diperbesar)
   return new Promise(resolve => {
     const pts = sisWaPoints(D);
     if (typeof L === 'undefined' || !pts.length) return resolve(null);
-    const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-${w + 200}px;top:0;width:${w}px;height:${h}px;z-index:-1;pointer-events:none`;
+    const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-${SW + 200}px;top:0;width:${SW}px;height:${SH}px;z-index:-1;pointer-events:none`;
     document.body.appendChild(div);
     const map = L.map(div, { zoomControl: false, attributionControl: false, zoomSnap: .25, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
     const tiles = L.tileLayer(SIS_WA_TILE, { maxZoom: 19, crossOrigin: 'anonymous' }).addTo(map);
     map.fitBounds(L.latLngBounds(pts.map(p => p.c)).pad(0.1));
     let done = false;
     const draw = () => {
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#DCE6EF'; ctx.fillRect(0, 0, w, h);
+      const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH; const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#DCE6EF'; ctx.fillRect(0, 0, SW, SH);
       Object.values(tiles._tiles || {}).forEach(t => {
         if (!t.current || !t.loaded || !t.el || !t.el.complete || !t.el.naturalWidth) return; const c = t.coords;
         const nw = map.latLngToContainerPoint(map.unproject(L.point(c.x * 256, c.y * 256), c.z)), se = map.latLngToContainerPoint(map.unproject(L.point((c.x + 1) * 256, (c.y + 1) * 256), c.z));
         try { ctx.drawImage(t.el, Math.round(nw.x), Math.round(nw.y), Math.ceil(se.x - nw.x), Math.ceil(se.y - nw.y)); } catch (e) { /* ubin tanpa CORS dilewati */ }
       });
       try { ctx.getImageData(0, 0, 1, 1); } catch (e) { return null; } // kanvas tercemar → peta tidak dipakai
+      ctx.scale(S, S); // selanjutnya koordinat logis w×h
       /* titik sistem (besar dulu agar label kecil tidak tertutup) */
-      const P = pts.map(p => { const q = map.latLngToContainerPoint(p.c); return { ...p, x: q.x, y: q.y, r: Math.max(7, Math.min(22, Math.sqrt(p.dm || 1) * 4.2)) }; });
+      const P = pts.map(p => { const q = map.latLngToContainerPoint(p.c); return { ...p, x: q.x / S, y: q.y / S, r: Math.max(7, Math.min(22, Math.sqrt(p.dm || 1) * 4.2)) }; });
       P.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y + 1.5, p.r + 1, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,20,40,.25)'; ctx.fill(); });
       P.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); });
       /* label: nama sistem saja dengan garis penunjuk; semua sistem diberi label, posisi dicari melingkar
@@ -163,8 +166,8 @@ async function sisWaCard(D, opt, mapCv) {
   const noteLines = snap.catatan ? sisWaWrap(ctx0, 'Catatan: ' + String(snap.catatan).trim(), IW - 48, '500 15px Inter, system-ui, sans-serif').slice(0, 4) : [];
   const noteH = noteLines.length ? 28 + noteLines.length * 22 + 20 : 0;
   let y = 0; const yHead = 176, yKpi = yHead + 26, kpiH = 118, yMapT = yKpi + kpiH + 30, yMap = yMapT + 30, yRiskT = yMap + mapH + 30, yRisk = yRiskT + 28, yTblT = yRisk + riskH + 30, yTbl = yTblT + 30, yNote = yTbl + tblH + 18, yFoot = yNote + noteH + 10, footH = 100, H = yFoot + footH;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  const S2 = SIS_WA_SCALE; const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2; const ctx = cv.getContext('2d'); ctx.scale(S2, S2); // piksel 2×, koordinat logis 1080
+  ctx.imageSmoothingQuality = 'high'; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
   /* kepala: pita navy, ikon aplikasi MATA, judul, pelat putih berisi logo Danantara + PLN sejajar */
   const g = ctx.createLinearGradient(0, 0, W, yHead); g.addColorStop(0, '#0B1B3A'); g.addColorStop(1, '#163A7A'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, yHead);
   ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yHead - 5, W, 5);
@@ -285,7 +288,7 @@ function sisWaOpen() {
         <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="waDl" disabled>${icon('download')} Unduh kartu PNG</button><button class="btn btn-outline btn-sm" type="button" id="waCopyImg" disabled>${icon('copy')} Salin gambar</button><button class="btn btn-outline btn-sm" type="button" id="waDlMap" disabled>${icon('image')} Peta saja</button></div></div>
       <div class="wa-text"><textarea id="waTxt" class="input" spellcheck="false" aria-label="Teks laporan WhatsApp"></textarea>
         <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="waCopy">${icon('copy')} Salin teks</button><button class="btn btn-primary btn-sm" type="button" id="waShare">${icon('share')} Bagikan ke WhatsApp</button></div>
-        <p class="small muted wa-help"><b>Di HP:</b> Bagikan ke WhatsApp → pilih grup → gambar terkirim dengan teks sebagai keterangan (bila WhatsApp tidak membawa teksnya, tempel dari Salin teks). <b>Di laptop:</b> Salin gambar lalu tempel (Ctrl+V) di kolom chat WhatsApp Web, Salin teks untuk keterangannya, atau unduh PNG dan lampirkan.</p></div>
+        <p class="small muted wa-help"><b>Di HP:</b> Bagikan ke WhatsApp → pilih grup → gambar terkirim dengan teks sebagai keterangan (bila WhatsApp tidak membawa teksnya, tempel dari Salin teks). <b>Di laptop:</b> Salin gambar lalu tempel (Ctrl+V) di kolom chat WhatsApp Web, Salin teks untuk keterangannya, atau unduh PNG dan lampirkan. <b>Kualitas:</b> kartu dirender 2160 px; pilih HD saat mengirim (atau atur WhatsApp: Penyimpanan &amp; data → Kualitas unggahan media → Kualitas HD) agar tidak dikompresi.</p></div>
     </div>`, root => {
     root.querySelector('.modal').classList.add('modal-wa');
     const q = id => root.querySelector('#' + id); const ta = q('waTxt');
