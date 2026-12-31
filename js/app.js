@@ -253,7 +253,7 @@ function openNotif() {
 function openSettings() {
   openModal(`<div class="modal-head"><h3>Pengaturan</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
     <div class="kv"><span>Akun</span><b>${(() => { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; const r = s ? AUTH.roleOf(s.role) : null; return s ? `${esc(s.name)} · ${esc(r ? r.label : s.role)}` : 'Belum masuk'; })()}</b></div>
-    <div class="kv"><span>Tampilan</span><b><select class="select sm" id="setTheme" aria-label="Tema tampilan"><option value="light">Terang</option><option value="dark">Gelap</option><option value="system">Ikuti sistem</option></select></b></div>
+    <div class="kv"><span>Tampilan</span><b><select class="select sm" id="setTheme" aria-label="Tema tampilan"><option value="light">Terang</option><option value="dark">Gelap</option><option value="system">Ikuti sistem</option><option value="auto">Ikuti waktu (gelap 18.00–06.00)</option></select></b></div>
     <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
     <div class="kv"><span>Sumber Pantau Padam</span><b>${LIVE.proxy ? `Live · UP3 Masohi via proxy server${LIVE.proxyUser ? ' (' + esc(LIVE.proxyUser) + ')' : ''}` : LIVE.token ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Belum masuk (UP3 Masohi)'}</b></div>

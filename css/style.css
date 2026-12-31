@@ -100,9 +100,9 @@ canvas { display: block; }
 .content { padding: 8px 28px 40px; display: flex; flex-direction: column; gap: 20px; }
 
 /* ---------- Brand ---------- */
-.brand { display: flex; align-items: center; gap: 10px; padding: 2px 0 18px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 4px 16px; }
 .brand-mark {
-  width: 54px; height: 54px; border-radius: 13px; overflow: hidden; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 11px; overflow: hidden; flex-shrink: 0;
   box-shadow: 0 6px 16px -8px rgba(31, 111, 224, .55);
 }
 .brand-mark img { width: 100%; height: 100%; display: block; }
@@ -113,7 +113,7 @@ canvas { display: block; }
 @keyframes markBreathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
 @keyframes markShine { 0%, 18% { left: -70%; } 38%, 100% { left: 130%; } }
 @keyframes gradShift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-.brand-text { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: stretch; }
+.brand-text { min-width: 0; flex: 1; max-width: 128px; display: flex; flex-direction: column; align-items: stretch; }
 /* Lockup presisi: wordmark selebar kolom, subjudul satu baris dipaksa selebar wordmark (textLength) */
 .brand-word { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .16)); }
 .brand-tag { display: block; width: 100%; height: auto; margin-top: 1px; overflow: visible; }
@@ -1154,3 +1154,33 @@ html.dark .avatar { background: linear-gradient(135deg, #4D8DF0, #185BBD); }
    di latar gelap dicerahkan sedikit agar kontras ≥ 4.5:1 (mis. merah #E04545 → ±#FF5656). Elemen yang memuat grafik/peta/gambar dikecualikan. */
 html.dark .content [style*="color:"]:not(:has(canvas, .leaflet-container, img, svg.g-svg)) { filter: brightness(1.25); }
 html.dark .content [style*="color:"][style*="#B42318"]:not(:has(canvas, .leaflet-container, img, svg.g-svg)) { filter: brightness(1.75); } /* merah tua HOP "Defisit" perlu lebih cerah */
+
+
+/* ---------- Jam realtime di topbar & tema ikuti waktu ---------- */
+.clock { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 13px 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-variant-numeric: tabular-nums; transition: background .25s, border-color .25s, color .25s; }
+.clock svg { width: 18px; height: 18px; flex: none; color: var(--amber, #E0A312); transition: transform .5s var(--ease); }
+.clock .ck-moon { display: none; color: var(--primary); }
+html.night .clock .ck-sun { display: none; }
+html.night .clock .ck-moon { display: block; }
+.clock:hover svg { transform: rotate(20deg) scale(1.1); }
+.clock span { display: flex; flex-direction: column; line-height: 1.05; }
+.clock b { font-size: 13.5px; font-weight: 700; color: var(--text); letter-spacing: .01em; }
+.clock small { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+.clock b i { font-style: normal; animation: ckBlink 1s steps(1) infinite; }
+@keyframes ckBlink { 50% { opacity: .25; } }
+@media (max-width: 640px) { .clock small { display: none; } .clock { padding: 0 10px; height: 36px; gap: 6px; } }
+@media (max-width: 460px) { .clock { display: none; } }
+/* Pop-up sapaan & transisi "mata berkedip" saat berganti mode */
+.greet { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(13, 20, 36, .32); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s var(--ease), visibility .35s; }
+.greet.show { opacity: 1; visibility: visible; }
+.greet-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 36px 24px; min-width: 300px; max-width: 92vw; border-radius: 24px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-lg); text-align: center; transform: translateY(14px) scale(.96); transition: transform .45s var(--ease), background .4s, border-color .4s; }
+.greet.show .greet-card { transform: none; }
+.greet-eye .ml-eye { animation: none; transition: transform .2s cubic-bezier(.4, 0, .2, 1); }
+.greet-eye .ml-look { animation: none; }
+.greet.shut .greet-eye .ml-eye { transform: scaleY(.06); }
+.greet-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--text); margin-top: 8px; }
+.greet-sub { font-size: 13px; color: var(--muted); font-weight: 500; }
+.greet.compact .greet-card { padding: 20px 28px 16px; min-width: 0; gap: 2px; }
+.greet.compact .greet-title { font-size: 15px; margin-top: 4px; }
+.greet .greet-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--primary-soft); color: var(--primary-600); }
+.greet .greet-chip svg { width: 14px; height: 14px; }

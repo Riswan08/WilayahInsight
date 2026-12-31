@@ -4,7 +4,8 @@
    Dimuat setelah js/app.js, sebelum skrip halaman. Dipanggil oleh app.js:
      uiNavAfterRender()      setelah #nav dirender ulang (indikator aktif, flyout, data-i)
      uiAfterNavigate(soft)   setelah halaman dirender (splash, hitung-naik, judul)
-   Preferensi: localStorage wilayah-ui-v1 { mini: bool, theme: 'light'|'dark'|'system' } — mode rail
+   Preferensi: localStorage wilayah-ui-v1 { mini: bool, theme: 'light'|'dark'|'system'|'auto' } — mode rail
+   ('auto' = ikuti waktu: mode malam pukul 18.00–06.00, berganti otomatis saat jam berjalan, dengan pop-up sapaan & mata berkedip)
    (html.sb-mini) dan tema gelap (html.dark) diterapkan lebih awal oleh skrip kecil di <head> app.html
    agar tidak berkedip saat muat; bawaan tema mengikuti prefers-color-scheme.
    Semua animasi mengikuti prefers-reduced-motion (dimatikan di CSS; JS ikut memeriksa).
@@ -32,6 +33,55 @@ function loaderHtml(size = '', label = 'Memuat') {
   </svg></span>`;
 }
 
+/* ---------- Jam realtime & sapaan ---------- */
+const uiPad2 = n => String(n).padStart(2, '0');
+const uiGreetWord = (d = new Date()) => { const h = d.getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; };
+const uiUserName = () => { try { const s = typeof AUTH !== 'undefined' ? AUTH.session() : null; return s && s.name ? s.name.split(' ')[0] : ''; } catch (e) { return ''; } };
+function uiGreetEl() {
+  let g = $('#greet');
+  if (!g) { g = document.createElement('div'); g.id = 'greet'; g.className = 'greet'; g.setAttribute('role', 'status'); g.setAttribute('aria-live', 'polite');
+    g.innerHTML = `<div class="greet-card">${loaderHtml('lg', 'Berganti tema').replace('mata-loader lg', 'mata-loader lg greet-eye')}<h3 class="greet-title"></h3><p class="greet-sub"></p><span class="greet-chip" hidden></span></div>`;
+    document.body.appendChild(g); g.addEventListener('click', () => g.classList.remove('show')); }
+  return g;
+}
+/* Mata terbuka → terpejam (apply dijalankan saat terpejam) → terbuka → kartu menghilang */
+function uiEyeTransition(o) {
+  if (UI.reduced() || UI.greetBusy) { if (o.apply) o.apply(); return; }
+  UI.greetBusy = true;
+  const g = uiGreetEl(); g.classList.toggle('compact', !!o.compact);
+  g.querySelector('.greet-title').textContent = o.title || ''; g.querySelector('.greet-sub').textContent = o.sub || '';
+  const chip = g.querySelector('.greet-chip'); chip.hidden = !o.chip; if (o.chip) chip.innerHTML = o.chip;
+  g.classList.remove('shut'); g.classList.add('show');
+  const tShut = o.compact ? 420 : 1000, hold = o.compact ? 900 : 2100;
+  setTimeout(() => g.classList.add('shut'), tShut);
+  setTimeout(() => { try { if (o.apply) o.apply(); } catch (e) { /* abaikan */ } }, tShut + 230);
+  setTimeout(() => g.classList.remove('shut'), tShut + 430);
+  setTimeout(() => { g.classList.remove('show'); UI.greetBusy = false; }, tShut + 430 + hold);
+}
+/* Sapaan sesuai waktu (sekali per sesi browser per bagian hari); bila tema ikuti waktu dan belum sesuai, ikut berganti */
+function uiGreetNow(force) {
+  const night = uiIsNight(), key = night ? 'n' : 'd';
+  try { if (!force && sessionStorage.getItem('wilayah-greet') === key) return; sessionStorage.setItem('wilayah-greet', key); } catch (e) { /* abaikan */ }
+  const name = uiUserName(), auto = uiThemePref() === 'auto', d = new Date();
+  const title = `${uiGreetWord(d)}${name ? ', ' + name : ''} ${night ? '🌙' : '☀️'}`;
+  const sub = auto ? (night ? 'Mode malam aktif · pukul ' + uiPad2(d.getHours()) + '.' + uiPad2(d.getMinutes()) : 'Mode terang aktif · pukul ' + uiPad2(d.getHours()) + '.' + uiPad2(d.getMinutes())) : 'Selamat bekerja di MATA UP3 Masohi';
+  const chip = auto ? `${icon('clock')} Tema mengikuti waktu · gelap 18.00–06.00` : '';
+  uiEyeTransition({ title, sub, chip, apply: () => { if (auto && UI.dark() !== night) uiSetTheme('auto', false, true); } });
+}
+function uiClockTick() {
+  const d = new Date(), t = $('#ckTime'), dt = $('#ckDate');
+  if (t) t.innerHTML = `${uiPad2(d.getHours())}<i>.</i>${uiPad2(d.getMinutes())}<small style="font-size:.78em;color:var(--muted)">.${uiPad2(d.getSeconds())}</small>`;
+  if (dt) dt.textContent = d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+  const night = uiIsNight(d);
+  document.documentElement.classList.toggle('night', night);
+  if (UI.night === undefined) UI.night = night;
+  else if (UI.night !== night) { // melewati pukul 18.00 / 06.00 saat aplikasi terbuka
+    UI.night = night;
+    if (uiThemePref() === 'auto' && UI.dark() !== night) uiGreetNow(true);
+    if (typeof routeKey === 'function' && routeKey() === 'dashboard' && typeof navigate === 'function') setTimeout(() => navigate({ soft: true }), 2500); // sapaan dashboard ikut berganti
+  }
+}
+
 /* ---------- Sidebar: mode rail (ikon saja) di desktop ---------- */
 function uiSetMini(on, persist = true) {
   document.documentElement.classList.toggle('sb-mini', !!on);
@@ -43,8 +93,10 @@ function uiSetMini(on, persist = true) {
 
 /* ---------- Tema terang / gelap ---------- */
 const THEME_COLOR = { light: '#1F6FE0', dark: '#0D1424' }; // <meta name="theme-color">
-function uiThemePref() { const t = UI.pref().theme; return t === 'light' || t === 'dark' ? t : 'system'; }
-function uiThemeDark(pref = uiThemePref()) { return pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+const THEME_PREFS = ['light', 'dark', 'system', 'auto'];
+function uiIsNight(d = new Date()) { const h = d.getHours(); return h >= 18 || h < 6; }
+function uiThemePref() { const t = UI.pref().theme; return THEME_PREFS.includes(t) ? t : 'auto'; }
+function uiThemeDark(pref = uiThemePref()) { return pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) || (pref === 'auto' && uiIsNight()); }
 function uiThemeSyncUi() {
   const dark = UI.dark();
   $$('#themeSwitch .ts-opt').forEach(b => { const on = (b.dataset.theme === 'dark') === dark; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -54,10 +106,12 @@ function uiThemeSyncUi() {
 }
 /* pref: 'light' | 'dark' | 'system'. Mengganti kelas html.dark, palet grafik (applyChartTheme di app.js), lalu merender ulang
    halaman secara lunak agar grafik/peta ikut; transisi warna ringan lewat kelas sementara html.theme-anim. */
-function uiSetTheme(pref, persist = true) {
-  if (pref !== 'light' && pref !== 'dark') pref = 'system';
+function uiSetTheme(pref, persist = true, quiet = false) {
+  if (!THEME_PREFS.includes(pref)) pref = 'auto';
   const html = document.documentElement, dark = uiThemeDark(pref), was = UI.dark();
   if (persist) UI.save({ theme: pref });
+  /* pergantian saat aplikasi sudah tampil: lewat transisi mata berkedip (tema berganti saat mata terpejam) */
+  if (was !== dark && !quiet && !UI.first && !UI.reduced() && !UI.greetBusy) { uiEyeTransition({ title: dark ? 'Mode malam' : 'Mode terang', sub: dark ? 'Tampilan gelap aktif' : 'Tampilan terang aktif', compact: true, apply: () => uiSetTheme(pref, false, true) }); return; }
   if (was !== dark) {
     if (!UI.reduced()) { html.classList.add('theme-anim'); clearTimeout(UI.themeTimer); UI.themeTimer = setTimeout(() => html.classList.remove('theme-anim'), 420); }
     html.classList.toggle('dark', dark);
@@ -158,7 +212,7 @@ function uiAfterNavigate(soft) {
   if (UI.first) {
     UI.first = false;
     const sp = $('#splash');
-    if (sp) { const wait = Math.max(0, 700 - (performance.now() - UI.t0)); setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); }, UI.reduced() ? 0 : wait); }
+    if (sp) { const wait = Math.max(0, 700 - (performance.now() - UI.t0)); setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); setTimeout(() => uiGreetNow(false), 500); }, UI.reduced() ? 0 : wait); } else setTimeout(() => uiGreetNow(false), 400);
   }
   if (soft) return;
   const h = $('#pageTitle'); if (h) { h.classList.remove('title-in'); void h.offsetWidth; h.classList.add('title-in'); }
@@ -179,6 +233,8 @@ function uiAfterNavigate(soft) {
   }
   const tb = $('#themeBtn'); if (tb) tb.addEventListener('click', () => uiSetTheme(UI.dark() ? 'light' : 'dark'));
   const mq = window.matchMedia('(prefers-color-scheme: dark)'), onMq = () => { if (uiThemePref() === 'system') uiSetTheme('system', false); };
+  uiClockTick(); setInterval(uiClockTick, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) uiClockTick(); });
   if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
   /* Ctrl/⌘ + B: ciutkan / bentangkan */
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && UI.desktop()) { e.preventDefault(); uiSetMini(!UI.mini()); } if (e.key === 'Escape') uiFlyHide(true); });
