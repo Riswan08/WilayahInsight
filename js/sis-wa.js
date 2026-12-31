@@ -19,8 +19,8 @@ function sisWaData() {
   const rows = N.rows.map(r => ({ ...r }));
   const P = N.prev ? sisNeracaSummary(sisNeraca(N.prev)) : null;
   const snap = SIS.data.neraca.find(x => x.tgl === N.tgl) || {};
-  const margin = r => r.dm ? r.cad / r.dm * 100 : null;
-  const risky = rows.filter(r => r.status !== 'Aman' || (margin(r) != null && margin(r) < 20)).sort((a, b) => (margin(a) ?? 999) - (margin(b) ?? 999));
+  const margin = sisMargin;
+  const risky = sisRiskyRows(rows); // aturan bersama: hanya status Siaga/Defisit
   return { N, S, P, rows, risky, snap, margin };
 }
 /* titik peta: koordinat dari dokumen profil, angka dari neraca (padanan nama seperti peta modul Sistem) */
@@ -219,7 +219,7 @@ async function sisWaCard(D, opt, mapCv) {
   ctx.restore(); sisWaRR(ctx, PAD, yMap, IW, mapH, 18); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,33,61,.14)'; ctx.stroke();
   /* perlu perhatian */
   sisWaTxt(ctx, 'PERLU PERHATIAN', PAD, yRiskT + 10, { size: 13, weight: 800, color: C.muted });
-  sisWaTxt(ctx, 'siaga / defisit atau cadangan < 20% DM', W - PAD, yRiskT + 10, { size: 12.5, weight: 500, color: C.muted, align: 'right' });
+  sisWaTxt(ctx, 'sistem berstatus siaga / defisit menurut neraca', W - PAD, yRiskT + 10, { size: 12.5, weight: 500, color: C.muted, align: 'right' });
   const worst = risky[0]; const rc = worst ? sisWaColor(worst.status === 'Aman' ? 'Siaga' : worst.status) : C.green;
   sisWaRR(ctx, PAD, yRisk, IW, riskH, 16); ctx.fillStyle = hexA(rc, .09); ctx.fill(); ctx.strokeStyle = hexA(rc, .35); ctx.lineWidth = 1; ctx.stroke();
   if (!risky.length) { ctx.beginPath(); ctx.arc(PAD + 30, yRisk + 28, 9, 0, Math.PI * 2); ctx.fillStyle = C.green; ctx.fill(); sisWaTxt(ctx, 'Semua sistem normal dengan cadangan memadai.', PAD + 50, yRisk + 34, { size: 16, weight: 700, color: '#1F6A32' }); }
@@ -276,7 +276,7 @@ const sisWaBlob = cv => new Promise(r => cv.toBlob(r, 'image/png'));
 function sisWaDownload(cv, name) { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 async function sisWaCopyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); return !!ok; } }
 function sisWaOpen() {
-  const D = sisWaData(); if (!D.N.tgl || !D.rows.length) { toast('Belum ada data neraca daya untuk dilaporkan.', true); return; }
+  let D = sisWaData(); if (!D.N.tgl || !D.rows.length) { toast('Belum ada data neraca daya untuk dilaporkan.', true); return; }
   if (SIS.live.status === 'loading') toast('Data Google Sheets masih dimuat; kartu memakai data tersimpan terakhir. Buka ulang Laporan WA setelah selesai.', true);
   const opt = { jam: '19.00 WIT', semua: true }; const stamp = D.N.tgl; let card = null, mapCv = null, busy = false;
   const name = suf => `Beban-Puncak-UP3-Masohi-${stamp}${suf || ''}.png`;
@@ -298,6 +298,7 @@ function sisWaOpen() {
     const setBusy = b => { busy = b; ['waDl', 'waCopyImg', 'waDlMap', 'waShare'].forEach(id => { const el = q(id); if (el) el.disabled = b || (id === 'waDlMap' && !mapCv) || (id === 'waCopyImg' && !window.ClipboardItem); }); };
     const build = async () => {
       setBusy(true); const box = q('waImg'); if (!box) return;
+      D = sisWaData(); refreshText(); // susun ulang selalu dari neraca & status terbaru
       box.innerHTML = '<div class="wa-loading"><span class="wa-spin"></span>Menyusun kartu & memotret peta sistem…</div>';
       try { mapCv = await sisWaMap(D, 1000, 480); card = await sisWaCard(D, opt, mapCv); } catch (e) { card = null; }
       if (!root.isConnected || !q('waImg')) return;
@@ -310,6 +311,14 @@ function sisWaOpen() {
     };
     build();
     q('waRedo').addEventListener('click', () => { if (!busy) build(); });
+    /* dibuka saat Google Sheets masih dimuat → susun ulang otomatis begitu data terbaru tiba */
+    if (SIS.live.status === 'loading') {
+      const w = setInterval(() => {
+        if (!root.isConnected) { clearInterval(w); return; }
+        if (SIS.live.status === 'loading') return;
+        if (busy) return; clearInterval(w); build(); toast('Data terbaru diterima; kartu & teks disusun ulang.');
+      }, 800);
+    }
     q('waDl').addEventListener('click', () => { if (card) { sisWaDownload(card, name()); toast('Kartu PNG diunduh.'); } });
     q('waDlMap').addEventListener('click', () => { if (mapCv) { sisWaDownload(mapCv, name('-peta')); toast('Peta PNG diunduh.'); } });
     q('waCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });

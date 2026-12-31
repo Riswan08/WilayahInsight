@@ -86,7 +86,9 @@ function sisSnaps(kind) {
 }
 const sisDates = (kind, ym) => sisSnaps(kind).map(s => s.tgl).filter(d => !ym || d.startsWith(ym));
 const sisToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const sisMonths = () => { const set = new Set([...sisSnaps('neraca'), ...sisSnaps('hop')].map(s => s.tgl.slice(0, 7))); const now = new Date(); for (let m = 1; m <= now.getMonth() + 1; m++) set.add(`${now.getFullYear()}-${String(m).padStart(2, '0')}`); return [...set].sort(); };
+/* Bulan yang ditambahkan otomatis hanya bulan tahun buku kerja sumber (sampai bulan berjalan). Setelah tahun berganti,
+   bulan tahun baru baru muncul bila ada data resmi (rekap) untuk bulan itu, bukan dari tab Table<bulan> tahun lama. */
+const sisMonths = () => { const set = new Set([...sisSnaps('neraca'), ...sisSnaps('hop')].map(s => s.tgl.slice(0, 7))); const now = new Date(); const yr = SIS_GS.neraca.year, last = now.getFullYear() > yr ? 12 : now.getFullYear() === yr ? now.getMonth() + 1 : 0; for (let m = 1; m <= last; m++) set.add(`${yr}-${String(m).padStart(2, '0')}`); return [...set].sort(); };
 const sisMonthLabel = ym => ym ? new Date(ym + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '—';
 const sisCurMonth = () => { const ms = sisMonths(); return SIS.ui.month && ms.includes(SIS.ui.month) ? SIS.ui.month : ms[ms.length - 1]; };
 const sisPickDate = (kind, want) => { const ds = sisDates(kind); return ds.includes(want) ? want : ds[ds.length - 1]; };
@@ -101,6 +103,11 @@ function sisNeraca(tgl) {
   const rows = snap.rows.map(r => { const dp = sisNum(r.dp), dm = sisNum(r.dm), bp = sisNum(r.bp); const cad = dm != null && bp != null ? sisRound(dm - bp) : sisNum(r.cad); return { ...r, dp, dm, bp, cad, status: sisNeracaStatus(r), bebanPct: dm ? bp / dm * 100 : null, catatan: r.catatan || '' }; });
   return { tgl: t, rows, prev: sisDates('neraca').filter(d => d < t).pop() || null };
 }
+/* Satu aturan "perlu perhatian" untuk modul Sistem, dashboard, dan laporan WA: hanya sistem berstatus
+   Siaga/Defisit menurut status neraca (status sumber diutamakan, aturan cadangan dipakai bila kosong).
+   Tidak ada ambang cadangan tambahan, sehingga daftar perhatian selalu konsisten dengan hitungan "N normal". */
+const sisMargin = r => r && r.dm ? (r.cad || 0) / r.dm * 100 : null;
+const sisRiskyRows = rows => (rows || []).filter(r => r.status !== 'Aman').sort((a, b) => (sisMargin(a) ?? 999) - (sisMargin(b) ?? 999));
 function sisNeracaSummary(N) {
   const S = { n: N.rows.length, Aman: 0, Siaga: 0, Defisit: 0, dp: 0, dm: 0, bp: 0, cad: 0, ulp: [] };
   const byUlp = new Map();
@@ -195,13 +202,13 @@ function sisOpenImport(kind) {
    HOP BBM     : "Masohi BBM" → tab "<MM>. Masohi <YYYY>" (harian; HOP = kolom "SHO (Hari)").
    ============================================================ */
 const SIS_GS = {
-  neraca: { id: '1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI', rekap: 'DB Rekapan UP3', table: m => `Table${m}`,
+  neraca: { id: '1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI', year: 2026, rekap: 'DB Rekapan UP3', table: m => `Table${m}`, // year = tahun buku kerja: tab Table<bulan> hanya berlaku untuk tahun ini
     // gid tab (dibaca lewat ekspor CSV = seluruh baris; gviz per nama tab ikut menyembunyikan baris yang sedang difilter operator di sheet)
     gid: { rekap: 263032217, table: { 1: 56683427, 2: 470137540, 3: 1671301393, 4: 505471510, 5: 1222812757, 6: 1811415997, 7: 66437305, 8: 319788910, 9: 1717831835, 10: 579876560, 11: 459745265, 12: 1416507284 } }, url: 'https://docs.google.com/spreadsheets/d/1IU5fA1DzdAaZWpqkmtxp44EEivSgskxdxoWJWJG4KwI/edit' },
   hop: { id: '1LrUqBeOMbQQvljKnm57MwU-RNsOizWddhKUBrxODIb0', tabs: (y, m) => { const mm = String(m).padStart(2, '0'); return [`${mm}. Masohi ${y}`, ` ${mm}. Masohi ${y}`, `${mm}. Masohi BBM ${y}`, `${m}. Masohi ${y}`]; },
     gid: { 2026: { 1: 838015972, 2: 1690632573, 3: 389620381, 4: 532634008, 5: 2036569707, 6: 1002893308, 7: 1223476616, 8: 1774407269, 9: 524783983, 10: 1730886564, 11: 444656457, 12: 1949652872 } }, url: 'https://docs.google.com/spreadsheets/d/1LrUqBeOMbQQvljKnm57MwU-RNsOizWddhKUBrxODIb0/edit' },
 };
-const SIS_LIVE_KEY = 'wilayah-sistem-live-v1', SIS_LIVE_TTL = 10 * 60 * 1000;
+const SIS_LIVE_KEY = 'wilayah-sistem-live-v2', SIS_LIVE_TTL = 10 * 60 * 1000;
 const gsUrl = (id, sheet) => `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
 function sisCsv(text) { // CSV RFC4180 (kutip, koma, baris baru di dalam kutip)
   const rows = []; let row = [], cur = '', q = false;
@@ -236,7 +243,8 @@ function sisRekapRows() {
   const p = gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.rekap, SIS_GS.neraca.gid.rekap); sisRekapMemo = { at: Date.now(), p };
   p.catch(() => { if (sisRekapMemo.p === p) sisRekapMemo.p = null; }); return p;
 }
-const gsNum = v => { if (v == null) return null; let t = String(v).replace(/\s+/g, '').replace(/^-$/, ''); if (!t || /^#/.test(t)) return null; if (/^\(.*\)$/.test(t)) t = '-' + t.slice(1, -1); t = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''); const n = Number(t); return isFinite(n) ? n : null; };
+const gsNum = v => { if (v == null) return null; let t = String(v).replace(/\s+/g, '').replace(/^-$/, ''); if (!t || /^#/.test(t)) return null; if (/^\(.*\)$/.test(t)) t = '-' + t.slice(1, -1); // lembar sumber berlokal Indonesia: "1.234,5" dan "51,3" = koma desimal; koma lain (mis. "1,234,567") = pemisah ribuan
+  t = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : /^-?\d+,\d+$/.test(t) ? t.replace(',', '.') : t.replace(/,/g, ''); const n = Number(t); return isFinite(n) ? n : null; };
 const gsHeader = (rows, must) => { for (let i = 0; i < Math.min(rows.length, 8); i++) { const up = rows[i].map(c => String(c).replace(/\s+/g, ' ').trim().toUpperCase()); if (must.every(k => up.some(h => h.includes(k)))) return { i, up }; } return null; };
 const gsCol = (up, re) => up.findIndex(h => re.test(h));
 const BLN3 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6, jul: 7, aug: 8, agu: 8, agt: 8, sep: 9, oct: 10, okt: 10, nov: 11, des: 12, dec: 12 };
@@ -314,8 +322,14 @@ function sisLiveFetch(ym, force) {
   let done; SIS.live.inflight = new Promise(r => { done = r; }); // dipasang SEBELUM emit: render ulang tidak memicu fetch kedua
   SIS.live.status = 'loading'; SIS.live.error = ''; sisLiveEmit();
   (async () => {
-    try { const [rekRows, tblRows] = await Promise.all([sisRekapRows(), gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.table(m), SIS_GS.neraca.gid.table[m])]);
-      const rek = gsParseRekap(rekRows); SIS.live.map = rek.map; SIS.live.neraca[ym] = { snaps: gsParseNdTable(tblRows, y, m, rek), at: Date.now() }; }
+    try {
+      if (y !== SIS_GS.neraca.year) { // di luar tahun buku kerja: tab Table<bulan> milik tahun lain, jangan dibaca sebagai data tahun ini; pakai rekap resmi saja
+        const rek = gsParseRekap(await sisRekapRows()); SIS.live.map = rek.map; const pre = `${y}-${String(m).padStart(2, '0')}`;
+        SIS.live.neraca[ym] = { snaps: rek.snaps.filter(s => s.tgl.startsWith(pre) && s.tgl <= sisToday()).map(s => ({ ...s, rows: s.rows.map(r => ({ ...r })) })), at: Date.now(), noTable: true };
+      } else {
+        const [rekRows, tblRows] = await Promise.all([sisRekapRows(), gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.table(m), SIS_GS.neraca.gid.table[m])]);
+        const rek = gsParseRekap(rekRows); SIS.live.map = rek.map; SIS.live.neraca[ym] = { snaps: gsParseNdTable(tblRows, y, m, rek), at: Date.now() };
+      } }
     catch (e) { errs.push('Neraca daya: ' + e.message); }
     try { let rows = null, last = null; const hg = (SIS_GS.hop.gid[y] || {})[m]; if (hg) { try { rows = await gsFetchGid(SIS_GS.hop.id, hg, `${m}. Masohi ${y}`); } catch (e) { last = e; } }
       if (!rows) for (const t of SIS_GS.hop.tabs(y, m)) { try { rows = await gsFetch(SIS_GS.hop.id, t); break; } catch (e) { last = e; } } if (!rows) throw last || new Error('tab bulan tidak ditemukan');
