@@ -263,32 +263,55 @@ async function konsWaCard(D, opt, mapCv) {
   return cv;
 }
 
+/* ---------- PDF satu halaman berisi kartu (JPEG kualitas tinggi, DCTDecode) tanpa pustaka ----------
+   WhatsApp mengompresi foto (kecuali pengguna memilih HD tiap kali kirim), tetapi dokumen dikirim apa adanya,
+   jadi kartu yang dibagikan sebagai PDF selalu tampil resolusi penuh. */
+function waPdfFromCanvas(cv, title) {
+  const b64 = cv.toDataURL('image/jpeg', .92).split(',')[1]; const bin = atob(b64); const img = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  const W = cv.width, H = cv.height, pw = +(W / 2).toFixed(2), ph = +(H / 2).toFixed(2); const enc = new TextEncoder();
+  const parts = []; let len = 0; const offs = []; const push = s => { const u = typeof s === 'string' ? enc.encode(s) : s; parts.push(u); len += u.length; };
+  const pdfStr = s => String(s || '').replace(/[\\()]/g, m => '\\' + m).replace(/[^\x20-\x7e]/g, '');
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4] = len; push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`); push(img); push('\nendstream\nendobj\n');
+  const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im1 Do Q`; obj(5, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  obj(6, `<< /Title (${pdfStr(title)}) /Producer (MATA UP3 Masohi) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}Z) >>`);
+  const xref = len; push(`xref\n0 7\n0000000000 65535 f \n${[1, 2, 3, 4, 5, 6].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function waDownloadBlob(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+
 /* ---------- modal ---------- */
 function konsWaOpen() {
   if (!rdbKonstruksiOk()) { toast('Data progres konstruksi belum termuat. Coba lagi sebentar.', true); return; }
-  const lap0 = rdbKonstruksiLaporan(); const opt = { tgl: kValidT(lap0.tanggal) ? lap0.tanggal : kISO(new Date()), rinci: 'semua', status: false, sumber: false };
+  const lap0 = rdbKonstruksiLaporan(); const opt = { tgl: kValidT(lap0.tanggal) ? lap0.tanggal : kISO(new Date()), rinci: 'semua', status: false, sumber: false, mode: 'pdf' };
   let D = konsWaData(opt.tgl), card = null, mapCv = null, busy = false, tmr = null;
   if (!D.list.length) { toast('Belum ada lokasi konstruksi untuk dilaporkan.', true); return; }
-  const name = suf => `Progres-Konstruksi-Lisdes-UP3-Masohi-${opt.tgl}${suf || ''}.png`;
+  const name = (suf, ext) => `Progres-Konstruksi-Lisdes-UP3-Masohi-${opt.tgl}${suf || ''}.${ext || 'png'}`;
+  const judulPdf = () => `Laporan Progres Konstruksi Lisdes UP3 Masohi ${konsWaTgl(opt.tgl)}`;
   openModal(`
     <div class="modal-head"><div><h3>Laporan Progres Konstruksi · WhatsApp</h3><div class="sub">Kartu gambar + teks siap tempel untuk grup WA · ${esc(D.lap.program || 'Lisdes APBN 2026')} · ${D.S.n} lokasi · <span class="c-green">${D.selesai} selesai</span> · <span class="${D.S.overdue ? 'c-red' : 'c-orange'}">${D.belum} belum selesai</span></div></div><button class="btn btn-ghost btn-sm" type="button" id="kwClose" aria-label="Tutup">${icon('x')}</button></div>
     <div class="wa-opts"><label>Tanggal laporan <input id="kwTgl" class="input" type="date" value="${esc(opt.tgl)}"></label>
       <label>Rincian lokasi ${selectHtml('kwRinci', [{ v: 'semua', label: 'Semua lokasi' }, { v: 'belum', label: 'Hanya yang belum selesai' }, { v: 'tidak', label: 'Tanpa rincian' }], opt.rinci, 'select')}</label>
       <label class="wa-check"><input type="checkbox" id="kwStatus"> Rincian status di rekap</label>
       <label class="wa-check"><input type="checkbox" id="kwSumber"> Baris sumber MATA</label>
+      <label>Bagikan sebagai ${selectHtml('kwMode', [{ v: 'pdf', label: 'Dokumen PDF · resolusi penuh (HD otomatis)' }, { v: 'foto', label: 'Foto PNG · WhatsApp mengompresi (pilih HD di WA)' }], opt.mode, 'select')}</label>
       <button class="btn btn-ghost btn-sm" type="button" id="kwRedo" title="Susun ulang kartu & potret peta">${icon('refresh')} Susun ulang kartu</button></div>
     <div class="wa-grid">
       <div class="wa-prev"><div class="wa-img" id="kwImg"><div class="wa-loading"><span class="wa-spin"></span>Menyusun kartu & memotret peta lokasi…</div></div>
-        <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="kwDl" disabled>${icon('download')} Unduh kartu PNG</button><button class="btn btn-outline btn-sm" type="button" id="kwCopyImg" disabled>${icon('copy')} Salin gambar</button><button class="btn btn-outline btn-sm" type="button" id="kwDlMap" disabled>${icon('image')} Peta saja</button></div></div>
+        <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="kwDlPdf" disabled>${icon('download')} Unduh PDF (HD)</button><button class="btn btn-outline btn-sm" type="button" id="kwDl" disabled>${icon('download')} Unduh kartu PNG</button><button class="btn btn-outline btn-sm" type="button" id="kwCopyImg" disabled>${icon('copy')} Salin gambar</button><button class="btn btn-outline btn-sm" type="button" id="kwDlMap" disabled>${icon('image')} Peta saja</button></div></div>
       <div class="wa-text"><textarea id="kwTxt" class="input" spellcheck="false" aria-label="Teks laporan WhatsApp"></textarea>
         <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="kwCopy">${icon('copy')} Salin teks</button><button class="btn btn-primary btn-sm" type="button" id="kwShare">${icon('share')} Bagikan ke WhatsApp</button></div>
-        <p class="small muted wa-help"><b>Di HP:</b> Bagikan ke WhatsApp → pilih grup → gambar terkirim dengan teks sebagai keterangan (bila WhatsApp tidak membawa teksnya, tempel dari Salin teks). <b>Di laptop:</b> Salin gambar lalu tempel (Ctrl+V) di kolom chat WhatsApp Web, Salin teks untuk keterangannya, atau unduh PNG dan lampirkan. Kartu dirender 2160 px (HD); agar tidak dikompresi WhatsApp, pilih kualitas <b>HD</b> saat mengirim atau kirim sebagai <b>dokumen</b>.</p></div>
+        <p class="small muted wa-help"><b>Di HP:</b> Bagikan ke WhatsApp → pilih grup → gambar terkirim dengan teks sebagai keterangan (bila WhatsApp tidak membawa teksnya, tempel dari Salin teks). <b>Di laptop:</b> Salin gambar lalu tempel (Ctrl+V) di kolom chat WhatsApp Web, Salin teks untuk keterangannya, atau unduh PNG dan lampirkan. <b>Kualitas:</b> kartu dirender 2160 px. WhatsApp mengompresi <i>foto</i> kecuali Anda memilih HD tiap kirim (atau mengubah pengaturan WA: Penyimpanan &amp; data → Kualitas unggahan media → <b>Kualitas HD</b>). Pilihan bawaan <b>Dokumen PDF</b> dikirim apa adanya sehingga selalu resolusi penuh; di grup tampil sebagai dokumen dengan pratinjau.</p></div>
     </div>`, root => {
     root.querySelector('.modal').classList.add('modal-wa');
     const q = id => root.querySelector('#' + id); const ta = q('kwTxt');
     const refreshText = () => { ta.value = konsWaText(D, opt); };
     refreshText(); q('kwClose').addEventListener('click', closeModal);
-    const setBusy = b => { busy = b; ['kwDl', 'kwCopyImg', 'kwDlMap', 'kwShare'].forEach(id => { const el = q(id); if (el) el.disabled = b || (id === 'kwDlMap' && !mapCv) || (id === 'kwCopyImg' && !window.ClipboardItem); }); };
+    const setBusy = b => { busy = b; ['kwDl', 'kwDlPdf', 'kwCopyImg', 'kwDlMap', 'kwShare'].forEach(id => { const el = q(id); if (el) el.disabled = b || (id === 'kwDlMap' && !mapCv) || (id === 'kwCopyImg' && !window.ClipboardItem); }); };
     const show = () => {
       if (!root.isConnected || !q('kwImg')) return;
       if (!card) { q('kwImg').innerHTML = '<div class="wa-loading c-red">Kartu gagal disusun. Coba Susun ulang.</div>'; setBusy(false); return; }
@@ -308,19 +331,22 @@ function konsWaOpen() {
     q('kwRinci').addEventListener('change', e => { opt.rinci = e.target.value; refreshText(); });
     q('kwStatus').addEventListener('change', e => { opt.status = e.target.checked; refreshText(); });
     q('kwSumber').addEventListener('change', e => { opt.sumber = e.target.checked; refreshText(); });
+    q('kwMode').addEventListener('change', e => { opt.mode = e.target.value; });
+    q('kwDlPdf').addEventListener('click', () => { if (card) { waDownloadBlob(waPdfFromCanvas(card, judulPdf()), name('', 'pdf')); toast('PDF resolusi penuh diunduh.'); } });
     q('kwRedo').addEventListener('click', () => { if (!busy) { D = konsWaData(opt.tgl); refreshText(); build(true); } });
     q('kwDl').addEventListener('click', () => { if (card) { sisWaDownload(card, name()); toast('Kartu PNG diunduh.'); } });
     q('kwDlMap').addEventListener('click', () => { if (mapCv) { sisWaDownload(mapCv, name('-peta')); toast('Peta PNG diunduh.'); } });
     q('kwCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });
     q('kwCopy').addEventListener('click', async () => { const ok = await sisWaCopyText(ta.value); toast(ok ? 'Teks laporan disalin.' : 'Gagal menyalin; pilih teks lalu salin manual.', !ok); });
     q('kwShare').addEventListener('click', async () => {
-      const text = ta.value; const title = `Laporan Progres Konstruksi Lisdes ${konsWaTgl(opt.tgl)}`;
-      if (card && navigator.canShare) {
-        try { const b = await sisWaBlob(card); const file = new File([b], name(), { type: 'image/png' }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      const text = ta.value; const title = judulPdf(); const pdf = opt.mode === 'pdf';
+      let file = null; if (card) { try { file = pdf ? new File([waPdfFromCanvas(card, title)], name('', 'pdf'), { type: 'application/pdf' }) : new File([await sisWaBlob(card)], name(), { type: 'image/png' }); } catch (e) { file = null; } }
+      if (file && navigator.canShare) {
+        try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       }
-      await sisWaCopyText(text); if (card) sisWaDownload(card, name());
+      await sisWaCopyText(text); if (file) waDownloadBlob(file, file.name);
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
-      toast('Teks disalin & kartu diunduh. Lampirkan kartu PNG di WhatsApp.');
+      toast(`Teks disalin & kartu ${pdf ? 'PDF' : 'PNG'} diunduh. Lampirkan ${pdf ? 'sebagai dokumen' : 'kartunya'} di WhatsApp.`);
     });
   });
 }
