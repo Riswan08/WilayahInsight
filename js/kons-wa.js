@@ -287,7 +287,7 @@ function waDownloadBlob(blob, name) { const u = URL.createObjectURL(blob); const
 /* ---------- modal ---------- */
 function konsWaOpen() {
   if (!rdbKonstruksiOk()) { toast('Data progres konstruksi belum termuat. Coba lagi sebentar.', true); return; }
-  const lap0 = rdbKonstruksiLaporan(); const opt = { tgl: kValidT(lap0.tanggal) ? lap0.tanggal : kISO(new Date()), rinci: 'semua', status: false, sumber: false, mode: 'pdf' };
+  const lap0 = rdbKonstruksiLaporan(); const opt = { tgl: kValidT(lap0.tanggal) ? lap0.tanggal : kISO(new Date()), rinci: 'semua', status: false, sumber: false, mode: 'foto' };
   let D = konsWaData(opt.tgl), card = null, mapCv = null, busy = false, tmr = null;
   if (!D.list.length) { toast('Belum ada lokasi konstruksi untuk dilaporkan.', true); return; }
   const name = (suf, ext) => `Progres-Konstruksi-Lisdes-UP3-Masohi-${opt.tgl}${suf || ''}.${ext || 'png'}`;
@@ -298,14 +298,14 @@ function konsWaOpen() {
       <label>Rincian lokasi ${selectHtml('kwRinci', [{ v: 'semua', label: 'Semua lokasi' }, { v: 'belum', label: 'Hanya yang belum selesai' }, { v: 'tidak', label: 'Tanpa rincian' }], opt.rinci, 'select')}</label>
       <label class="wa-check"><input type="checkbox" id="kwStatus"> Rincian status di rekap</label>
       <label class="wa-check"><input type="checkbox" id="kwSumber"> Baris sumber MATA</label>
-      <label>Bagikan sebagai ${selectHtml('kwMode', [{ v: 'pdf', label: 'Dokumen PDF · resolusi penuh (HD otomatis)' }, { v: 'foto', label: 'Foto PNG · WhatsApp mengompresi (pilih HD di WA)' }], opt.mode, 'select')}</label>
+      <label>Bagikan sebagai ${selectHtml('kwMode', [{ v: 'foto', label: 'Foto PNG 2160 px (pilih HD di WA agar tidak dikompresi)' }, { v: 'pdf', label: 'Dokumen PDF · resolusi penuh tanpa kompresi' }], opt.mode, 'select')}</label>
       <button class="btn btn-ghost btn-sm" type="button" id="kwRedo" title="Susun ulang kartu & potret peta">${icon('refresh')} Susun ulang kartu</button></div>
     <div class="wa-grid">
       <div class="wa-prev"><div class="wa-img" id="kwImg"><div class="wa-loading"><span class="wa-spin"></span>Menyusun kartu & memotret peta lokasi…</div></div>
-        <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="kwDlPdf" disabled>${icon('download')} Unduh PDF (HD)</button><button class="btn btn-outline btn-sm" type="button" id="kwDl" disabled>${icon('download')} Unduh kartu PNG</button><button class="btn btn-outline btn-sm" type="button" id="kwCopyImg" disabled>${icon('copy')} Salin gambar</button><button class="btn btn-outline btn-sm" type="button" id="kwDlMap" disabled>${icon('image')} Peta saja</button></div></div>
+        <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="kwDl" disabled>${icon('download')} Unduh kartu PNG</button><button class="btn btn-outline btn-sm" type="button" id="kwDlPdf" disabled>${icon('download')} Unduh PDF</button><button class="btn btn-outline btn-sm" type="button" id="kwCopyImg" disabled>${icon('copy')} Salin gambar</button><button class="btn btn-outline btn-sm" type="button" id="kwDlMap" disabled>${icon('image')} Peta saja</button></div></div>
       <div class="wa-text"><textarea id="kwTxt" class="input" spellcheck="false" aria-label="Teks laporan WhatsApp"></textarea>
         <div class="wa-btns"><button class="btn btn-outline btn-sm" type="button" id="kwCopy">${icon('copy')} Salin teks</button><button class="btn btn-primary btn-sm" type="button" id="kwShare">${icon('share')} Bagikan ke WhatsApp</button></div>
-        <p class="small muted wa-help"><b>Di HP:</b> Bagikan ke WhatsApp → pilih grup → gambar terkirim dengan teks sebagai keterangan (bila WhatsApp tidak membawa teksnya, tempel dari Salin teks). <b>Di laptop:</b> Salin gambar lalu tempel (Ctrl+V) di kolom chat WhatsApp Web, Salin teks untuk keterangannya, atau unduh PNG dan lampirkan. <b>Kualitas:</b> kartu dirender 2160 px. WhatsApp mengompresi <i>foto</i> kecuali Anda memilih HD tiap kirim (atau mengubah pengaturan WA: Penyimpanan &amp; data → Kualitas unggahan media → <b>Kualitas HD</b>). Pilihan bawaan <b>Dokumen PDF</b> dikirim apa adanya sehingga selalu resolusi penuh; di grup tampil sebagai dokumen dengan pratinjau.</p></div>
+        <p class="small muted wa-help"><b>Di HP:</b> Bagikan ke WhatsApp → pilih grup → gambar terkirim dengan teks sebagai keterangan (bila WhatsApp tidak membawa teksnya, tempel dari Salin teks). <b>Di laptop:</b> Salin gambar lalu tempel (Ctrl+V) di kolom chat WhatsApp Web, Salin teks untuk keterangannya, atau unduh PNG dan lampirkan. <b>Kualitas:</b> kartu dirender 2160 px. WhatsApp mengompresi <i>foto</i> kecuali Anda memilih HD tiap kirim (atau mengubah pengaturan WA: Penyimpanan &amp; data → Kualitas unggahan media → <b>Kualitas HD</b>). Alternatif <b>Dokumen PDF</b> dikirim apa adanya sehingga selalu resolusi penuh, tetapi di grup tampil sebagai dokumen.</p></div>
     </div>`, root => {
     root.querySelector('.modal').classList.add('modal-wa');
     const q = id => root.querySelector('#' + id); const ta = q('kwTxt');
