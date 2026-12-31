@@ -18,19 +18,28 @@
       location.replace('login.html?next=' + encodeURIComponent('app.html' + location.hash));
     })();
   </script>
+  <script>/* Mode rail sidebar (ikon saja) diterapkan sebelum CSS dipakai agar tidak berkedip */(function(){try{var u=JSON.parse(localStorage.getItem('wilayah-ui-v1')||'{}');if(u.mini&&matchMedia('(min-width:1025px)').matches)document.documentElement.classList.add('sb-mini');}catch(e){}})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=43">
+  <link rel="stylesheet" href="css/style.css?v=44">
   <link rel="stylesheet" href="css/map-pop.css?v=6">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
   <a href="#content" class="skip-link">Lewati ke konten</a>
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-box">
+      <span class="mata-loader lg"><svg viewBox="0 0 120 72" aria-hidden="true" focusable="false"><defs><linearGradient id="mlGrad0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1F6FE0"/><stop offset=".42" stop-color="#33A04A"/><stop offset=".72" stop-color="#E0A312"/><stop offset="1" stop-color="#F28C28"/></linearGradient><clipPath id="mlClip0"><path d="M8 36C24 8 96 8 112 36C96 64 24 64 8 36Z"/></clipPath></defs><g class="ml-eye"><path class="ml-outline" style="stroke:url(#mlGrad0)" d="M8 36C24 8 96 8 112 36C96 64 24 64 8 36Z"/><g clip-path="url(#mlClip0)"><g class="ml-look"><circle class="ml-iris" style="fill:url(#mlGrad0)" cx="60" cy="36" r="20"/><circle class="ml-ring" cx="60" cy="36" r="13.5"/><circle class="ml-pupil" cx="60" cy="36" r="8.5"/><circle class="ml-glint" cx="54.5" cy="30" r="3.2"/></g></g></g><g class="ml-orbit"><circle cx="60" cy="4" r="2.6" fill="#1F6FE0"/><circle cx="116" cy="36" r="2.6" fill="#33A04A"/><circle cx="60" cy="68" r="2.6" fill="#E0A312"/><circle cx="4" cy="36" r="2.6" fill="#F28C28"/></g></svg></span>
+      <img class="splash-word" src="img/brand/mata-wordmark.png" alt="MATA" width="666" height="187">
+      <div class="splash-text">Menyiapkan dasbor<span class="dots"><i></i><i></i><i></i></span></div>
+    </div>
+  </div>
   <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <button class="sb-toggle" id="sbToggle" type="button" aria-label="Ciutkan menu" aria-expanded="true" title="Ciutkan menu (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
       <a class="brand" href="#/dashboard" aria-label="MATA — Manajemen Aktivitas Terintegrasi &amp; Aktual, UP3 Masohi">
         <span class="brand-mark" aria-hidden="true"><img src="img/brand/mata-icon.png" alt="" width="256" height="256"></span>
         <span class="brand-text" aria-hidden="true">
@@ -43,7 +52,7 @@
         <div class="sidebar-card-art"><img src="img/brand/pln-logo.png" alt="Logo PLN" width="346" height="494"></div>
         <h4>Pusat Komando 24/7</h4>
         <p>Laporkan gangguan baru agar tim Yantek segera bergerak.</p>
-        <button class="btn btn-primary btn-block" data-action="lapor-padam" type="button">Lapor Gangguan</button>
+        <button class="btn btn-primary btn-block" data-action="lapor-padam" type="button" data-tip="Lapor Gangguan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Lapor Gangguan</span></button>
       </div>
     </aside>
     <div class="sidebar-backdrop" id="backdrop"></div>
@@ -51,7 +60,7 @@
     <div class="main">
       <header class="topbar">
         <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="h1" d="M4 7h16"/><path class="h2" d="M4 12h16"/><path class="h3" d="M4 17h16"/></svg>
         </button>
         <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
         <div class="topbar-right">
@@ -97,7 +106,8 @@
 
   <script src="js/auth.js?v=3"></script>
   <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=30"></script>
+  <script src="js/app.js?v=31"></script>
+  <script src="js/ui-motion.js?v=1"></script>
   <script src="js/map-pop.js?v=2"></script>
   <script src="js/live.js?v=8"></script>
   <script src="js/lisdes-live.js?v=2"></script>

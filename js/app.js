@@ -193,7 +193,7 @@ function openModal(html, onOpen) {
 function closeModal() { const root = $('#modalRoot'); root.classList.remove('open'); root.setAttribute('aria-hidden', 'true'); root.innerHTML = ''; }
 function toast(msg, err = false) {
   const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.innerHTML = `<i></i>${esc(msg)}`;
-  $('#toastRoot').appendChild(el); setTimeout(() => el.remove(), 3200);
+  $('#toastRoot').appendChild(el); setTimeout(() => el.classList.add('out'), 2900); setTimeout(() => el.remove(), 3250);
 }
 function exportCSV(name, headers, rows) {
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
@@ -307,18 +307,19 @@ function renderNav() {
     const n = r.count ? r.count() : 0;
     const onPage = cur === k;
     if (!r.children) {
-      return `<a href="#/${k}" class="${onPage ? 'active' : ''}"${onPage ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
+      return `<a href="#/${k}" class="${onPage ? 'active' : ''}"${onPage ? ' aria-current="page"' : ''}>${icon(r.icon)}<span class="lbl">${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
     }
     const curChild = onPage && r.current ? r.current() : null;
     const childActive = r.children.some(c => c.v === curChild);
     const open = navOpen[k] !== undefined ? navOpen[k] : onPage;
     const parentActive = onPage && !childActive;
     return `<div class="nav-group ${open ? 'open' : ''} ${onPage ? 'on' : ''}">
-      <a href="#/${k}${r.parentQuery ? '?' + r.parentQuery : ''}" class="nav-parent ${parentActive ? 'active' : ''}"${parentActive ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>
+      <a href="#/${k}${r.parentQuery ? '?' + r.parentQuery : ''}" class="nav-parent ${parentActive ? 'active' : ''}"${parentActive ? ' aria-current="page"' : ''}>${icon(r.icon)}<span class="lbl">${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>
       <button type="button" class="nav-toggle" data-action="nav-toggle" data-k="${k}" aria-expanded="${open}" aria-label="${open ? 'Tutup' : 'Buka'} submenu ${r.title}">${icon('chevronDown')}</button>
       <div class="nav-sub" role="group" aria-label="Submenu ${r.title}"><div>${r.children.map(c => `<a href="#/${k}?${c.q}" class="${curChild === c.v ? 'active' : ''}"${curChild === c.v ? ' aria-current="page"' : ''}><span>${c.title}</span></a>`).join('')}</div></div>
     </div>`;
   }).join('');
+  if (typeof uiNavAfterRender === 'function') uiNavAfterRender();
 }
 function navigate(opts) {
   const soft = !!(opts && opts.soft === true); // re-render data tanpa lompat ke atas (polling live)
@@ -331,12 +332,13 @@ function navigate(opts) {
   destroyCharts();
   const root = $('#content');
   const y = window.scrollY;
-  root.innerHTML = ''; if (!soft) { root.classList.remove('page-enter'); void root.offsetWidth; root.classList.add('page-enter'); }
+  root.innerHTML = ''; root.classList.remove('page-enter'); if (!soft) { void root.offsetWidth; root.classList.add('page-enter'); } // render ulang lunak (polling) tanpa animasi masuk
   current = route.render(root) || {};
   applyPerms(root); applyPerms($('#sidebar'));
   initSparks();
   $('#pageTitle').textContent = route.title; document.title = `${route.title} — MATA`;
   renderNav(); closeSidebar(); window.scrollTo({ top: soft ? y : 0 });
+  if (typeof uiAfterNavigate === 'function') uiAfterNavigate(soft);
 }
 function closeSidebar() { $('#sidebar').classList.remove('open'); $('#backdrop').classList.remove('show'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
 
