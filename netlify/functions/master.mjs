@@ -16,7 +16,9 @@
    - POST   /api/master/:nama/pulihkan {ts}    (X-Master-Key)  -> pulihkan cadangan
    - POST   /api/master/foto {name,type,data(base64)} (X-Master-Key) -> { ok, url }
    - GET    /api/master/foto/:id             -> berkas gambar (cache panjang)
-   Penyimpanan: store "master" — sec/<nama>, meta, bak/<nama>/<ts>, foto/<id>. */
+   - POST   /api/master/berkas {name,type:'application/pdf',data(base64)} (X-Master-Key) -> { ok, url }  (PDF SKKI, maks 4 MB)
+   - GET    /api/master/berkas/:id           -> berkas PDF (cache panjang)
+   Penyimpanan: store "master" — sec/<nama>, meta, bak/<nama>/<ts>, foto/<id>, berkas/<id>. */
 import { getStore } from '@netlify/blobs';
 import { timingSafeEqual, createHash } from 'node:crypto';
 
@@ -25,8 +27,10 @@ export const config = { path: ['/api/master', '/api/master/*'] };
 const MAX_BAK = 24;                 // cadangan per bagian (± 2 tahun bila diperbarui bulanan)
 const MAX_BODY = 5 * 1024 * 1024;   // 5 MB JSON
 const MAX_FOTO = 2.5 * 1024 * 1024; // 2,5 MB gambar
+const MAX_BERKAS = 4 * 1024 * 1024;  // 4 MB PDF (base64 ≈ 5,4 MB, di bawah batas isi permintaan Netlify 6 MB)
 const NAME_RE = /^[a-z][a-zA-Z0-9-]{1,30}$/;
 const FOTO_RE = /^[a-z0-9-]{6,40}\.(jpg|png|webp)$/;
+const BERKAS_RE = /^[a-z0-9-]{6,40}\.pdf$/;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,POST,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,X-Master-Key', 'Access-Control-Max-Age': '86400' };
 
 const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS, ...extra } });
@@ -42,10 +46,10 @@ function authed(req) {
   const a = createHash('sha256').update(want).digest(), b = createHash('sha256').update(got).digest();
   return timingSafeEqual(a, b);
 }
-async function readJson(req) {
+async function readJson(req, max = MAX_BODY) {
   const len = Number(req.headers.get('content-length') || 0);
-  if (len > MAX_BODY) throw new Error(`Isi terlalu besar (maks ${Math.round(MAX_BODY / 1048576)} MB)`);
-  const t = await req.text(); if (t.length > MAX_BODY) throw new Error('Isi terlalu besar');
+  if (len > max) throw new Error(`Isi terlalu besar (maks ${Math.round(max / 1048576)} MB)`);
+  const t = await req.text(); if (t.length > max) throw new Error('Isi terlalu besar');
   try { return JSON.parse(t); } catch (e) { throw new Error('JSON tidak valid'); }
 }
 async function getMeta(st) { return (await st.get('meta', { type: 'json' })) || { sections: {}, log: [] }; }
@@ -103,6 +107,31 @@ export default async (req) => {
         const id = `${Date.now().toString(36)}-${createHash('sha1').update(buf).digest('hex').slice(0, 10)}.${ext}`;
         await st.set(`foto/${id}`, buf, { metadata: { type, name: String(b.name || '').slice(0, 120), at: now() } });
         return json(200, { ok: true, url: `/api/master/foto/${id}`, bytes: buf.length });
+      }
+      return fail(405, 'Metode tidak didukung');
+    }
+
+    /* ---- berkas PDF (SKKI) ---- */
+    if (parts[0] === 'berkas') {
+      if (method === 'GET' && parts[1]) {
+        if (!BERKAS_RE.test(parts[1])) return fail(400, 'Nama berkas tidak valid');
+        const r = await st.getWithMetadata(`berkas/${parts[1]}`, { type: 'arrayBuffer' });
+        if (!r || !r.data) return fail(404, 'Berkas tidak ditemukan');
+        const nm = String((r.metadata && r.metadata.name) || parts[1]).replace(/[^\w.\- ]+/g, '_').slice(0, 120);
+        return new Response(r.data, { status: 200, headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${nm}"`, 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*' } });
+      }
+      if (method === 'POST' && !parts[1]) {
+        if (!configured) return fail(503, 'MASTER_KEY belum diatur di Netlify');
+        if (!authed(req)) return fail(401, 'Kunci master salah');
+        const b = await readJson(req, MAX_BERKAS * 1.4);
+        if (String(b.type || '') !== 'application/pdf') return fail(400, 'Berkas harus PDF');
+        const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64');
+        if (!buf.length) return fail(400, 'Data berkas kosong');
+        if (buf.length > MAX_BERKAS) return fail(413, `Berkas terlalu besar (maks ${MAX_BERKAS / 1048576} MB)`);
+        if (buf.subarray(0, 5).toString('latin1') !== '%PDF-') return fail(400, 'Isi berkas bukan PDF');
+        const id = `${Date.now().toString(36)}-${createHash('sha1').update(buf).digest('hex').slice(0, 10)}.pdf`;
+        await st.set(`berkas/${id}`, buf, { metadata: { type: 'application/pdf', name: String(b.name || '').slice(0, 120), at: now() } });
+        return json(200, { ok: true, url: `/api/master/berkas/${id}`, bytes: buf.length });
       }
       return fail(405, 'Metode tidak didukung');
     }

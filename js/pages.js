@@ -178,7 +178,7 @@ const AI_PROG_OPTS = [
 /* Perubahan pengguna (edit/hapus) disimpan di browser; data asli di js/anggaran-ai.js tidak diubah */
 const AI_EDIT_KEY = 'wilayah-ai-edit-v1';
 let AI_EDIT = (() => { try { const x = JSON.parse(localStorage.getItem(AI_EDIT_KEY)); return x && x.edits ? x : { edits: {}, deleted: [] }; } catch (e) { return { edits: {}, deleted: [] }; } })();
-function aiEditSave() { try { localStorage.setItem(AI_EDIT_KEY, JSON.stringify(AI_EDIT)); } catch (e) { /* ignore */ } }
+function aiEditSave() { try { localStorage.setItem(AI_EDIT_KEY, JSON.stringify(AI_EDIT)); } catch (e) { /* ignore */ } if (typeof aiSyncChanged === 'function') aiSyncChanged('Edit/hapus pekerjaan Anggaran Investasi'); }
 const aiEditCount = () => Object.keys(AI_EDIT.edits).length + AI_EDIT.deleted.length;
 const aiLocalCount = () => aiEditCount() + (typeof AI_IMPORT !== 'undefined' && AI_IMPORT ? 1 : 0) + (typeof aiSkkiCount === 'function' ? aiSkkiCount() : 0);
 /* Ringkasan per PRK: Nilai AI, No SKKI, Proyeksi dari master (ditimpa unggahan SKKI PDF per PRK); Lanjutan 2027 = Terkontrak − Terbayar (nilai kontrak yang belum terbayar, menjadi luncuran 2027); Terkontrak = Σ nilai kontrak, Nilai AKI = Σ AKI kontrak,
@@ -231,7 +231,7 @@ function aiConfirmDelete(k) {
   openModal(`
     <div class="modal-head"><h3>Hapus Pekerjaan?</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
     <p class="small" style="margin:0 0 6px"><b>${esc(k.uraian)}</b></p><p class="small muted" style="margin:0">${esc(k.prk)} · ${esc(k.kontrak || '—')} · ${k.nilai ? 'Rp ' + fmt.num(k.nilai) : 'tanpa nilai'}</p>
-    <p class="small muted" style="margin-top:10px">Pekerjaan disembunyikan dari daftar di browser ini. Bisa dipulihkan lewat tombol <b>Pulihkan data asli</b>.</p>
+    <p class="small muted" style="margin-top:10px">Pekerjaan disembunyikan dari daftar ${typeof aiSyncScope === 'function' ? aiSyncScope() : 'di browser ini'}. Bisa dipulihkan lewat tombol <b>Pulihkan data asli</b>.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-danger" type="button" id="aiDelYes">${icon('trash')} Hapus</button></div>`, root => {
     root.querySelector('#aiDelYes').addEventListener('click', () => { if (!AI_EDIT.deleted.includes(k.id)) AI_EDIT.deleted.push(k.id); delete AI_EDIT.edits[k.id]; aiEditSave(); closeModal(); toast('Pekerjaan dihapus dari daftar.'); navigate({ soft: true }); });
   });
@@ -239,9 +239,9 @@ function aiConfirmDelete(k) {
 function aiRestoreAll() {
   openModal(`
     <div class="modal-head"><h3>Pulihkan Data Asli?</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
-    <p class="small muted" style="margin:0">${AI_IMPORT ? `Data impor <b>${esc(AI_IMPORT.file)}</b>, ` : aiMasterData() ? `Data master <b>${esc(aiMasterData().file || aiMasterData().sumber || '')}</b>, ` : ''}${aiSkkiCount() ? `${aiSkkiCount()} unggahan SKKI (PDF), ` : ''}${aiEditCount()} perubahan (edit/hapus) di browser ini akan dibuang dan daftar kembali ke isi LKAI asli.</p>
+    <p class="small muted" style="margin:0">${AI_IMPORT ? `Data impor <b>${esc(AI_IMPORT.file)}</b>, ` : aiMasterData() ? `Data master <b>${esc(aiMasterData().file || aiMasterData().sumber || '')}</b>, ` : ''}${aiSkkiCount() ? `${aiSkkiCount()} unggahan SKKI (PDF), ` : ''}${aiEditCount()} perubahan (edit/hapus) ${typeof aiSyncScope === 'function' ? aiSyncScope() : 'di browser ini'} akan dibuang dan daftar kembali ke isi LKAI asli.${typeof aiAutoMaster === 'function' && aiAutoMaster() ? ' <b class="c-red">Berlaku untuk semua perangkat</b> karena perubahan ini ditulis ke Data Master.' : ''}</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" id="aiRestoreYes">${icon('undo')} Pulihkan</button></div>`, root => {
-    root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); aiClearImport(); aiSkkiClear(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
+    root.querySelector('#aiRestoreYes').addEventListener('click', () => { AI_EDIT = { edits: {}, deleted: [] }; aiEditSave(); aiClearImport(); aiSkkiClear(); if (typeof aiSyncRestore === 'function') aiSyncRestore(); closeModal(); toast('Data asli dipulihkan.'); navigate({ soft: true }); });
   });
 }
 const aiActBtns = k => !AUTH.can('data.edit') ? '<span class="muted small">—</span>' : `<span class="act-btns"><button class="act-btn" type="button" data-ai-edit="${k.id}" title="Edit pekerjaan" aria-label="Edit ${esc(k.uraian)}">${icon('edit')}</button><button class="act-btn danger" type="button" data-ai-del="${k.id}" title="Hapus pekerjaan" aria-label="Hapus ${esc(k.uraian)}">${icon('trash')}</button></span>`;
@@ -279,7 +279,7 @@ function pageAnggaranAI(root) {
   const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
 
   root.innerHTML = `
-    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-wa" title="Kartu satu halaman + teks laporan untuk grup WhatsApp (Pemasaran & Dalefi)">${icon('share')} Laporan WA</button><button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
+    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.${typeof aiSyncLabel === 'function' ? aiSyncLabel() : ''}`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-wa" title="Kartu satu halaman + teks laporan untuk grup WhatsApp (Pemasaran & Dalefi)">${icon('share')} Laporan WA</button><button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
     <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}

@@ -120,6 +120,17 @@ async function masterUploadFoto(file) {
   const j = await masterRequest('POST', '/foto', { name: file.name, type, data: dataUrl });
   return j.url;
 }
+/* Unggah berkas PDF (SKKI) apa adanya, maks 4 MB; mengembalikan URL /api/master/berkas/<id> */
+function masterUploadBerkas(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/pdf$/i.test(file.type || '') && !/\.pdf$/i.test(file.name || '')) return reject(new Error('Berkas harus PDF'));
+    if (file.size > 4 * 1024 * 1024) return reject(new Error('PDF lebih dari 4 MB tidak diunggah ke server'));
+    const fr = new FileReader();
+    fr.onload = () => masterRequest('POST', '/berkas', { name: file.name, type: 'application/pdf', data: fr.result }).then(j => resolve(j.url), reject);
+    fr.onerror = () => reject(new Error('Berkas tidak dapat dibaca'));
+    fr.readAsDataURL(file);
+  });
+}
 /* Perkecil gambar di browser (maks sisi `max` px) agar unggahan ringan; keluaran JPEG, atau PNG bila sumber PNG transparan kecil */
 function masterShrinkImage(file, max) {
   return new Promise((resolve, reject) => {

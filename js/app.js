@@ -378,4 +378,4 @@ $('#globalSearch').addEventListener('keydown', e => {
 });
 window.addEventListener('hashchange', navigate);
 /* Data master berubah (dimuat dari server / disimpan di menu Data Master): modul tanpa editan lokal mengikuti, halaman dirender ulang */
-document.addEventListener('master:update', e => { if (!e.detail || !e.detail.changed) return; try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (err) { /* abaikan */ } try { if (typeof risApplyMaster === 'function') risApplyMaster(false); } catch (err) { /* abaikan */ } if (routeKey() !== 'master') navigate({ soft: true }); });
+document.addEventListener('master:update', e => { if (!e.detail || !e.detail.changed) return; try { if (typeof kinApplyMaster === 'function') kinApplyMaster(false); } catch (err) { /* abaikan */ } try { if (typeof risApplyMaster === 'function') risApplyMaster(false); } catch (err) { /* abaikan */ } try { if (typeof aiApplyMaster === 'function') aiApplyMaster(false); } catch (err) { /* abaikan */ } if (routeKey() !== 'master') navigate({ soft: true }); });

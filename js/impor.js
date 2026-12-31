@@ -105,7 +105,7 @@ const impKpi = (label, val) => `<div class="imp-kpi"><small>${label}</small><b>$
 /* ======================= ANGGARAN INVESTASI ======================= */
 const AI_IMPORT_KEY = 'wilayah-ai-import-v1';
 let AI_IMPORT = (() => { try { const x = JSON.parse(localStorage.getItem(AI_IMPORT_KEY)); return x && Array.isArray(x.kontrak) && Array.isArray(x.prk) ? x : null; } catch (e) { return null; } })();
-function aiImportSave() { try { if (AI_IMPORT) localStorage.setItem(AI_IMPORT_KEY, JSON.stringify(AI_IMPORT)); else localStorage.removeItem(AI_IMPORT_KEY); } catch (e) { toast('Data impor terlalu besar untuk disimpan di browser ini.', true); } }
+function aiImportSave() { try { if (AI_IMPORT) localStorage.setItem(AI_IMPORT_KEY, JSON.stringify(AI_IMPORT)); else localStorage.removeItem(AI_IMPORT_KEY); } catch (e) { toast('Data impor terlalu besar untuk disimpan di browser ini.', true); } if (AI_IMPORT && typeof aiSyncImport === 'function') aiSyncImport(); }
 /* Data dasar aktif: hasil impor (bila ada) atau LKAI bawaan */
 const aiMasterData = () => { try { const m = typeof MASTER !== 'undefined' ? MASTER.get('anggaranAi') : null; return m && Array.isArray(m.prk) && Array.isArray(m.kontrak) ? m : null; } catch (e) { return null; } };
 const aiBase = () => AI_IMPORT || aiMasterData() || AI_LKAI;
@@ -256,10 +256,10 @@ function aiOpenImport() {
 function aiClearImport() { AI_IMPORT = null; aiImportSave(); }
 
 /* ======================= ANGGARAN INVESTASI: unggah SKKI / SKKAI (PDF) ======================= */
-/* AI_SKKI[prk] = { skki, nilaiAI, proyeksi, tanggal, file, at } — menimpa No SKKI / Nilai AI / Proyeksi satu PRK (tersimpan di browser) */
+/* AI_SKKI[prk] = { skki, nilaiAI, proyeksi, tanggal, file, at, hasPdf, url } — menimpa No SKKI / Nilai AI / Proyeksi satu PRK; tersimpan di browser dan (superadmin berkunci) di Data Master lewat js/ai-sync.js; url = PDF di server */
 const AI_SKKI_KEY = 'wilayah-ai-skki-v1';
 let AI_SKKI = (() => { try { const x = JSON.parse(localStorage.getItem(AI_SKKI_KEY)); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch (e) { return {}; } })();
-function aiSkkiSave() { try { if (Object.keys(AI_SKKI).length) localStorage.setItem(AI_SKKI_KEY, JSON.stringify(AI_SKKI)); else localStorage.removeItem(AI_SKKI_KEY); } catch (e) { toast('Data SKKI tidak dapat disimpan di browser ini.', true); } }
+function aiSkkiSave() { try { if (Object.keys(AI_SKKI).length) localStorage.setItem(AI_SKKI_KEY, JSON.stringify(AI_SKKI)); else localStorage.removeItem(AI_SKKI_KEY); } catch (e) { toast('Data SKKI tidak dapat disimpan di browser ini.', true); } if (typeof aiSyncChanged === 'function') aiSyncChanged('Pembaruan SKKI Anggaran Investasi'); }
 function aiSkkiClear() { AI_SKKI = {}; aiSkkiSave(); impIdbClear().catch(() => {}); }
 /* Berkas PDF SKKI disimpan di IndexedDB (localStorage terlalu kecil), kunci = nomor PRK */
 function impIdb() {
@@ -421,6 +421,7 @@ async function aiSkkiParse(file, status, forPrk) {
     AI_SKKI[v.prk] = { skki: v.skki, nilaiAI: v.nilai, proyeksi: v.proyeksi, tanggal: v.tanggal, file: file.name, size: file.size, at: new Date().toISOString(), hasPdf: true };
     aiSkkiSave(); navigate({ soft: true });
     impIdbPut(v.prk, file).catch(() => { AI_SKKI[v.prk].hasPdf = false; aiSkkiSave(); toast('Berkas PDF tidak dapat disimpan di browser ini; data SKKI tetap diperbarui.', true); });
+    if (typeof aiAutoMaster === 'function' && aiAutoMaster() && typeof masterUploadBerkas === 'function') masterUploadBerkas(file).then(url => { if (AI_SKKI[v.prk]) { AI_SKKI[v.prk].url = url; aiSkkiSave(); } }).catch(e => toast(`PDF SKKI tidak terunggah ke server (${e.message}); data SKKI tetap terkirim.`, true));
     return `PRK ${v.prk} diperbarui: ${v.skki}, Nilai AI ${fmt.rp(v.nilai)}.`;
   } };
 }
@@ -435,11 +436,11 @@ async function aiSkkiInfo(prk) {
   const p = aiPrkAll().find(x => x.prk === prk); if (!p) return;
   const o = AI_SKKI[prk] || null, canEdit = AUTH.can('data.edit');
   let blob = null; if (o && o.hasPdf) { try { blob = await impIdbGet(prk); } catch (e) { blob = null; } }
-  const url = blob ? URL.createObjectURL(blob) : '';
+  const url = blob ? URL.createObjectURL(blob) : (o && o.url ? o.url : '');
   openModal(`<div class="modal-head"><div><h3>SKKI · ${esc(prk)}</h3><div class="sub">${esc(p.uraian)} · ${esc(p.fungsi)}</div></div><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div>
     <div class="imp-kpis">${impKpi('Sumber Anggaran / No SKKI', p.skki ? `<span class="sk-no">${esc(p.skki)}</span>` : '<span class="muted">belum ada</span>')}${impKpi('Nilai AI', impRp(p.nilaiAI))}${impKpi('Tanggal SKKI', p.skkiTgl ? esc(p.skkiTgl) : '–')}${impKpi('Berkas PDF', o ? `<span class="sk-file">${esc(o.file)}</span><span class="muted small"> · ${fmt.date(new Date(o.at))}</span>` : '<span class="muted">data bawaan, belum ada PDF</span>')}</div>
     <div class="sk-diff small" style="margin-bottom:10px"><div><span class="muted">Terkontrak</span> ${impRp(p.terkontrak)} · <span class="muted">Proyeksi</span> ${p.proyeksi ? fmt.num(p.proyeksi) : 0} · <span class="muted">Sisa AI</span> <b class="${p.sisaAI < 0 ? 'c-red' : ''}">${fmt.num(p.sisaAI)}</b> · <span class="muted">Sisa AI (Proyeksi)</span> <b class="${p.sisaProyeksi < 0 ? 'c-red' : ''}">${fmt.num(p.sisaProyeksi)}</b></div></div>
-    ${url ? `<iframe class="sk-pdf" src="${url}" title="SKKI ${esc(prk)}"></iframe>` : `<div class="empty">${o ? 'Berkas PDF SKKI tidak tersimpan di browser ini (hanya datanya).' : 'Belum ada berkas SKKI (PDF) yang diunggah untuk PRK ini di browser ini.'}</div>`}
+    ${url ? `<iframe class="sk-pdf" src="${url}" title="SKKI ${esc(prk)}"></iframe>` : `<div class="empty">${o ? 'Berkas PDF SKKI tidak tersedia di perangkat ini (hanya datanya); PDF yang diunggah setelah sinkronisasi server aktif akan tampil di semua perangkat.' : 'Belum ada berkas SKKI (PDF) yang diunggah untuk PRK ini.'}</div>`}
     <div class="modal-foot">${url ? `<a class="btn btn-outline" href="${url}" target="_blank" rel="noopener">${icon('file')} Buka di tab baru</a>` : ''}${canEdit ? `<button class="btn btn-primary" type="button" id="skUp">${icon('arrowUp')} ${o || p.skki ? 'Unggah SKKI baru / perbarui' : 'Unggah SKKI (PDF)'}</button>` : '<button class="btn btn-outline" type="button" data-close>Tutup</button>'}</div>`, root => {
     root.querySelector('.modal').classList.add('modal-import');
     const b = root.querySelector('#skUp'); if (b) b.addEventListener('click', () => { closeModal(); aiOpenSkki(prk); });
