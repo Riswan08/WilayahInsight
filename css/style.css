@@ -1349,3 +1349,18 @@ html.night .clock .ck-moon { display: block; }
   .chips::-webkit-scrollbar { display: none; }
   .chips > * { flex: none; white-space: nowrap; }
 }
+
+/* ---------- Peta risiko di layar sempit: label dampak boleh pindah baris, sel & titik lebih rapat ---------- */
+.ris-map-x { white-space: normal; line-height: 1.2; }
+.ris-map-x b { display: block; }
+@media (max-width: 640px) {
+  .ris-map-wrap { margin: 0 -14px; padding: 0 14px; scrollbar-width: thin; }
+  .ris-map { min-width: 400px; font-size: 10px; }
+  .ris-map-l { width: 58px; font-size: 9.5px; padding: 3px 4px; }
+  .ris-map-l i { font-size: 9px; }
+  .ris-map-x { font-size: 9.5px; letter-spacing: 0; text-transform: none; padding: 3px 1px; }
+  .ris-map-xt { font-size: 9px; }
+  .ris-map tbody tr:nth-child(-n+5) td { height: 70px; padding: 2px 3px; }
+  .ris-map-dots { left: 2px; right: 2px; bottom: 3px; gap: 2px; }
+  .ris-map-dots b { min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 3px; }
+}

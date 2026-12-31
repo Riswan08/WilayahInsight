@@ -21,7 +21,7 @@ const RISIKO_MATRIX = {
     B: ['Rendah', 'Rendah', 'Moderat', 'Tinggi', 'Sangat Tinggi'],
     A: ['Rendah', 'Rendah', 'Moderat', 'Tinggi', 'Tinggi'],
   },
-  level: { Ekstrem: { color: '#C00000', text: '#fff', rank: 5 }, 'Sangat Tinggi': { color: '#FF6600', text: '#fff', rank: 4 }, Tinggi: { color: '#FFFF00', text: '#1f2937', rank: 3 }, Moderat: { color: '#CCFFFF', text: '#1f2937', rank: 2 }, Rendah: { color: '#99FF66', text: '#1f2937', rank: 1 } },
+  level: { Ekstrem: { color: '#C00000', text: '#fff', rank: 5 }, 'Sangat Tinggi': { color: '#FF6600', text: '#1f2937', rank: 4 }, Tinggi: { color: '#FFFF00', text: '#1f2937', rank: 3 }, Moderat: { color: '#CCFFFF', text: '#1f2937', rank: 2 }, Rendah: { color: '#99FF66', text: '#1f2937', rank: 1 } },
   efektivitas: ['Tidak Efektif', 'Kurang Efektif', 'Sebagian Efektif', 'Efektif', 'Sangat Efektif'],
   keputusan: ['Ambil Risiko', 'Tolak Risiko'],
   frekuensi: ['Harian', 'Mingguan', 'Bulanan', 'Triwulanan', 'Semesteran', 'Tahunan'],
