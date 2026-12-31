@@ -70,7 +70,7 @@ function uiGreetNow(force) {
 }
 function uiClockTick() {
   const d = new Date(), t = $('#ckTime'), dt = $('#ckDate');
-  if (t) t.innerHTML = `${uiPad2(d.getHours())}<i>.</i>${uiPad2(d.getMinutes())}<small style="font-size:.78em;color:var(--muted)">.${uiPad2(d.getSeconds())}</small>`;
+  if (t) t.innerHTML = `${uiPad2(d.getHours())}<i>.</i>${uiPad2(d.getMinutes())}<small class="ck-sec">.${uiPad2(d.getSeconds())}</small>`;
   if (dt) dt.textContent = d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
   const night = uiIsNight(d);
   document.documentElement.classList.toggle('night', night);
