@@ -72,7 +72,7 @@ function aiSyncImport() {
   if (!AI_IMPORT) return Promise.resolve(false);
   if (!aiAutoMaster()) { if (aiIsSuper() && aiMasterOn() && !MASTER.writeKey() && typeof toast === 'function') toast('Impor tersimpan di browser ini saja: isi kunci master (Data Master → Kunci tulis) agar terkirim ke server.', true); return Promise.resolve(false); }
   const imp = AI_IMPORT;
-  return masterSave('anggaranAi', imp, `Anggaran Investasi ${imp.file || ''}`).then(() => { if (AI_IMPORT === imp) aiClearImport(); if (typeof toast === 'function') toast('Impor anggaran tersimpan ke Data Master · dipakai semua perangkat.'); return true; })
+  return masterSave(aiSec(imp.tahun || AI_Y()), imp, `Anggaran Investasi ${imp.tahun || ''} ${imp.file || ''}`).then(() => { if (AI_IMPORT === imp) aiClearImport(); if (typeof toast === 'function') toast('Impor anggaran tersimpan ke Data Master · dipakai semua perangkat.'); return true; })
     .catch(e => { if (typeof toast === 'function') toast(`Impor tersimpan lokal; gagal menulis ke Data Master: ${e.message}`, true); return false; });
 }
 /* Pulihkan data asli: kosongkan edit/SKKI di master dan hapus impor master (semua perangkat kembali ke LKAI asli) */
@@ -80,7 +80,7 @@ function aiSyncRestore() {
   if (!aiAutoMaster()) return Promise.resolve(false);
   AI_SYNC.pushedAt = AI_SYNC.pushedAt || 1; // jangan gabung dengan master: ini penggantian penuh
   const p = [aiSyncPush('Pulihkan data asli (edit/SKKI dikosongkan)')];
-  if (MASTER.has('anggaranAi') && typeof masterDelete === 'function') p.push(masterDelete('anggaranAi').catch(e => { if (typeof toast === 'function') toast(`Impor master tidak terhapus: ${e.message}`, true); }));
+  if (MASTER.has(aiSec(AI_Y())) && typeof masterDelete === 'function') p.push(masterDelete(aiSec(AI_Y())).catch(e => { if (typeof toast === 'function') toast(`Impor master tidak terhapus: ${e.message}`, true); }));
   return Promise.all(p).then(() => true);
 }
 /* Label status untuk kepala halaman Anggaran Investasi */

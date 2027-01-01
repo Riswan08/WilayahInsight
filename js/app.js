@@ -168,7 +168,7 @@ function appYearPref() { try { const u = JSON.parse(localStorage.getItem('wilaya
 function appYear() { const p = appYearPref(); return p === 'auto' ? APP_Y_NOW : p; }
 function appSetYear(v, quiet) {
   try { const u = JSON.parse(localStorage.getItem('wilayah-ui-v1') || '{}'); const y = Number(v); if (y >= 2000 && y < 2100) u.year = y; else delete u.year; localStorage.setItem('wilayah-ui-v1', JSON.stringify(u)); } catch (e) { /* abaikan */ }
-  appYearSync(); if (!quiet) { document.dispatchEvent(new CustomEvent('year:change', { detail: { year: appYear() } })); navigate({ soft: true }); }
+  appYearSync(); document.dispatchEvent(new CustomEvent('year:change', { detail: { year: appYear() } })); if (!quiet) navigate({ soft: true });
 }
 function appYears() { // tahun yang punya data di modul mana pun + tahun berjalan
   const s = new Set([APP_Y_NOW]); const add = y => { y = Number(y); if (y >= 2000 && y < 2100) s.add(y); };
@@ -178,20 +178,34 @@ function appYears() { // tahun yang punya data di modul mana pun + tahun berjala
 }
 function yearPick(years) {
   const ys = [...new Set((years || []).map(Number).filter(y => y >= 2000 && y < 2100))].sort((a, b) => a - b); const want = appYear();
-  if (!ys.length) return { y: want, want, fallback: false, none: true };
-  if (ys.includes(want)) return { y: want, want, fallback: false };
-  const older = ys.filter(y => y < want); return { y: older.length ? older[older.length - 1] : ys[0], want, fallback: true, years: ys };
+  const older = ys.filter(y => y < want);
+  return { y: want, want, has: ys.includes(want), years: ys, latest: ys.length ? ys[ys.length - 1] : null, prev: older.length ? older[older.length - 1] : null, fallback: false };
 }
-function yearNote(modul, pick, extra = '') {
-  if (!pick || !pick.fallback) return '';
-  return `<div class="note year-note"><span class="ico">${icon('calendar')}</span><div><b>Data ${modul} tahun ${pick.want} belum tersedia</b> · menampilkan data ${pick.y}${extra ? ' · ' + extra : ''}. Ganti tahun lewat pemilih tahun di kanan atas.</div></div>`;
+/* Data per tahun: tahun dasar (2026) memakai nama bagian master / kunci localStorage tanpa akhiran (kompatibel dengan data lama);
+   tahun lain memakai akhiran: bagian "kinerja2027", kunci "wilayah-kinerja-data-v1:2027". */
+const APP_Y_BASE = 2026;
+const yearSec = (name, y) => Number(y) === APP_Y_BASE ? name : `${name}${y}`;
+const yearLs = (key, y) => Number(y) === APP_Y_BASE ? key : `${key}:${y}`;
+/* Tahun yang punya data untuk satu modul: bawaan (tahun dasar) + bagian master name/nameYYYY + kunci localStorage key/key:YYYY */
+function yearsOf(name, lsKey, hasBase, ok) {
+  const s = new Set(); if (hasBase) s.add(APP_Y_BASE);
+  try { const sec = (typeof MASTER !== 'undefined' && MASTER.sections) || {}; Object.keys(sec).forEach(k => { const m = k.match(new RegExp(`^${name}(\\d{4})?$`)); if (m && (!ok || ok(sec[k]))) s.add(m[1] ? Number(m[1]) : APP_Y_BASE); }); } catch (e) { /* abaikan */ }
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const m = k.match(new RegExp(`^${lsKey}(?::(\\d{4}))?$`)); if (!m) continue; let d = null; try { d = JSON.parse(localStorage.getItem(k)); } catch (e2) { d = null; } if (!ok || ok(d)) s.add(m[1] ? Number(m[1]) : APP_Y_BASE); } } catch (e) { /* abaikan */ }
+  return [...s].sort((a, b) => a - b);
 }
-/* Dashboard: satu catatan gabungan untuk modul yang belum punya data tahun terpilih */
-function yearNoteAll(list) {
-  const fb = (list || []).filter(x => x.pick && x.pick.fallback); if (!fb.length) return '';
-  const want = fb[0].pick.want;
-  return `<div class="note year-note"><span class="ico">${icon('calendar')}</span><div><b>Filter tahun ${want}</b> · data ${want} belum tersedia untuk ${fb.map(x => `${x.modul} (menampilkan ${x.pick.y})`).join(', ')}. Modul lain mengikuti tahun ${want}.</div></div>`;
+/* Keadaan kosong satu modul untuk tahun terpilih: kartu penuh (halaman) atau ringkas (kartu dashboard) */
+const yearGoBtn = (y, cls = 'btn btn-outline') => y ? `<button class="${cls}" type="button" data-year-go="${y}">${icon('calendar')} Lihat data ${y}</button>` : '';
+function yearEmpty(modul, pick, opts = {}) {
+  const alt = pick.prev || pick.latest;
+  return `<section class="card year-empty"><div class="empty-year"><span class="ico">${icon('calendar')}</span><h3>Belum ada data ${modul} tahun ${pick.want}</h3><p>${opts.hint || ''}${pick.years && pick.years.length ? ` Tahun yang sudah punya data: <b>${pick.years.join(', ')}</b>.` : ''}</p><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">${opts.actions || ''}${yearGoBtn(alt)}</div></div></section>`;
 }
+function yearEmptyInline(modul, pick, extra = '') {
+  const alt = pick.prev || pick.latest;
+  return `<div class="empty empty-year-inline"><div>Belum ada data ${modul} tahun <b>${pick.want}</b>.${extra ? ' ' + extra : ''}</div>${yearGoBtn(alt, 'btn btn-ghost btn-sm')}</div>`;
+}
+/* Kompatibilitas: catatan lama tidak dipakai lagi (keadaan kosong menggantikannya) */
+const yearNote = () => '';
+const yearNoteAll = () => '';
 /* lebar <select> mengikuti teks pilihan aktif (bukan opsi terpanjang) agar pil tetap ringkas di HP */
 function appYearFit(el) {
   try { const o = el.options[el.selectedIndex]; if (!o) return; const cs = getComputedStyle(el); const c = appYearFit.c || (appYearFit.c = document.createElement('canvas').getContext('2d')); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; el.style.width = `${Math.ceil(c.measureText(o.text).width) + 24}px`; } catch (e) { /* abaikan */ }
@@ -431,6 +445,7 @@ $('#backdrop').addEventListener('click', closeSidebar);
 $('#notifBtn').addEventListener('click', openNotif);
 /* pemilih tahun global: ganti → simpan & render ulang halaman; daftar tahun ikut bertambah saat data modul tiba */
 $('#topYear').addEventListener('change', e => { appYearFit(e.target); appSetYear(e.target.value); toast(e.target.value === 'auto' ? `Filter tahun: tahun berjalan (${APP_Y_NOW}).` : `Filter tahun: ${e.target.value} untuk semua modul.`); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-year-go]'); if (!b) return; const y = Number(b.dataset.yearGo); appSetYear(y); toast(`Filter tahun dipindah ke ${y}.`); });
 appYearSync(); ['sistem:update', 'niaga:update', 'kinerja:update', 'risiko:update', 'lisdesrdb:update', 'master:update'].forEach(ev => document.addEventListener(ev, () => appYearSync()));
 $('#globalSearch').addEventListener('input', e => {
   const t = $('[data-table-search]'); if (t) { t.value = e.target.value; t.dispatchEvent(new Event('input')); }

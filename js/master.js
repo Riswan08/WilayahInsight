@@ -16,7 +16,7 @@ const MST_TABS = [
 ];
 const MST_PROFIL_KEYS = ['posisiData', 'sdmPosisi', 'org', 'wilayah', 'niaga', 'neraca', 'indukNer', 'jaringan', 'aset'];
 const MST_SECTION_LABEL = { profil: 'Profil pengusahaan', kinerja: 'Kinerja', anggaranAi: 'Anggaran Investasi', risiko: 'Manajemen Risiko' };
-const mstLabel = n => MST_SECTION_LABEL[n] || n;
+const mstLabel = n => { if (MST_SECTION_LABEL[n]) return MST_SECTION_LABEL[n]; const m = n.match(/^(kinerja|anggaranAi|risiko)(\d{4})$/); return m ? `${MST_SECTION_LABEL[m[1]]} ${m[2]}` : n; };
 /* Skema editor profil per tab: fields = isian tunggal; object = satu baris kolom; table = daftar baris */
 const MST_SCHEMA = {
   organisasi: [
@@ -119,7 +119,7 @@ function mstProfilTabHtml(tab) {
 }
 function mstModulHtml() {
   const info = MASTER.info || {};
-  const K = typeof KIN !== 'undefined' ? KIN : null, kinMaster = MASTER.has('kinerja'), aiMaster = MASTER.has('anggaranAi');
+  const K = typeof KIN !== 'undefined' && KIN.data ? KIN : null, kinSecY = typeof kinSec === 'function' ? kinSec(KIN.year) : 'kinerja', kinMaster = MASTER.has(kinSecY), aiSecY = typeof aiSec === 'function' ? aiSec(AI_Y()) : 'anggaranAi', aiMaster = MASTER.has(aiSecY), risSecY = typeof risSec === 'function' ? risSec(RIS.year) : 'risiko';
   const kinOrigin = K ? (K.origin === 'local' ? 'editan lokal browser ini' : K.origin === 'master' ? 'data master' : 'data bawaan (js/kinerja-data.js)') : '—';
   const ai = typeof AI_IMPORT !== 'undefined' ? AI_IMPORT : null;
   return `
@@ -128,14 +128,14 @@ function mstModulHtml() {
         ${cardHead('Kinerja', 'Sumber: editor & impor Excel di menu Kinerja (tersimpan di browser). Simpan ke master agar semua perangkat memakai data yang sama.')}
         <div class="kv"><span>Data aktif di browser ini</span><b>${esc(kinOrigin)}</b></div>
         <div class="kv"><span>Cakupan</span><b>${K && K.data ? `${esc(String(K.data.year || ''))} · ${K.data.months.length} bulan (s.d. ${esc(K.data.months[K.data.months.length - 1] || '—')}) · ${K.data.units.length} unit` : '—'}</b></div>
-        <div class="kv"><span>Di master</span><b>${kinMaster ? `ada · ${esc(mstWhen(info.kinerja.at))}${info.kinerja.by ? ` · ${esc(info.kinerja.by)}` : ''}` : 'belum ada'}</b></div>
+        <div class="kv"><span>Di master</span><b>${kinMaster ? `ada · ${esc(mstWhen(info[kinSecY].at))}${info[kinSecY].by ? ` · ${esc(info[kinSecY].by)}` : ''}` : 'belum ada'}</b></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" type="button" data-mod="kin-save" ${!K || MASTER.available === false ? 'disabled' : ''}>${icon('check')} Simpan data aktif ke master</button><a class="btn btn-outline" href="#/kinerja">${icon('activity')} Buka Kinerja</a>${kinMaster ? `<button class="btn btn-ghost" type="button" data-mod="kin-use">${icon('refresh')} Pakai master di browser ini</button><button class="btn btn-ghost" type="button" data-rm="kinerja">${icon('trash')} Hapus dari master</button>` : ''}</div>
         <p class="small muted" style="margin:10px 0 0">Alur bulanan: tambah bulan & isi nilai di menu Kinerja (atau impor Excel), periksa, lalu simpan ke master di sini. "Pakai master" membuang editan lokal browser ini.</p>
       </section>
       <section class="card">
         ${cardHead('Anggaran Investasi', 'Sumber: impor Excel (Rincian Pekerjaan + Ringkasan PRK) di menu Anggaran. Simpan impor aktif ke master.')}
         <div class="kv"><span>Impor aktif di browser ini</span><b>${ai ? `${esc(ai.file || ai.sumber)} · ${ai.kontrak.length} pekerjaan · ${ai.prk.length} PRK` : 'tidak ada (memakai ' + (aiMaster ? 'data master' : 'LKAI bawaan') + ')'}</b></div>
-        <div class="kv"><span>Di master</span><b>${aiMaster ? `ada · ${esc(mstWhen(info.anggaranAi.at))}${info.anggaranAi.by ? ` · ${esc(info.anggaranAi.by)}` : ''}` : 'belum ada'}</b></div>
+        <div class="kv"><span>Di master</span><b>${aiMaster ? `ada · ${esc(mstWhen(info[aiSecY].at))}${info[aiSecY].by ? ` · ${esc(info[aiSecY].by)}` : ''}` : 'belum ada'}</b></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" type="button" data-mod="ai-save" ${!ai || MASTER.available === false ? 'disabled' : ''}>${icon('check')} Simpan impor aktif ke master</button><a class="btn btn-outline" href="#/anggaran?view=ai">${icon('wallet')} Buka Anggaran</a>${aiMaster ? `<button class="btn btn-ghost" type="button" data-mod="ai-use">${icon('refresh')} Pakai master di browser ini</button><button class="btn btn-ghost" type="button" data-rm="anggaranAi">${icon('trash')} Hapus dari master</button>` : ''}</div>
         <div class="kv"><span>Edit/hapus pekerjaan & SKKI di master</span><b>${MASTER.has('anggaranAiEdit') ? `ada · ${esc(mstWhen(info.anggaranAiEdit.at))}${info.anggaranAiEdit.by ? ` · ${esc(info.anggaranAiEdit.by)}` : ''}` : 'belum ada'}${typeof aiSyncDirty === 'function' && aiSyncDirty() ? ' · <span class="c-amber">ada perubahan lokal belum terkirim</span>' : ''}</b></div>
         ${typeof aiSyncDirty === 'function' && aiSyncDirty() ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-outline btn-sm" type="button" data-mod="ai-push" ${MASTER.available === false ? 'disabled' : ''}>${icon('arrowUp')} Kirim perubahan lokal ke master</button></div>` : ''}
@@ -146,7 +146,7 @@ function mstModulHtml() {
       ${cardHead('Manajemen Risiko', 'Sumber: Risk Register, konteks, dan pemantauan bulanan KRI/perlakuan di menu Manajemen Risiko (tersimpan di browser).')}
       <div class="kv"><span>Data aktif di browser ini</span><b>${typeof RIS !== 'undefined' ? esc(RIS.origin === 'local' ? 'editan lokal browser ini' : RIS.origin === 'master' ? 'data master' : 'data bawaan (js/risiko-data.js)') : '—'}</b></div>
       <div class="kv"><span>Cakupan</span><b>${typeof RIS !== 'undefined' && RIS.data ? `${esc(String(RIS.data.year))} · ${RIS.data.risks.length} risiko · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan` : '—'}</b></div>
-      <div class="kv"><span>Di master</span><b>${MASTER.has('risiko') ? `ada · ${esc(mstWhen(info.risiko.at))}${info.risiko.by ? ` · ${esc(info.risiko.by)}` : ''}` : 'belum ada'}</b></div>
+      <div class="kv"><span>Di master</span><b>${MASTER.has(risSecY) ? `ada · ${esc(mstWhen(info[risSecY].at))}${info[risSecY].by ? ` · ${esc(info[risSecY].by)}` : ''}` : 'belum ada'}</b></div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" type="button" data-mod="ris-save" ${typeof RIS === 'undefined' || MASTER.available === false ? 'disabled' : ''}>${icon('check')} Simpan data aktif ke master</button><a class="btn btn-outline" href="#/risiko">${icon('shield')} Buka Manajemen Risiko</a>${MASTER.has('risiko') ? `<button class="btn btn-ghost" type="button" data-mod="ris-use">${icon('refresh')} Pakai master di browser ini</button><button class="btn btn-ghost" type="button" data-rm="risiko">${icon('trash')} Hapus dari master</button>` : ''}</div>
     </section>
     <section class="card">
@@ -161,7 +161,7 @@ function mstModulHtml() {
     </section>`;
 }
 function mstRiwayatHtml() {
-  const names = [...new Set(['profil', 'kinerja', 'anggaranAi', 'risiko', ...Object.keys(MASTER.info || {})])];
+  const names = [...new Set(['profil', 'kinerja', 'anggaranAi', 'risiko', ...Object.keys(MASTER.info || {})])].sort((a, b) => mstLabel(a).localeCompare(mstLabel(b)));
   const H = MST.hist;
   return `<section class="card">
     ${cardHead('Riwayat versi', 'Setiap simpan menyimpan versi sebelumnya (maks 24 per bagian). Pulihkan mengembalikan versi itu sebagai data aktif.', `<select class="input" id="mstHistName">${names.map(n => `<option value="${esc(n)}"${n === MST.histName ? ' selected' : ''}>${esc(mstLabel(n))}</option>`).join('')}</select><button class="btn btn-outline btn-sm" type="button" id="mstHistReload">${icon('refresh')} Muat</button>`)}
@@ -198,11 +198,11 @@ function pageMaster(root) {
   if (mstTab === 'modul') {
     root.querySelectorAll('[data-mod]').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.mod;
-      if (a === 'ris-save') guard(b, () => masterSave('risiko', RIS.data, `Risiko ${RIS.data.year} · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan`).then(() => { localStorage.removeItem(RIS_KEY); risApplyMaster(true); }), 'Profil risiko disimpan ke master dan dipakai di browser ini.');
-      if (a === 'ris-use') { localStorage.removeItem(RIS_KEY); risApplyMaster(true); toast('Memakai profil risiko dari master.'); navigate({ soft: true }); }
-      if (a === 'kin-save') guard(b, () => masterSave('kinerja', KIN.data, `Kinerja s.d. ${KIN.data.months[KIN.data.months.length - 1]}`).then(() => { localStorage.removeItem(KIN_DATA_KEY); kinApplyMaster(true); }), 'Data kinerja disimpan ke master dan dipakai di browser ini.');
-      if (a === 'kin-use') { if (!confirm('Buang editan kinerja lokal di browser ini dan pakai data master?')) return; localStorage.removeItem(KIN_DATA_KEY); kinApplyMaster(true); toast('Browser ini memakai data kinerja master.'); rerender(); }
-      if (a === 'ai-save') guard(b, () => masterSave('anggaranAi', AI_IMPORT, `Anggaran Investasi ${AI_IMPORT.file || ''}`).then(() => { aiClearImport(); }), 'Impor anggaran disimpan ke master dan dipakai di browser ini.');
+      if (a === 'ris-save') guard(b, () => masterSave(risSec(RIS.year), RIS.data, `Risiko ${RIS.data.year} · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan`).then(() => { localStorage.removeItem(risLsKey(RIS.year)); risApplyMaster(true); }), 'Profil risiko disimpan ke master dan dipakai di browser ini.');
+      if (a === 'ris-use') { localStorage.removeItem(risLsKey(RIS.year)); risApplyMaster(true); toast('Memakai profil risiko dari master.'); navigate({ soft: true }); }
+      if (a === 'kin-save') guard(b, () => masterSave(kinSec(KIN.year), KIN.data, `Kinerja ${KIN.data.year} s.d. ${KIN.data.months[KIN.data.months.length - 1]}`).then(() => { localStorage.removeItem(kinLsKey(KIN.year)); kinApplyMaster(true); }), 'Data kinerja disimpan ke master dan dipakai di browser ini.');
+      if (a === 'kin-use') { if (!confirm('Buang editan kinerja lokal di browser ini dan pakai data master?')) return; localStorage.removeItem(kinLsKey(KIN.year)); kinApplyMaster(true); toast('Browser ini memakai data kinerja master.'); rerender(); }
+      if (a === 'ai-save') guard(b, () => masterSave(aiSec(AI_IMPORT.tahun || AI_Y()), AI_IMPORT, `Anggaran Investasi ${AI_IMPORT.tahun || ''} ${AI_IMPORT.file || ''}`).then(() => { aiClearImport(); }), 'Impor anggaran disimpan ke master dan dipakai di browser ini.');
       if (a === 'ai-use') { if (!confirm('Buang impor dan perubahan anggaran lokal di browser ini dan pakai data master?')) return; aiClearImport(); if (typeof aiApplyMaster === 'function') aiApplyMaster(true); toast('Browser ini memakai data anggaran master.'); rerender(); }
       if (a === 'ai-push') guard(b, () => { if (!MASTER.writeKey()) throw new Error('Isi kunci master dulu (tab Status → Kunci tulis).'); if (typeof aiSyncPush !== 'function') throw new Error('Modul sinkron anggaran belum dimuat.'); AI_SYNC.pushedAt = AI_SYNC.pushedAt || 0; return aiSyncPush().then(ok => { if (!ok) throw new Error('Pengiriman gagal; coba lagi.'); }); }, 'Perubahan anggaran lokal terkirim ke master.');
     }));

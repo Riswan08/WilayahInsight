@@ -25,48 +25,62 @@ const KIN_MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', '
 const KIN = Object.assign({
   unit: 'up3', month: null, // pilihan pengguna (disimpan)
 }, (() => { try { return JSON.parse(localStorage.getItem(KIN_UI_KEY)) || {}; } catch (e) { return {}; } })(), {
-  data: null, origin: 'snapshot', error: null,
+  data: null, origin: 'snapshot', error: null, year: null,
 });
 function kinSaveUi() { try { localStorage.setItem(KIN_UI_KEY, JSON.stringify({ unit: KIN.unit, month: KIN.month })); } catch (e) { /* ignore */ } }
 
 const kinClone = o => JSON.parse(JSON.stringify(o));
 
-/* ---------- Muat data: editan lokal (jika ada) atau snapshot ---------- */
-(function kinBoot() {
+/* ---------- Data per tahun (filter tahun global, app.js) ----------
+   Tahun dasar 2026: kunci localStorage KIN_DATA_KEY, bagian master "kinerja", data bawaan KIN_SNAPSHOT.
+   Tahun lain: kunci "KIN_DATA_KEY:2027", bagian master "kinerja2027"; tanpa data → KIN.data = null (halaman menampilkan keadaan kosong + unggah). */
+const kinOkData = d => !!(d && Array.isArray(d.units) && Array.isArray(d.months) && d.months.length);
+const KIN_Y = () => (typeof appYear === 'function' ? appYear() : (typeof KIN_SNAPSHOT !== 'undefined' ? Number(KIN_SNAPSHOT.year) : new Date().getFullYear()));
+const kinSec = y => (typeof yearSec === 'function' ? yearSec('kinerja', y) : 'kinerja');
+const kinLsKey = y => (typeof yearLs === 'function' ? yearLs(KIN_DATA_KEY, y) : KIN_DATA_KEY);
+/* Data master bila bentuknya dikenali (bagian sesuai tahun) */
+function kinMasterData(y = KIN.year) { try { const m = typeof MASTER !== 'undefined' ? MASTER.get(kinSec(y)) : null; return kinOkData(m) ? m : null; } catch (e) { return null; } }
+function kinLoadYear(y) { // { data, origin } untuk tahun y, tanpa mengubah state
+  let local = null; try { local = JSON.parse(localStorage.getItem(kinLsKey(y))); } catch (e) { local = null; }
+  if (kinOkData(local)) return { data: local, origin: 'local' };
+  const m = kinMasterData(y); if (m) return { data: kinClone(m), origin: 'master' };
   const snap = typeof KIN_SNAPSHOT !== 'undefined' ? KIN_SNAPSHOT : null;
-  let local = null;
-  try { local = JSON.parse(localStorage.getItem(KIN_DATA_KEY)); } catch (e) { local = null; }
-  if (local && local.units && local.months) { KIN.data = local; KIN.origin = 'local'; }
-  else { const m = kinMasterData(); if (m) { KIN.data = kinClone(m); KIN.origin = 'master'; } else KIN.data = kinClone(snap); }
+  if (kinOkData(snap) && Number(snap.year) === Number(y)) return { data: kinClone(snap), origin: 'snapshot' };
+  return { data: null, origin: 'none' };
+}
+function kinEnsureYear(force) { const y = KIN_Y(); if (!force && KIN.year === y) return false; const r = kinLoadYear(y); KIN.year = y; KIN.data = r.data; KIN.origin = r.origin; KIN.month = null; return true; }
+const kinHas = () => kinOkData(KIN.data);
+const kinYears = () => (typeof yearsOf === 'function' ? yearsOf('kinerja', KIN_DATA_KEY, typeof KIN_SNAPSHOT !== 'undefined' && kinOkData(KIN_SNAPSHOT), kinOkData) : (KIN.data ? [Number(KIN.data.year)] : []));
+const kinYearPick = () => (typeof yearPick === 'function' ? yearPick(kinYears()) : { y: KIN.year, want: KIN.year, has: kinHas(), years: kinYears(), fallback: false });
+(function kinBoot() {
+  kinEnsureYear(true);
   localStorage.removeItem('wilayah-kinerja-cache-v1'); // sisa mode sinkron lama
+  document.addEventListener('year:change', () => { if (kinEnsureYear()) document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true, year: KIN.year } })); });
 })();
-/* Data master (js/master-data.js) bila bentuknya dikenali */
-function kinMasterData() { try { const m = typeof MASTER !== 'undefined' ? MASTER.get('kinerja') : null; return m && m.units && m.months ? m : null; } catch (e) { return null; } }
 /* Dipanggil saat master berubah: browser tanpa editan lokal mengikuti master (force = buang editan lokal) */
 function kinApplyMaster(force) {
   if (!force && KIN.origin === 'local') return false;
-  const m = kinMasterData();
-  const next = m ? kinClone(m) : kinClone(KIN_SNAPSHOT), origin = m ? 'master' : 'snapshot';
+  const m = kinMasterData(); const snap = typeof KIN_SNAPSHOT !== 'undefined' && Number(KIN_SNAPSHOT.year) === Number(KIN.year) ? KIN_SNAPSHOT : null;
+  const next = m ? kinClone(m) : snap ? kinClone(snap) : null, origin = m ? 'master' : snap ? 'snapshot' : 'none';
   if (!force && origin === KIN.origin && JSON.stringify(next) === JSON.stringify(KIN.data)) return false;
   KIN.data = next; KIN.origin = origin; KIN.month = null; kinSaveUi();
   document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } }));
   return true;
 }
+/* Data berisi tahun lain dari filter aktif (mis. unggah Excel 2027 saat filter 2026): pindahkan filter ke tahun data */
+function kinAdoptYear(data) { const y = Number(data && data.year) || KIN.year; if (y !== KIN.year) { KIN.year = y; if (typeof appSetYear === 'function') appSetYear(y, true); } return y; }
 function kinSaveData(note) {
   KIN.data.updatedAt = new Date().toISOString();
   if (note) KIN.data.lastNote = note;
-  localStorage.setItem(KIN_DATA_KEY, JSON.stringify(KIN.data));
+  localStorage.setItem(kinLsKey(KIN.year), JSON.stringify(KIN.data));
   KIN.origin = 'local';
   document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } }));
 }
-function kinResetData() { localStorage.removeItem(KIN_DATA_KEY); const m = kinMasterData(); KIN.data = kinClone(m || KIN_SNAPSHOT); KIN.origin = m ? 'master' : 'snapshot'; KIN.month = null; kinSaveUi(); document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } })); }
+function kinResetData() { localStorage.removeItem(kinLsKey(KIN.year)); const m = kinMasterData(); const snap = typeof KIN_SNAPSHOT !== 'undefined' && Number(KIN_SNAPSHOT.year) === Number(KIN.year) ? KIN_SNAPSHOT : null; KIN.data = m ? kinClone(m) : snap ? kinClone(snap) : null; KIN.origin = m ? 'master' : snap ? 'snapshot' : 'none'; KIN.month = null; kinSaveUi(); document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } })); }
 
 /* ---------- Pembacaan data ---------- */
 const kinUnits = () => KIN.data.units;
 function kinUnit(key) { return kinUnits().find(u => u.key === (key || KIN.unit)) || kinUnits()[0]; }
-/* Filter tahun global: data kinerja satu tahun (KIN.data.year); tahun lain → catatan fallback di kepala halaman */
-const kinYears = () => KIN.data && KIN.data.year ? [Number(KIN.data.year)] : [];
-const kinYearPick = () => typeof yearPick === 'function' ? yearPick(kinYears()) : { y: KIN.data.year, fallback: false };
 function kinMonthIdx() { const n = KIN.data.months.length; const m = KIN.month == null ? n - 1 : Number(KIN.month); return Math.min(Math.max(0, m), n - 1); }
 const kinMonthName = (i = kinMonthIdx()) => KIN.data.months[i] || '';
 const kinHasVal = v => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
@@ -106,7 +120,7 @@ function kinSummary(u = kinUnit(), m = kinMonthIdx()) {
   return { nko: u.nko[m], prev: m > 0 ? u.nko[m - 1] : null, subs, tercapai, total: subs.length, avg, avgSeries, worst: sorted[0] || null, best: sorted[sorted.length - 1] || null, below: subs.filter(k => k.pencapaian[m] < 100) };
 }
 function kinRanking(m = kinMonthIdx()) { return kinUnits().map(u => ({ key: u.key, label: u.label, isUP3: u.isUP3, nko: u.nko[m] })).filter(u => kinHasVal(u.nko)).sort((a, b) => b.nko - a.nko); }
-const kinSourceLabel = () => KIN.origin === 'local' ? `Data lokal · diperbarui ${fmt.date(KIN.data.updatedAt)}` : KIN.origin === 'master' ? `Data master · ${fmt.date(((typeof MASTER !== 'undefined' && MASTER.info.kinerja) || {}).at || KIN.data.updatedAt || Date.now())}` : `Data awal · ${fmt.date(KIN.data.fetchedAt)}`;
+const kinSourceLabel = () => KIN.origin === 'local' ? `Data lokal · diperbarui ${fmt.date(KIN.data.updatedAt)}` : KIN.origin === 'master' ? `Data master · ${fmt.date(((typeof MASTER !== 'undefined' && MASTER.info[kinSec(KIN.year)]) || {}).at || KIN.data.updatedAt || Date.now())}` : `Data awal · ${fmt.date(KIN.data.fetchedAt)}`;
 
 /* ---------- Rumus ---------- */
 const kinNumBobot = k => (typeof k.bobot === 'number' ? k.bobot : (kinHasVal(k.bobot) ? Number(k.bobot) : null));
@@ -191,7 +205,7 @@ function kinApplyEdits(unitKey, m, rows) {
 }
 /* Ganti seluruh data dengan hasil baca Excel (semua bulan & unit) */
 function kinReplaceData(data, note) {
-  KIN.data = data; KIN.month = null; kinSaveUi();
+  kinAdoptYear(data); KIN.data = data; KIN.month = null; kinSaveUi();
   if (!kinUnits().some(u => u.key === KIN.unit)) KIN.unit = kinUnits()[0].key;
   kinSaveData(note || 'Unggah Excel');
 }
@@ -206,7 +220,7 @@ function kinImportJs(text) {
   if (i < 0 || j < 0) throw new Error('Berkas tidak berisi data JSON/JS yang dikenal.');
   const d = JSON.parse(text.slice(i, j + 1));
   if (!d.units || !d.months || !d.units.every(u => u.kpi && u.nko)) throw new Error('Struktur data tidak sesuai (butuh months, units[].kpi, units[].nko).');
-  KIN.data = d; KIN.month = null; kinSaveUi();
+  kinAdoptYear(d); KIN.data = d; KIN.month = null; kinSaveUi();
   kinUnits().forEach(u => kinRecalcUnit(u, []));
   kinSaveData('Impor berkas');
   return d;

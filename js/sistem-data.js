@@ -93,9 +93,10 @@ const sisMonthLabel = ym => ym ? new Date(ym + '-01T00:00:00').toLocaleDateStrin
 /* Filter tahun global (app.js yearPick): bulan & tanggal yang ditawarkan = tahun terpilih; bila tahun itu belum punya data,
    tahun terakhir yang punya data (ditandai fallback). Di halaman publik (profil.html) tanpa filter → tahun terakhir. */
 const sisYearPick = () => { const ys = sisMonths().map(m => m.slice(0, 4)); return typeof yearPick === 'function' ? yearPick(ys) : { y: Number(ys[ys.length - 1]) || new Date().getFullYear(), fallback: false }; };
-const sisYearMonths = () => { const y = String(sisYearPick().y); const ms = sisMonths().filter(m => m.startsWith(y)); return ms.length ? ms : sisMonths(); };
-const sisCurMonth = () => { const ms = sisYearMonths(); return SIS.ui.month && ms.includes(SIS.ui.month) ? SIS.ui.month : ms[ms.length - 1]; };
-const sisPickDate = (kind, want) => { const ds = sisDates(kind); const y = String(sisYearPick().y); if (want && ds.includes(want) && want.startsWith(y)) return want; const dy = ds.filter(d => d.startsWith(y)); return dy.length ? dy[dy.length - 1] : ds[ds.length - 1]; };
+const sisYearMonths = () => { const y = String(sisYearPick().y); return sisMonths().filter(m => m.startsWith(y)); };
+const sisHasYear = () => sisYearMonths().length > 0;
+const sisCurMonth = () => { const ms = sisYearMonths().length ? sisYearMonths() : sisMonths(); return SIS.ui.month && ms.includes(SIS.ui.month) ? SIS.ui.month : ms[ms.length - 1]; };
+const sisPickDate = (kind, want) => { const ds = sisDates(kind); const y = String(sisYearPick().y); if (want && ds.includes(want) && want.startsWith(y)) return want; const dy = ds.filter(d => d.startsWith(y)); return dy.length ? dy[dy.length - 1] : (typeof yearPick === 'function' ? null : ds[ds.length - 1]); }; // di aplikasi: tahun tanpa tanggal → kosong (tidak meminjam tahun lain)
 const sisTglLabel = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 function sisNeracaStatus(r) { // status sumber diutamakan; cadangan aturan bila kosong
   const s = String(r.status || '').trim().toLowerCase();

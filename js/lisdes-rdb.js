@@ -148,8 +148,9 @@ function rdbPeriods() {
 /* Filter tahun global (app.js yearPick): periode "terbaru" = periode terakhir tahun terpilih; tahun tanpa periode →
    tahun terakhir yang punya periode (fallback). Halaman publik tanpa filter → periode terakhir keseluruhan. */
 const rdbYearPick = () => { const ys = rdbPeriods().map(p => p.key.slice(0, 4)); return typeof yearPick === 'function' ? yearPick(ys) : { y: Number(ys[ys.length - 1]) || new Date().getFullYear(), fallback: false }; };
-const rdbYearPeriods = () => { const y = String(rdbYearPick().y); const ps = rdbPeriods().filter(p => p.key.startsWith(y)); return ps.length ? ps : rdbPeriods(); };
-const rdbLatest = () => { const p = rdbYearPeriods(); return p[p.length - 1] || null; };
+const rdbYearPeriods = () => { const y = String(rdbYearPick().y); return rdbPeriods().filter(p => p.key.startsWith(y)); };
+const rdbHasYear = () => rdbYearPeriods().length > 0;
+const rdbLatest = () => { const p = rdbYearPeriods(), all = rdbPeriods(); return p[p.length - 1] || all[all.length - 1] || null; };
 const rdbPrev = () => { const ps = rdbPeriods(), L = rdbLatest(); const i = L ? ps.findIndex(p => p.key === L.key) : -1; return i > 0 ? ps[i - 1] : null; };
 function rdbDesaStatus(d, key) {
   const ov = (rdbState().desaOverrides || {})[d.kode]; const ovp = ov && ov.periods; if (ovp && ovp[key]) return ovp[key];
