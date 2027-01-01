@@ -313,6 +313,14 @@ function sisLiveLoad() { try { const d = JSON.parse(localStorage.getItem(SIS_LIV
 function sisLiveSave() { try { const trim = o => Object.fromEntries(Object.keys(o).sort().slice(-3).map(k => [k, o[k]])); localStorage.setItem(SIS_LIVE_KEY, JSON.stringify({ neraca: trim(SIS.live.neraca), hop: trim(SIS.live.hop), map: SIS.live.map, at: SIS.live.at })); } catch (e) { /* kuota */ } }
 const sisLiveEmit = () => document.dispatchEvent(new CustomEvent('sistem:update'));
 const sisLiveFresh = ym => { const a = SIS.live.neraca[ym], b = SIS.live.hop[ym]; return a && b && Date.now() - Math.min(a.at || 0, b.at || 0) < SIS_LIVE_TTL; };
+/* Rekap resmi (DB Rekapan UP3) memuat semua tanggal lintas bulan dan tahun. Bulan lain yang belum punya data tabel
+   mesin — terutama bulan tahun baru sebelum buku kerja barunya dikonfigurasi — diisi dari rekap saja, sehingga
+   tanggal laporan terbaru (mis. 1 Jan 2027) tetap muncul di modul Sistem, dashboard, dan laporan WA. */
+function sisRekapSpill(rek, ym) {
+  const by = new Map();
+  rek.snaps.forEach(s => { if (s.tgl > sisToday()) return; const k = s.tgl.slice(0, 7); if (!by.has(k)) by.set(k, []); by.get(k).push({ ...s, rows: s.rows.map(r => ({ ...r })) }); });
+  by.forEach((snaps, k) => { if (k === ym) return; const cur = SIS.live.neraca[k]; if (cur && !cur.rekapOnly) return; SIS.live.neraca[k] = { snaps, at: Date.now(), rekapOnly: true, noTable: +k.slice(0, 4) !== SIS_GS.neraca.year }; });
+}
 function sisLiveFetch(ym, force) {
   ym = ym || sisCurMonth(); SIS.live.tried = SIS.live.tried || {};
   if (SIS.live.inflight) return SIS.live.inflight;
@@ -325,14 +333,14 @@ function sisLiveFetch(ym, force) {
     try {
       if (y !== SIS_GS.neraca.year) { // di luar tahun buku kerja: tab Table<bulan> milik tahun lain, jangan dibaca sebagai data tahun ini; pakai rekap resmi saja
         const rek = gsParseRekap(await sisRekapRows()); SIS.live.map = rek.map; const pre = `${y}-${String(m).padStart(2, '0')}`;
-        SIS.live.neraca[ym] = { snaps: rek.snaps.filter(s => s.tgl.startsWith(pre) && s.tgl <= sisToday()).map(s => ({ ...s, rows: s.rows.map(r => ({ ...r })) })), at: Date.now(), noTable: true };
+        SIS.live.neraca[ym] = { snaps: rek.snaps.filter(s => s.tgl.startsWith(pre) && s.tgl <= sisToday()).map(s => ({ ...s, rows: s.rows.map(r => ({ ...r })) })), at: Date.now(), rekapOnly: true, noTable: true }; sisRekapSpill(rek, ym);
       } else {
         const [rekRows, tblRows] = await Promise.all([sisRekapRows(), gsFetch(SIS_GS.neraca.id, SIS_GS.neraca.table(m), SIS_GS.neraca.gid.table[m])]);
-        const rek = gsParseRekap(rekRows); SIS.live.map = rek.map; SIS.live.neraca[ym] = { snaps: gsParseNdTable(tblRows, y, m, rek), at: Date.now() };
+        const rek = gsParseRekap(rekRows); SIS.live.map = rek.map; SIS.live.neraca[ym] = { snaps: gsParseNdTable(tblRows, y, m, rek), at: Date.now() }; sisRekapSpill(rek, ym);
       } }
     catch (e) { errs.push('Neraca daya: ' + e.message); }
     try { let rows = null, last = null; const hg = (SIS_GS.hop.gid[y] || {})[m]; if (hg) { try { rows = await gsFetchGid(SIS_GS.hop.id, hg, `${m}. Masohi ${y}`); } catch (e) { last = e; } }
-      if (!rows) for (const t of SIS_GS.hop.tabs(y, m)) { try { rows = await gsFetch(SIS_GS.hop.id, t); break; } catch (e) { last = e; } } if (!rows) throw last || new Error('tab bulan tidak ditemukan');
+      if (!rows) for (const t of SIS_GS.hop.tabs(y, m)) { try { rows = await gsFetch(SIS_GS.hop.id, t); break; } catch (e) { last = e; } } if (!rows) throw last || new Error(`tab ${m}. Masohi ${y} belum ada di buku kerja Masohi BBM`);
       SIS.live.hop[ym] = { snaps: gsParseHopTab(rows, y), at: Date.now() }; }
     catch (e) { errs.push('HOP BBM: ' + e.message); }
     SIS.live.at = Date.now(); SIS.live.error = errs.join(' · '); SIS.live.status = errs.length ? (errs.length === 2 ? 'error' : 'partial') : 'ok';
