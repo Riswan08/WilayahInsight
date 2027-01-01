@@ -109,6 +109,10 @@ function aiImportSave() { try { if (AI_IMPORT) localStorage.setItem(AI_IMPORT_KE
 /* Data dasar aktif: hasil impor (bila ada) atau LKAI bawaan */
 const aiMasterData = () => { try { const m = typeof MASTER !== 'undefined' ? MASTER.get('anggaranAi') : null; return m && Array.isArray(m.prk) && Array.isArray(m.kontrak) ? m : null; } catch (e) { return null; } };
 const aiBase = () => AI_IMPORT || aiMasterData() || AI_LKAI;
+/* Filter tahun global: data anggaran satu tahun (aiBase().tahun); tahun lain → catatan fallback */
+const aiYears = () => { const b = aiBase(); return b && b.tahun ? [Number(b.tahun)] : []; };
+const aiYearPick = () => typeof yearPick === 'function' ? yearPick(aiYears()) : { y: aiBase().tahun, fallback: false };
+const aiNextYear = () => Number(aiBase().tahun) + 1;
 
 const AI_COLS = ['Status', 'No PRK', 'Fungsi', 'Uraian Pekerjaan', 'Nomor Kontrak', 'Nilai Kontrak', 'Tgl Kontrak', 'Tgl Selesai Kontrak', 'Pelaksana Pekerjaan', 'Terbayar', 'Sisa AI/Lanjutan', 'Progres Fisik', 'Rencana Selesai', 'Rencana Bayar', 'Luncuran/Murni'];
 const AI_COLW = [10, 17, 24, 52, 36, 16, 16, 18, 38, 16, 16, 22, 16, 18, 14];

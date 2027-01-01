@@ -1364,3 +1364,14 @@ html.night .clock .ck-moon { display: block; }
   .ris-map-dots { left: 2px; right: 2px; bottom: 3px; gap: 2px; }
   .ris-map-dots b { min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 3px; }
 }
+
+/* ---------- Pemilih tahun global di topbar ---------- */
+.year-pick { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-weight: 600; font-size: 13px; transition: background .25s, border-color .25s, color .25s; }
+.year-pick svg { width: 16px; height: 16px; flex: none; }
+.year-pick select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 0 18px 0 2px; height: 100%; cursor: pointer; outline: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2374819A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 2px center; background-size: 14px; }
+.year-pick.is-set { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.year-pick:focus-within { box-shadow: 0 0 0 3px var(--primary-soft); }
+.year-note { background: var(--amber-soft, #FFF6E0); border: 1px solid rgba(240, 160, 30, .35); }
+.year-note .ico { color: var(--amber); }
+@media (max-width: 640px) { .year-pick { height: 36px; padding: 0 4px 0 9px; font-size: 12.5px; } .year-pick svg { display: none; } .year-pick select { padding-right: 16px; } }
+@media (max-width: 420px) { .year-pick { height: 34px; padding: 0 2px 0 8px; } }

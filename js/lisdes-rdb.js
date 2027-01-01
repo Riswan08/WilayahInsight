@@ -145,8 +145,12 @@ function rdbPeriods() {
   if (!_rdbPeriods) { const base = window.LISDES_PERIODS.map(p => ({ ...p })); const extra = (rdbState().periodsExtra || []).filter(e => !base.some(b => b.key === e.key)); _rdbPeriods = base.concat(extra).sort((a, b) => a.key.localeCompare(b.key)); }
   return _rdbPeriods.slice();
 }
-const rdbLatest = () => { const p = rdbPeriods(); return p[p.length - 1] || null; };
-const rdbPrev = () => { const p = rdbPeriods(); return p[p.length - 2] || null; };
+/* Filter tahun global (app.js yearPick): periode "terbaru" = periode terakhir tahun terpilih; tahun tanpa periode →
+   tahun terakhir yang punya periode (fallback). Halaman publik tanpa filter → periode terakhir keseluruhan. */
+const rdbYearPick = () => { const ys = rdbPeriods().map(p => p.key.slice(0, 4)); return typeof yearPick === 'function' ? yearPick(ys) : { y: Number(ys[ys.length - 1]) || new Date().getFullYear(), fallback: false }; };
+const rdbYearPeriods = () => { const y = String(rdbYearPick().y); const ps = rdbPeriods().filter(p => p.key.startsWith(y)); return ps.length ? ps : rdbPeriods(); };
+const rdbLatest = () => { const p = rdbYearPeriods(); return p[p.length - 1] || null; };
+const rdbPrev = () => { const ps = rdbPeriods(), L = rdbLatest(); const i = L ? ps.findIndex(p => p.key === L.key) : -1; return i > 0 ? ps[i - 1] : null; };
 function rdbDesaStatus(d, key) {
   const ov = (rdbState().desaOverrides || {})[d.kode]; const ovp = ov && ov.periods; if (ovp && ovp[key]) return ovp[key];
   const idx = RDB.baseIndex[key]; if (idx !== undefined) return d.hist[idx] || '-';
@@ -155,20 +159,20 @@ function rdbDesaStatus(d, key) {
   return '-';
 }
 function rdbDesaList() {
-  if (!RDB.base) return []; const ps = rdbPeriods(), last = ps[ps.length - 1].key, OV = rdbState().desaOverrides || {};
+  if (!RDB.base) return []; const last = rdbLatest().key, OV = rdbState().desaOverrides || {};
   return window.LISDES_DESA.map(d => { const ov = OV[d.kode] || {}; return { ...d, latest: rdbDesaStatus(d, last), catatan: ov.catatan || '', progres: ov.progres !== undefined ? ov.progres : (d.progres || null), lat: ov.lat ?? null, lng: ov.lng ?? null }; });
 }
 function rdbSince(d) { // periode awal status terakhir berlaku
-  const ps = rdbPeriods(); let cur = rdbDesaStatus(d, ps[ps.length - 1].key), since = ps[ps.length - 1];
-  for (let i = ps.length - 2; i >= 0; i--) { const s = rdbDesaStatus(d, ps[i].key); if (s === '-') continue; if (s !== cur) break; since = ps[i]; }
+  const ps = rdbPeriods(), L = rdbLatest(); const li = Math.max(0, ps.findIndex(p => p.key === L.key)); let cur = rdbDesaStatus(d, ps[li].key), since = ps[li];
+  for (let i = li - 1; i >= 0; i--) { const s = rdbDesaStatus(d, ps[i].key); if (s === '-') continue; if (s !== cur) break; since = ps[i]; }
   return since;
 }
 function rdbSummary(key) {
-  if (!RDB.base) return null; const ps = rdbPeriods(); key = key || ps[ps.length - 1].key;
+  if (!RDB.base) return null; key = key || rdbLatest().key;
   const c = { P: 0, N: 0, L: 0, B: 0, '-': 0 }; for (const d of window.LISDES_DESA) c[rdbDesaStatus(d, key)]++;
   const total = window.LISDES_DESA.length; return { key, total, ...c, berlistrik: c.P + c.N + c.L, rdbPln: c.P / total * 100, rdbAll: (c.P + c.N + c.L) / total * 100 };
 }
-const rdbTrend = () => rdbPeriods().map(p => ({ ...p, ...rdbSummary(p.key) }));
+const rdbTrend = ps => (ps || rdbPeriods()).map(p => ({ ...p, ...rdbSummary(p.key) }));
 function rdbSummaryBy(field, key) {
   if (!RDB.base) return []; key = key || rdbLatest().key; const m = new Map();
   for (const d of window.LISDES_DESA) { const k = d[field]; if (!m.has(k)) m.set(k, { name: k, total: 0, P: 0, N: 0, L: 0, B: 0, '-': 0 }); const o = m.get(k); o.total++; o[rdbDesaStatus(d, key)]++; }

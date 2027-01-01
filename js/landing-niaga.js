@@ -27,12 +27,12 @@
     }
     const ms = niaMonths(), m = ms[ms.length - 1], U = 'UP3 MASOHI', T = niaTotal(U, m), P = m > 0 ? niaTotal(U, m - 1) : null;
     const tb = niaSeri('plg', 'bulanan', U), tk = niaSeri('plg', 'kumulatif', U), yJ = niaYoy('jual', U), yP = niaYoy('plg', U);
-    const pj = niaPct(yJ[2026][m], yJ[2025][m]), pp = niaPct(yP[2026][m], yP[2025][m]);
+    const pj = niaPct(yJ[niaYear()][m], yJ[niaYear() - 1][m]), pp = niaPct(yP[niaYear()][m], yP[niaYear() - 1][m]);
     badge.className = 'pill-live'; badge.textContent = `LIVE · posisi ${niaMonthLabel(m)}`;
     $('#niagaKpi').innerHTML = [
-      card({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(T.plg), unit: 'plg', sub: `+${num(tb[m])} plg bulan ini · +${num(tk[m])} kumulatif ${NIA_GS.tahun}`, delta: `${pctTxt(pp)} vs ${NIA_GS.tahun - 1}`, deltaCls: pp >= 0 ? 'up' : 'warn' }),
+      card({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(T.plg), unit: 'plg', sub: `+${num(tb[m])} plg bulan ini · +${num(tk[m])} kumulatif ${niaYear()}`, delta: `${pctTxt(pp)} vs ${niaYear() - 1}`, deltaCls: pp >= 0 ? 'up' : 'warn' }),
       card({ cls: 'amber', lbl: 'Daya tersambung', val: num(T.va / 1e6, 2), unit: 'MVA', sub: `rata-rata ${num(T.vaplg, 0)} VA per pelanggan`, delta: P ? `${T.va - P.va >= 0 ? '+' : ''}${num((T.va - P.va) / 1e6, 2)} MVA` : '' }),
-      card({ cls: 'green', lbl: 'Penjualan bulan ini', val: num(T.kwh / 1e6, 2), unit: 'GWh', sub: `kumulatif ${num(yJ[2026][m], 2)} GWh ${NIA_GS.tahun}`, delta: `${pctTxt(pj)} YoY`, deltaCls: pj >= 0 ? 'up' : 'warn' }),
+      card({ cls: 'green', lbl: 'Penjualan bulan ini', val: num(T.kwh / 1e6, 2), unit: 'GWh', sub: `kumulatif ${num(yJ[niaYear()][m], 2)} GWh ${niaYear()}`, delta: `${pctTxt(pj)} YoY`, deltaCls: pj >= 0 ? 'up' : 'warn' }),
       card({ cls: 'purple', lbl: 'Pendapatan penjualan', val: rp(T.rp), sub: `harga rata-rata Rp ${num(T.rpkwh, 0)}/kWh`, delta: P ? `${T.rp - P.rp >= 0 ? '+' : ''}${rp(T.rp - P.rp)}` : '' }),
     ].join('');
     const units = NIA_UNITS.filter(u => u !== U);

@@ -64,6 +64,9 @@ function kinResetData() { localStorage.removeItem(KIN_DATA_KEY); const m = kinMa
 /* ---------- Pembacaan data ---------- */
 const kinUnits = () => KIN.data.units;
 function kinUnit(key) { return kinUnits().find(u => u.key === (key || KIN.unit)) || kinUnits()[0]; }
+/* Filter tahun global: data kinerja satu tahun (KIN.data.year); tahun lain → catatan fallback di kepala halaman */
+const kinYears = () => KIN.data && KIN.data.year ? [Number(KIN.data.year)] : [];
+const kinYearPick = () => typeof yearPick === 'function' ? yearPick(kinYears()) : { y: KIN.data.year, fallback: false };
 function kinMonthIdx() { const n = KIN.data.months.length; const m = KIN.month == null ? n - 1 : Number(KIN.month); return Math.min(Math.max(0, m), n - 1); }
 const kinMonthName = (i = kinMonthIdx()) => KIN.data.months[i] || '';
 const kinHasVal = v => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));

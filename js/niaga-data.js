@@ -19,7 +19,7 @@ const NIA_GS = {
   gid: { raw: 0 }, sheet: 'RAW 309 DOWNLOAD',
   tahun: 2026,
 };
-const NIA_LIVE_KEY = 'wilayah-niaga-live-v2', NIA_UI_KEY = 'wilayah-niaga-ui-v1', NIA_LIVE_TTL = 10 * 60 * 1000;
+const NIA_LIVE_KEY = 'wilayah-niaga-live-v3', NIA_UI_KEY = 'wilayah-niaga-ui-v1', NIA_LIVE_TTL = 10 * 60 * 1000;
 const NIA_UNITS = ['UP3 MASOHI', 'ULP MASOHI', 'ULP KAIRATU', 'ULP PIRU', 'ULP KOBISONTA', 'ULP BULA'];
 const NIA_GOL = { S: 'Sosial', R: 'Rumah Tangga', B: 'Bisnis', I: 'Industri', P: 'Pemerintah', T: 'Traksi', C: 'Curah', L: 'Layanan Khusus' };
 const NIA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -97,8 +97,8 @@ function niaParseRaw(rows) {
   return out;
 }
 /* raw → model yang dipakai halaman: { rekap, plg, jual, daya } (bentuk sama dengan tab rekap lama) */
-function niaBuild(raw) {
-  const Y = NIA_GS.tahun, P = Y - 1;
+function niaBuildYear(raw, Y) {
+  const P = Y - 1;
   const blk = (y, u, m) => (raw[y] && raw[y][u] && raw[y][u][m]) || null;
   const tot = (y, u, m) => { const b = blk(y, u, m); return b ? (b.total || niaVSum(b.tarif.map(t => t.v))) : null; };
   const rekap = {};
@@ -114,7 +114,7 @@ function niaBuild(raw) {
   const cum = arr => { let s = 0; return arr.map(v => (s += v)); };
   const kodeVal = (b, k, by) => { const o = {}; if (b) b.tarif.forEach(t => { const key = by === 'kode' ? t.kode : t.gol; o[key] = (o[key] || 0) + t.v[k]; }); return o; };
   const kinds = { plg: { k: 'plg', delta: true, skala: 1 }, jual: { k: 'kwh', delta: false, skala: 1e6 }, daya: { k: 'va', delta: true, skala: 1e6 } };
-  const data = { rekap, tahun: Object.keys(raw).map(Number).sort() };
+  const data = { rekap, year: Y, tahun: Object.keys(raw).map(Number).sort() };
   Object.entries(kinds).forEach(([kind, o]) => {
     const K = { kumulatif: {}, bulanan: {}, total: {}, yoy: {}, tarif: {}, gol: {} };
     NIA_UNITS.forEach(u => {
@@ -137,8 +137,18 @@ function niaBuild(raw) {
   return data;
 }
 
+/* Semua tahun yang ada di RAW 309 dibangun sekaligus: data.byYear[tahun]; tahun yang ditampilkan mengikuti filter tahun global */
+function niaBuild(raw) {
+  const has = y => { const u = raw[y] && raw[y]['UP3 MASOHI']; return !!u && Object.values(u).some(b => b && ((b.total && b.total.plg > 0) || b.tarif.some(t => t.v.plg > 0))); };
+  const years = Object.keys(raw).map(Number).filter(has).sort((a, b) => a - b);
+  const byYear = {}; years.forEach(Y => { byYear[Y] = niaBuildYear(raw, Y); });
+  return { tahun: years, byYear };
+}
+const niaYears = () => { const L = NIA.live.data; return L && L.byYear ? Object.keys(L.byYear).map(Number).sort((a, b) => a - b) : []; };
+const niaYearPick = () => { const ys = niaYears(); return typeof yearPick === 'function' ? yearPick(ys) : { y: ys[ys.length - 1] || NIA_GS.tahun, fallback: false }; };
+const niaYear = () => niaYearPick().y || NIA_GS.tahun;
 function niaLiveEmit() { document.dispatchEvent(new CustomEvent('niaga:update')); }
-function niaLiveLoad() { try { const d = JSON.parse(localStorage.getItem(NIA_LIVE_KEY)); if (d && d.data && d.data.rekap) Object.assign(NIA.live, { data: d.data, at: d.at || 0, status: 'cache' }); } catch (e) { /* abaikan */ } }
+function niaLiveLoad() { try { const d = JSON.parse(localStorage.getItem(NIA_LIVE_KEY)); if (d && d.data && d.data.byYear) Object.assign(NIA.live, { data: d.data, at: d.at || 0, status: 'cache' }); } catch (e) { /* abaikan */ } }
 function niaLiveSave() { try { localStorage.setItem(NIA_LIVE_KEY, JSON.stringify({ data: NIA.live.data, at: NIA.live.at })); } catch (e) { /* kuota */ } }
 niaLiveLoad();
 const niaLiveFresh = () => NIA.live.data && Date.now() - NIA.live.at < NIA_LIVE_TTL;
@@ -151,18 +161,18 @@ function niaLiveFetch(force) {
   (async () => {
     const rows = await niaFetchGid(NIA_GS.gid.raw, NIA_GS.sheet);
     const raw = niaParseRaw(rows); const data = niaBuild(raw);
-    if (!data.rekap['UP3 MASOHI'] || !data.rekap['UP3 MASOHI'].total.some(t => t.plg > 0)) throw new Error(`Tab ${NIA_GS.sheet} tidak dikenali (blok UP3 MASOHI ${NIA_GS.tahun} tidak ditemukan)`);
+    if (!data.tahun.length) throw new Error(`Tab ${NIA_GS.sheet} tidak dikenali (blok UP3 MASOHI tidak ditemukan)`);
     NIA.live.data = data; NIA.live.at = Date.now(); NIA.live.status = 'ok'; NIA.live.inflight = null; niaLiveSave(); done(); niaLiveEmit();
   })().catch(e => { NIA.live.status = NIA.live.data ? 'cache' : 'error'; NIA.live.error = e.message; NIA.live.inflight = null; done(); niaLiveEmit(); });
   return NIA.live.inflight;
 }
 
 /* ---------- Akses data ---------- */
-const niaData = () => NIA.live.data;
+const niaData = () => { const L = NIA.live.data; if (!L || !L.byYear) return null; return L.byYear[niaYear()] || null; };
 /* Bulan (indeks 0–11) yang sudah ada datanya: pelanggan total UP3 > 0 */
 function niaMonths() { const D = niaData(); if (!D) return []; const t = D.rekap['UP3 MASOHI'].total; return t.map((x, i) => x.plg > 0 ? i : -1).filter(i => i >= 0); }
 function niaCurMonth() { const ms = niaMonths(); if (!ms.length) return null; const b = NIA.ui.bulan; return ms.includes(b) ? b : ms[ms.length - 1]; }
-const niaMonthLabel = m => m == null ? '—' : `${NIA_BULAN[m]} ${NIA_GS.tahun}`;
+const niaMonthLabel = m => m == null ? '—' : `${NIA_BULAN[m]} ${niaYear()}`;
 function niaUnit() { return NIA_UNITS.includes(NIA.ui.unit) ? NIA.ui.unit : 'UP3 MASOHI'; }
 /* Agregat unit pada bulan m: {plg, va, kwh, rp} + turunan */
 function niaTotal(unit, m) { const D = niaData(); const u = D && D.rekap[unit]; const t = u && u.total && u.total[m]; return t ? { ...t, rpkwh: t.kwh ? t.rp / t.kwh : 0, vaplg: t.plg ? t.va / t.plg : 0 } : { plg: 0, va: 0, kwh: 0, rp: 0, rpkwh: 0, vaplg: 0 }; }
@@ -186,7 +196,7 @@ function niaTarifRows(unit, m) {
 }
 /* Deret 12 bulan untuk unit dari tab REKAP: kind 'plg'|'jual'|'daya', blok 'kumulatif'|'bulanan'|'total' */
 function niaSeri(kind, blok, unit) { const D = niaData(); const t = D && D[kind] && D[kind][blok] && D[kind][blok][unit]; return t || Array(12).fill(0); }
-function niaYoy(kind, unit) { const D = niaData(); const y = D && D[kind] && D[kind].yoy && D[kind].yoy[unit]; return { 2025: (y && y['2025']) || Array(12).fill(0), 2026: (y && y['2026']) || Array(12).fill(0) }; }
+function niaYoy(kind, unit) { const D = niaData(); const Y = niaYear(); const y = D && D[kind] && D[kind].yoy && D[kind].yoy[unit]; return { [Y - 1]: (y && y[String(Y - 1)]) || Array(12).fill(0), [Y]: (y && y[String(Y)]) || Array(12).fill(0) }; }
 /* Kumulatif → bulanan */
 const niaBulananDariKumulatif = arr => arr.map((v, i) => i ? v - arr[i - 1] : v);
 const niaPct = (a, b) => b ? (a - b) / Math.abs(b) * 100 : null;

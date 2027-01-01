@@ -39,8 +39,10 @@ function pageDashboard(root) {
   const sess = AUTH.session(), sessRole = sess && AUTH.roleOf(sess.role);
   const who = { name: (sess && sess.name) || 'Manajer Wilayah', role: sessRole ? sessRole.label : (sess && sess.role) || 'Pengguna' };
 
+  const yPicks = []; const yp = (modul, f) => { try { yPicks.push({ modul, pick: f() }); } catch (e) { /* modul belum siap */ } };
+  yp('Anggaran', aiYearPick); yp('Kinerja', kinYearPick); yp('Risiko', risYearPick); if (ND) yp('Niaga', niaYearPick); if (rdbOk) yp('Lisdes', rdbYearPick); if (SN.rows.length) yp('Sistem', sisYearPick);
   root.innerHTML = `
-    ${pageHead(`${greeting()}, ${esc(who.name)} 👋`, `Anda masuk sebagai <b>${esc(who.role)}</b>. Berikut ringkasan aktivitas UP3 Masohi yang terintegrasi dan aktual hari ini.`, `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
+    ${yearNoteAll(yPicks)}${pageHead(`${greeting()}, ${esc(who.name)} 👋`, `Anda masuk sebagai <b>${esc(who.role)}</b>. Berikut ringkasan aktivitas UP3 Masohi yang terintegrasi dan aktual hari ini.`, `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
     <div class="grid grid-4">
       ${kpiCard({ icon: 'wallet', color: 'primary', label: 'Terbayar Anggaran Investasi', value: fmt.rp(AT.terbayar), delta: { val: fmt.pct(realPct), good: realPct >= 75, label: 'dari AKI ' + fmt.rp(AT.nilaiAKI) }, spark: AI.fungsi.map(f => f.terbayar / M) })}
       ${rdbOk ? kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik PLN', value: fmt.pct(RS.rdbPln), delta: { val: `${RS.rdbPln - RS0.rdbPln >= 0 ? '+' : ''}${fmt.dec(RS.rdbPln - RS0.rdbPln, 2)} pp`, good: RS.rdbPln >= RS0.rdbPln, label: `${RS.P}/${RS.total} desa · ${RL.label}` }, spark: rdbTrend().slice(-16).map(t => t.rdbPln) }) : kpiCard({ icon: 'home', color: 'green', label: 'Rasio Desa Berlistrik PLN', value: '—', delta: { val: typeof RDB !== 'undefined' && RDB.error ? 'koneksi bermasalah' : 'memuat…', good: false, label: 'sumber Lisdes Monitor UP3 Masohi' } })}
@@ -56,7 +58,7 @@ function pageDashboard(root) {
 
     <div class="grid grid-8-4">
       <section class="card">
-        ${cardHead('Anggaran Investasi 2026 per Fungsi', `Nilai AI, terkontrak, terbayar, dan lanjutan ke 2027 · Rp Miliar · ${esc(AI_LKAI.unit)}`, `<a class="btn btn-ghost btn-sm" href="#/anggaran">Ringkasan Anggaran</a>`)}
+        ${cardHead(`Anggaran Investasi ${aiBase().tahun} per Fungsi`, `Nilai AI, terkontrak, terbayar, dan lanjutan ke ${aiNextYear()} · Rp Miliar · ${esc(aiBase().unit)}`, `<a class="btn btn-ghost btn-sm" href="#/anggaran">Ringkasan Anggaran</a>`)}
         <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.primaryLight}"></i>Nilai AI</span><span><i style="background:${C.primary}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span><span><i style="background:${C.amber}"></i>Lanjutan 2027</span></div>
         <div class="chart-box h-260"><canvas id="chDashAI" role="img" aria-label="Grafik anggaran investasi per fungsi"></canvas></div>
         <div class="stat-strip">
@@ -98,10 +100,10 @@ function pageDashboard(root) {
         <div class="status-tiles nia-tiles">
           <div class="status-tile"><span class="pct ${NTb[NM] >= 0 ? 'c-green' : 'c-red'}">${NTb[NM] >= 0 ? '+' : ''}${fmt.num(NTb[NM])} plg</span><b>${fmt.num(NT.plg)}</b><small>Pelanggan</small></div>
           <div class="status-tile"><span class="pct c-muted">${fmt.num(NT.vaplg)} VA/plg</span><b>${fmt.dec(NT.va / 1e6, 2)}</b><small>Daya tersambung (MVA)</small></div>
-          <div class="status-tile"><span class="pct ${NY[2026][NM] >= NY[2025][NM] ? 'c-green' : 'c-red'}">${niaPctTxt(niaPct(NY[2026][NM], NY[2025][NM]))} YoY</span><b>${fmt.dec(NT.kwh / 1e6, 2)}</b><small>Penjualan bulan (GWh)</small></div>
+          <div class="status-tile"><span class="pct ${NY[niaYear()][NM] >= NY[niaYear() - 1][NM] ? 'c-green' : 'c-red'}">${niaPctTxt(niaPct(NY[niaYear()][NM], NY[niaYear() - 1][NM]))} YoY</span><b>${fmt.dec(NT.kwh / 1e6, 2)}</b><small>Penjualan bulan (GWh)</small></div>
           <div class="status-tile"><span class="pct c-muted">Rp ${fmt.num(NT.rpkwh)}/kWh</span><b>${fmt.rp(NT.rp)}</b><small>Pendapatan bulan</small></div>
         </div>
-        <div class="chart-box h-200"><canvas id="chDashNia" role="img" aria-label="Penjualan bulanan 2026 vs 2025"></canvas></div>
+        <div class="chart-box h-200"><canvas id="chDashNia" role="img" aria-label="Penjualan bulanan ${niaYear()} vs ${niaYear() - 1}"></canvas></div>
       </div>` : `<div class="empty">${typeof NIA !== 'undefined' && NIA.live.status === 'error' ? 'Data niaga belum dapat ditarik: ' + esc(NIA.live.error) : 'Memuat data niaga dari Google Sheets…'}</div>`}
     </section>
 
@@ -126,7 +128,7 @@ function pageDashboard(root) {
   // charts
   mkChart($('#chDashAI'), { type: 'bar', data: { labels: AI.fungsi.map(f => f.nama), datasets: [barDs('Nilai AI', AI.fungsi.map(f => +(f.nilaiAI / M).toFixed(2)), C.primaryLight), barDs('Terkontrak', AI.fungsi.map(f => +(f.terkontrak / M).toFixed(2)), C.primary), barDs('Terbayar', AI.fungsi.map(f => +(f.terbayar / M).toFixed(2)), C.green), barDs('Lanjutan 2027', AI.fungsi.map(f => +(f.lanjutan2027 / M).toFixed(2)), C.amber)] },
     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.rp(c.parsed.y * M)}` } } }, scales: { x: scaleX(), y: scaleY(v => v + ' M') } } });
-  if (NT) { const b25 = niaBulananDariKumulatif(NY[2025]), b26 = niaSeri('jual', 'bulanan', 'UP3 MASOHI'); mkChart($('#chDashNia'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), b25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), b26.map((v, i) => NMs.includes(i) ? +(v / 1e6).toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' GWh') } } }); }
+  if (NT) { const b25 = niaBulananDariKumulatif(NY[niaYear() - 1]), b26 = niaSeri('jual', 'bulanan', 'UP3 MASOHI'); mkChart($('#chDashNia'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(niaYear() - 1), b25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(niaYear()), b26.map((v, i) => NMs.includes(i) ? +(v / 1e6).toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0) + ' GWh') } } }); }
   const dashMap = typeof seramMap === 'function' ? seramMap('dashMap', { legend: 'dashMapLegend', seg: 'dashSeg', layer: dashMapLayer, tiles: mataTiles, onLayer: l => { dashMapLayer = l; } }) : null; // lapisan terakhir dipertahankan saat dashboard digambar ulang oleh pembaruan live
   const tick = setInterval(() => $$('[data-dur]').forEach(el => { const o = LIVE.list.find(x => x.id === el.dataset.dur); if (o) el.textContent = fmt.dur(outageDuration(o)); }), 30000);
   const offLive = live ? liveListener() : () => {};
@@ -279,7 +281,7 @@ function pageAnggaranAI(root) {
   const rpFull = v => v ? 'Rp ' + fmt.num(v) : '–';
 
   root.innerHTML = `
-    ${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.${typeof aiSyncLabel === 'function' ? aiSyncLabel() : ''}`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-wa" title="Kartu satu halaman + teks laporan untuk grup WhatsApp (Pemasaran & Dalefi)">${icon('share')} Laporan WA</button><button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
+    ${yearNote('anggaran investasi', aiYearPick(), 'unggah LKAI tahun baru lewat tombol Impor Excel')}${pageHead('Anggaran', `${esc(D.judul)} · ${esc(D.unit)} · ${P.length} PRK, ${kerja.length} pekerjaan terkontrak${fgrpNote}.${typeof aiSyncLabel === 'function' ? aiSyncLabel() : ''}`, angViewSelect(false) + aiFgrpSelect() + aiTahunSelect() + `<button class="btn btn-outline" type="button" data-action="ai-wa" title="Kartu satu halaman + teks laporan untuk grup WhatsApp (Pemasaran & Dalefi)">${icon('share')} Laporan WA</button><button class="btn btn-outline" type="button" data-action="ai-export" title="Unduh XLSX: Ringkasan PRK + Rincian Pekerjaan">${icon('download')} Ekspor Data</button>` + (AUTH.can('data.edit') ? `<button class="btn btn-primary" type="button" data-action="ai-import" title="Unggah CSV/XLSX rincian pekerjaan (unduh template di dalamnya)">${icon('arrowUp')} Impor Data</button>` : ''))}
     <div class="live-bar"><span class="small muted">Sumber: <b>${esc(D.sumber)}</b> · nilai dalam Rupiah · AKI = Anggaran Kas Investasi</span></div>
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.filter(p => p.status === 'Murni').length} murni`, good: true, label: `· ${P.filter(p => p.status === 'Lanjutan').length} lanjutan` } })}
@@ -293,7 +295,7 @@ function pageAnggaranAI(root) {
         <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.green}"></i>Terbayar</span><span><i style="background:${C.blue}"></i>Sisa AKI</span><span><i style="background:${C.primaryLight}"></i>Belum AKI</span></div>
         <div class="chart-box" style="height:${Math.max(300, P.length * 22)}px"><canvas id="chAiPrk" role="img" aria-label="Nilai AI per PRK"></canvas></div>
         <div class="stat-strip">
-          <div><span class="ico">${icon('calendar')}</span><div><small>Lanjutan ke 2027 (terkontrak belum terbayar)</small><b>${fmt.rp(T.lanjutan2027)}</b></div></div>
+          <div><span class="ico">${icon('calendar')}</span><div><small>Lanjutan ke ${aiNextYear()} (terkontrak belum terbayar)</small><b>${fmt.rp(T.lanjutan2027)}</b></div></div>
           <div><span class="ico">${icon('box')}</span><div><small>Sisa AKI (belum dibayar)</small><b>${fmt.rp(T.sisaAKI)}</b></div></div>
           <div><span class="ico">${icon('check')}</span><div><small>Pekerjaan selesai / terbayar</small><b>${selesai} dari ${kerja.length}</b></div></div>
           <div><span class="ico">${icon('users')}</span><div><small>Pelaksana</small><b>${new Set(kerja.map(k => k.pelaksana).filter(Boolean)).size} penyedia</b></div></div>
@@ -309,7 +311,7 @@ function pageAnggaranAI(root) {
       </section>
     </div>
     <section class="card">
-      ${cardHead('Lanjutan ke 2027 per Fungsi', `Nilai kontrak yang belum terbayar sampai akhir ${D.tahun} dan menjadi luncuran 2027 · Lanjutan 2027 = Terkontrak − Terbayar · total <b class="c-amber">${rpFull(T.lanjutan2027)}</b> (${fmt.pct(aiPct(T.lanjutan2027, T.terkontrak), 1)} dari terkontrak)`)}
+      ${cardHead(`Lanjutan ke ${aiNextYear()} per Fungsi`, `Nilai kontrak yang belum terbayar sampai akhir ${D.tahun} dan menjadi luncuran ${aiNextYear()} · Lanjutan ${aiNextYear()} = Terkontrak − Terbayar · total <b class="c-amber">${rpFull(T.lanjutan2027)}</b> (${fmt.pct(aiPct(T.lanjutan2027, T.terkontrak), 1)} dari terkontrak)`)}
       <div class="table-wrap"><table><thead><tr><th>Fungsi</th><th class="num">PRK</th><th class="num">Nilai AI</th><th class="num">Terkontrak</th><th class="num">Nilai AKI</th><th class="num">Terbayar</th><th class="num">Lanjutan 2027</th><th style="min-width:180px">Porsi lanjutan dari terkontrak</th></tr></thead>
         <tbody>${fungsiRows.map(([f, v]) => `<tr><td><b><i class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${FCOL[f] || C.muted};margin-right:8px;vertical-align:middle"></i>${esc(f)}</b><span class="sub">${v.nLanjut} dari ${v.n} PRK punya sisa lanjutan</span></td><td class="num">${v.n}</td><td class="num">${rp(v.nilaiAI)}</td><td class="num">${rp(v.terkontrak)}</td><td class="num">${rp(v.nilaiAKI)}</td><td class="num c-green">${rp(v.terbayar)}</td><td class="num"><b class="c-amber">${v.lanjutan2027 > 1000 ? rp(v.lanjutan2027) : '<span class="muted">–</span>'}</b></td><td>${progressRow(aiPct(v.lanjutan2027, v.terkontrak), C.amber)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><td><b>TOTAL</b></td><td class="num"><b>${P.length}</b></td><td class="num"><b>${rpFull(T.nilaiAI)}</b></td><td class="num"><b>${rpFull(T.terkontrak)}</b></td><td class="num"><b>${rpFull(T.nilaiAKI)}</b></td><td class="num"><b>${rpFull(T.terbayar)}</b></td><td class="num"><b class="c-amber">${rpFull(T.lanjutan2027)}</b></td><td>${progressRow(aiPct(T.lanjutan2027, T.nilaiAI), C.amber)}</td></tr></tfoot></table></div>
@@ -400,9 +402,9 @@ function pageAnggaranAI(root) {
 }
 
 function pageAnggaranAO(root) {
-  const A = { tahun: AI_LKAI.tahun };
+  const A = { tahun: aiBase().tahun };
   root.innerHTML = `
-    ${pageHead('Anggaran', `Anggaran Operasi (AO) tahun ${A.tahun}.`, angViewSelect(false))}
+    ${yearNote('anggaran', aiYearPick())}${pageHead('Anggaran', `Anggaran Operasi (AO) tahun ${A.tahun}.`, angViewSelect(false))}
     <section class="card" style="max-width:640px;margin:12px auto;width:100%">
       <div class="row" style="gap:12px;margin-bottom:12px"><span class="kpi-icon bg-blue">${icon('wallet')}</span><div><h3 style="font-size:17px">Belum ada data Anggaran Operasi</h3><div class="small muted">Data simulasi sudah dihapus. Halaman ini akan terisi setelah laporan AO ${A.tahun} diunggah.</div></div></div>
       <p class="small muted">Sementara itu, data riil tersedia di <a href="#/anggaran?view=ai">Anggaran Investasi</a> (LKAI UP3 Masohi ${A.tahun}).</p>
@@ -418,7 +420,7 @@ function pageAnggaran(root) {
   const pctBayar = aiPct(T.terbayar, T.nilaiAKI);
   let filtered = P, q = '', fg = 'all';
   root.innerHTML = `
-    ${pageHead('Anggaran', `Ringkasan anggaran tahun ${D.tahun} · ${esc(D.unit)} · Anggaran Investasi dari ${esc(D.sumber)}; Anggaran Operasi belum diunggah.`, angViewSelect())}
+    ${yearNote('anggaran', aiYearPick())}${pageHead('Anggaran', `Ringkasan anggaran tahun ${D.tahun} · ${esc(D.unit)} · Anggaran Investasi dari ${esc(D.sumber)}; Anggaran Operasi belum diunggah.`, angViewSelect())}
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: 'purple', label: 'Nilai Anggaran Investasi', value: fmt.rp(T.nilaiAI), delta: { val: `${P.length} PRK`, good: true, label: `· ${kerja} pekerjaan terkontrak` } })}
       ${kpiCard({ icon: 'flag', color: 'primary', label: 'Terkontrak', value: fmt.rp(T.terkontrak), delta: { val: fmt.pct(aiPct(T.terkontrak, T.nilaiAI), 2), good: true, label: `· sisa AI ${fmt.rp(T.sisaAI)}` } })}
@@ -427,7 +429,7 @@ function pageAnggaran(root) {
     </div>
     <div class="grid grid-8-4">
       <section class="card">
-        ${cardHead('Anggaran Investasi per Fungsi', 'Nilai AI, terkontrak, terbayar, dan lanjutan ke 2027 (terkontrak belum terbayar) · Rp Miliar', `<a class="btn btn-ghost btn-sm" href="#/anggaran?view=ai">Rincian AI</a>`)}
+        ${cardHead('Anggaran Investasi per Fungsi', `Nilai AI, terkontrak, terbayar, dan lanjutan ke ${aiNextYear()} (terkontrak belum terbayar) · Rp Miliar`, `<a class="btn btn-ghost btn-sm" href="#/anggaran?view=ai">Rincian AI</a>`)}
         <div class="legend-inline" style="margin-bottom:10px"><span><i style="background:${C.primaryLight}"></i>Nilai AI</span><span><i style="background:${C.primary}"></i>Terkontrak</span><span><i style="background:${C.green}"></i>Terbayar</span><span><i style="background:${C.amber}"></i>Lanjutan 2027</span></div>
         <div class="chart-box h-260"><canvas id="chAngFungsi" role="img" aria-label="Grafik anggaran investasi per fungsi"></canvas></div>
         <div class="stat-strip">
@@ -617,8 +619,8 @@ function pageLisdesRdb(root) {
       ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Tidak dapat memuat</b>${esc(RDB.error)} <button class="btn btn-xs btn-outline" type="button" data-action="rdb-retry">Coba lagi</button></div></div>` : `<div class="empty">Memuat data Lisdes Monitor…</div>`}`;
     lisBindView(); return {};
   }
-  const ps = rdbPeriods(), latest = ps[ps.length - 1], prev = ps[ps.length - 2];
-  const S = rdbSummary(), S0 = prev ? rdbSummary(prev.key) : S, tr = rdbTrend(), byKab = rdbSummaryBy('kab');
+  const ps = rdbYearPeriods(), latest = ps[ps.length - 1], prev = rdbPrev(), yPick = rdbYearPick();
+  const S = rdbSummary(), S0 = prev ? rdbSummary(prev.key) : S, tr = rdbTrend(ps.length > 1 ? ps : rdbPeriods()), byKab = rdbSummaryBy('kab');
   const desa = rdbDesaList(), target = desa.filter(d => d.latest !== 'P'), dusun = rdbDusunList(), lok = rdbPerizinan(), trans = rdbTransitions();
   const kabs = [...new Set(desa.map(d => d.kab))].sort();
   const enr = dusun.filter(d => d.tahap === 'energize').length, kon = dusun.filter(d => d.tahap === 'konstruksi').length;
@@ -868,7 +870,7 @@ function sisEmbed(view, title) {
 function sistemListener() { const on = () => { if (location.hash.startsWith('#/sistem') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('sistem:update', on); return () => document.removeEventListener('sistem:update', on); }
 function sisHead(title, sub, view, dates, curTgl, onDateId) {
   const edit = AUTH.can('data.edit'); const ym = sisCurMonth();
-  return pageHead(title, sub, `${sisViewSelect()}${selectHtml('sisBulan', sisMonths().map(m => ({ v: m, label: sisMonthLabel(m) })), ym, 'select')}${selectHtml(onDateId, dates.length ? dates.map(d => ({ v: d, label: sisTglLabel(d) })) : [{ v: '', label: 'Belum ada tanggal' }], curTgl || '', 'select')}${view === 'neraca' && AUTH.can('export') && typeof sisWaOpen === 'function' ? `<button class="btn btn-outline btn-wa" type="button" data-sis="wa" title="Teks siap tempel + kartu gambar laporan beban puncak malam (dengan peta sistem) untuk grup WhatsApp">${icon('share')} Laporan WA</button>` : ''}${edit ? `<button class="btn btn-outline" type="button" data-sis="import" title="Impor CSV/XLSX hasil ekspor tabel Looker Studio">${icon('arrowUp')} Impor Data</button>` : ''}<a class="btn btn-outline" href="${sisLooker(view)}" target="_blank" rel="noopener" title="Buka laporan sumber di Looker Studio">${icon('zap')} Looker Studio</a>`);
+  return yearNote('neraca daya & HOP BBM', sisYearPick()) + pageHead(title, sub, `${sisViewSelect()}${selectHtml('sisBulan', sisYearMonths().map(m => ({ v: m, label: sisMonthLabel(m) })), ym, 'select')}${selectHtml(onDateId, dates.length ? dates.map(d => ({ v: d, label: sisTglLabel(d) })) : [{ v: '', label: 'Belum ada tanggal' }], curTgl || '', 'select')}${view === 'neraca' && AUTH.can('export') && typeof sisWaOpen === 'function' ? `<button class="btn btn-outline btn-wa" type="button" data-sis="wa" title="Teks siap tempel + kartu gambar laporan beban puncak malam (dengan peta sistem) untuk grup WhatsApp">${icon('share')} Laporan WA</button>` : ''}${edit ? `<button class="btn btn-outline" type="button" data-sis="import" title="Impor CSV/XLSX hasil ekspor tabel Looker Studio">${icon('arrowUp')} Impor Data</button>` : ''}<a class="btn btn-outline" href="${sisLooker(view)}" target="_blank" rel="noopener" title="Buka laporan sumber di Looker Studio">${icon('zap')} Looker Studio</a>`);
 }
 const sisBar = (lastNote) => { const L = SIS.live, ym = sisCurMonth(); const nN = sisDates('neraca', ym).length, nH = sisDates('hop', ym).length; const ok = L.status === 'ok' || L.status === 'cache' || L.status === 'partial';
   const badge = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, 'var(--red-soft)', C.red] : ok ? ['LIVE', C.green, 'var(--green-soft)', 'var(--green-ink)'] : ['DATA AWAL', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
@@ -1090,7 +1092,7 @@ const niaDot = g => `<span class="legend-dot" style="background:${NIA_GOL_COLOR[
 const niaPrevLabel = m => m > 0 ? `vs ${NIA_BULAN[m - 1]}` : 'bulan pertama';
 function niaHead(title, sub) {
   const ms = niaMonths(), m = niaCurMonth();
-  return pageHead(title, sub, `${niaViewSelect()}${selectHtml('niaUnit', NIA_UNITS.map(u => ({ v: u, label: niaUnitLabel(u) })), niaUnit(), 'select')}${selectHtml('niaBulan', ms.length ? ms.map(i => ({ v: String(i), label: niaMonthLabel(i) })) : [{ v: '', label: 'Belum ada bulan' }], m == null ? '' : String(m), 'select')}<button class="btn btn-ghost" type="button" data-nia="refresh" title="Tarik ulang dari Google Sheets">${icon('refresh')} Segarkan</button>`);
+  return yearNote('niaga', niaYearPick()) + pageHead(title, sub, `${niaViewSelect()}${selectHtml('niaUnit', NIA_UNITS.map(u => ({ v: u, label: niaUnitLabel(u) })), niaUnit(), 'select')}${selectHtml('niaBulan', ms.length ? ms.map(i => ({ v: String(i), label: niaMonthLabel(i) })) : [{ v: '', label: 'Belum ada bulan' }], m == null ? '' : String(m), 'select')}<button class="btn btn-ghost" type="button" data-nia="refresh" title="Tarik ulang dari Google Sheets">${icon('refresh')} Segarkan</button>`);
 }
 function niaBar() {
   const L = NIA.live, ok = L.status === 'ok' || L.status === 'cache', ms = niaMonths();
@@ -1123,18 +1125,18 @@ function pageNiagaRingkasan(root) {
   const m = niaCurMonth(), u = niaUnit(), ms = niaMonths(), T = niaTotal(u, m), P = m > 0 ? niaTotal(u, m - 1) : null;
   const tambah = niaSeri('plg', 'bulanan', u), tambahKum = niaSeri('plg', 'kumulatif', u), yJ = niaYoy('jual', u);
   const gol = niaGolongan(u, m), units = NIA_UNITS.filter(x => x !== 'UP3 MASOHI'), tot = niaTotal('UP3 MASOHI', m);
-  const bln25 = niaBulananDariKumulatif(yJ[2025]), bln26 = niaSeri('jual', 'bulanan', u).map(v => v / 1e6);
+  const bln25 = niaBulananDariKumulatif(yJ[niaYear() - 1]), bln26 = niaSeri('jual', 'bulanan', u).map(v => v / 1e6);
   root.innerHTML = `
     ${niaHead(title, `Posisi <b>${esc(niaMonthLabel(m))}</b> · ${esc(niaUnitLabel(u))} · Laporan Penjualan Tenaga Listrik (309) versi pusat.`)}
     ${niaBar()}
     <div class="grid grid-4">
-      ${kpiCard({ icon: 'users', color: 'primary', label: 'Jumlah Pelanggan', value: fmt.num(T.plg), unit: 'plg', delta: niaDelta(T.plg, P && P.plg, v => fmt.num(v), ' plg', niaPrevLabel(m)) || { val: `+${fmt.num(tambah[m])} plg`, good: true, label: 'penambahan bulan ini' }, foot: `+${fmt.num(tambahKum[m])} plg kumulatif ${NIA_GS.tahun}` })}
+      ${kpiCard({ icon: 'users', color: 'primary', label: 'Jumlah Pelanggan', value: fmt.num(T.plg), unit: 'plg', delta: niaDelta(T.plg, P && P.plg, v => fmt.num(v), ' plg', niaPrevLabel(m)) || { val: `+${fmt.num(tambah[m])} plg`, good: true, label: 'penambahan bulan ini' }, foot: `+${fmt.num(tambahKum[m])} plg kumulatif ${niaYear()}` })}
       ${kpiCard({ icon: 'zap', color: 'amber', label: 'Daya Tersambung', value: niaMva(T.va), unit: 'MVA', delta: niaDelta(T.va / 1e6, P && P.va / 1e6, v => fmt.dec(v, 2), ' MVA', niaPrevLabel(m)), foot: `rata-rata ${fmt.num(T.vaplg)} VA per pelanggan` })}
-      ${kpiCard({ icon: 'activity', color: 'green', label: 'Penjualan Bulan Ini', value: niaGwh(T.kwh), unit: 'GWh', delta: niaDelta(T.kwh / 1e6, P && P.kwh / 1e6, v => fmt.dec(v, 2), ' GWh', niaPrevLabel(m)), foot: `kumulatif ${fmt.dec(yJ[2026][m], 2)} GWh · ${niaPctTxt(niaPct(yJ[2026][m], yJ[2025][m]))} YoY` })}
+      ${kpiCard({ icon: 'activity', color: 'green', label: 'Penjualan Bulan Ini', value: niaGwh(T.kwh), unit: 'GWh', delta: niaDelta(T.kwh / 1e6, P && P.kwh / 1e6, v => fmt.dec(v, 2), ' GWh', niaPrevLabel(m)), foot: `kumulatif ${fmt.dec(yJ[niaYear()][m], 2)} GWh · ${niaPctTxt(niaPct(yJ[niaYear()][m], yJ[niaYear() - 1][m]))} YoY` })}
       ${kpiCard({ icon: 'wallet', color: 'purple', label: 'Pendapatan Penjualan', value: fmt.rp(T.rp), delta: niaDelta(T.rp / 1e9, P && P.rp / 1e9, v => fmt.dec(v, 2), ' M', niaPrevLabel(m)), foot: `harga rata-rata Rp ${fmt.num(T.rpkwh)}/kWh` })}
     </div>
     <div class="grid grid-2">
-      <section class="card">${cardHead('Penjualan Bulanan (GWh)', `${NIA_GS.tahun} vs ${NIA_GS.tahun - 1} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaJual" role="img" aria-label="Penjualan bulanan"></canvas></div></section>
+      <section class="card">${cardHead('Penjualan Bulanan (GWh)', `${niaYear()} vs ${niaYear() - 1} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaJual" role="img" aria-label="Penjualan bulanan"></canvas></div></section>
       <section class="card">${cardHead('Komposisi per Golongan Tarif', `${esc(niaMonthLabel(m))} · porsi kWh, pelanggan, dan pendapatan`)}
         <div class="grid grid-2" style="align-items:center"><div class="chart-box h-220"><canvas id="chNiaGol" role="img" aria-label="Komposisi kWh per golongan"></canvas></div>
         <div class="legend-list">${gol.map(g => legendItem(NIA_GOL_COLOR[g.g], g.nama, `${fmt.num(g.plg)} plg · ${fmt.rp(g.rp)}`, fmt.pct(g.kwh / (T.kwh || 1) * 100, 1))).join('')}</div></div></section>
@@ -1146,18 +1148,18 @@ function pageNiagaRingkasan(root) {
           ${niaUnitRows(m).map(({ x, up3, t }) => { const tb = niaSeri('plg', 'bulanan', x)[m]; return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.plg)}</td><td class="num ${tb < 0 ? 'c-red' : 'c-green'}">${tb >= 0 ? '+' : ''}${fmt.num(tb)}</td><td class="num">${niaMva(t.va)}</td><td class="num">${fmt.num(t.kwh)}</td><td class="num">${fmt.rp(t.rp)}</td><td class="num">${fmt.num(t.rpkwh)}</td><td>${up3 ? '' : progressRow(t.kwh / (tot.kwh || 1) * 100, C.primary)}</td></tr>`; }).join('')}
         </tbody></table></div>
       </div></section>`;
-  mkChart($('#chNiaJual'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(NIA_GS.tahun - 1), bln25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(NIA_GS.tahun), bln26.map((v, i) => ms.includes(i) ? +v.toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
+  mkChart($('#chNiaJual'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(String(niaYear() - 1), bln25.map(v => +v.toFixed(2)), C.primaryLight), barDs(String(niaYear()), bln26.map((v, i) => ms.includes(i) ? +v.toFixed(2) : null), C.primary)] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
   mkChart($('#chNiaGol'), { type: 'doughnut', data: { labels: gol.map(g => g.nama), datasets: [{ data: gol.map(g => g.kwh), backgroundColor: gol.map(g => NIA_GOL_COLOR[g.g]), borderWidth: 2, borderColor: C.card, hoverOffset: 6 }] }, options: { maintainAspectRatio: false, cutout: '64%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt.num(c.parsed)} kWh (${fmt.pct(c.parsed / (T.kwh || 1) * 100, 1)})` } } } } });
   mkChart($('#chNiaUlp'), { type: 'bar', data: { labels: units.map(x => niaUnitLabel(x).replace('ULP ', '')), datasets: [barDs('Penjualan (GWh)', units.map(x => +(niaTotal(x, m).kwh / 1e6).toFixed(2)), C.green)] }, options: { maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fmt.dec(c.parsed.x, 2)} GWh` } } }, scales: { x: scaleY(v => fmt.dec(v, 0)), y: scaleX() } } });
   niaBind(root);
-  return { export: () => ({ name: `Niaga-Ringkasan-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', 'Daya (VA)', 'kWh', 'Rupiah', 'Rp/kWh'], rows: niaUnitRows(m).map(({ x, t }) => [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], t.va, t.kwh, t.rp, Math.round(t.rpkwh)]) }) };
+  return { export: () => ({ name: `Niaga-Ringkasan-${NIA_BULAN[m]}-${niaYear()}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', 'Daya (VA)', 'kWh', 'Rupiah', 'Rp/kWh'], rows: niaUnitRows(m).map(({ x, t }) => [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], t.va, t.kwh, t.rp, Math.round(t.rpkwh)]) }) };
 }
 
 function pageNiagaPelanggan(root) {
   const title = 'Niaga & Pelanggan · Pelanggan & Daya';
   if (!niaData()) return niaEmpty(root, title, 'Penambahan pelanggan dan daya tersambung per unit dan per tarif, dibandingkan tahun lalu.');
   const m = niaCurMonth(), u = niaUnit(), ms = niaMonths(), T = niaTotal(u, m), P = m > 0 ? niaTotal(u, m - 1) : null, D = niaData();
-  const tb = niaSeri('plg', 'bulanan', u), tk = niaSeri('plg', 'kumulatif', u), yP = niaYoy('plg', u), yD = niaYoy('daya', u), tb25 = niaBulananDariKumulatif(yP[2025]);
+  const tb = niaSeri('plg', 'bulanan', u), tk = niaSeri('plg', 'kumulatif', u), yP = niaYoy('plg', u), yD = niaYoy('daya', u), tb25 = niaBulananDariKumulatif(yP[niaYear() - 1]);
   const plgSeri = niaSeri('plg', 'total', u), dayaSeri = niaSeri('daya', 'total', u);
   const tarif = Object.entries(D.plg.tarif).filter(([k]) => k !== 'TOTAL').map(([k, arr]) => ({ k, g: k.charAt(0), bulan: arr[m], kum: arr.slice(0, m + 1).reduce((a, b) => a + b, 0) })).filter(x => x.kum || x.bulan || (D.daya.tarif[x.k] && D.daya.tarif[x.k][m]));
   const totTarif = D.plg.tarif.TOTAL ? D.plg.tarif.TOTAL[m] : tarif.reduce((a, x) => a + x.bulan, 0);
@@ -1165,31 +1167,31 @@ function pageNiagaPelanggan(root) {
     ${niaHead(title, `Posisi <b>${esc(niaMonthLabel(m))}</b> · ${esc(niaUnitLabel(u))} · penambahan pelanggan netto dan daya tersambung dari Laporan 309.`)}
     ${niaBar()}
     <div class="grid grid-4">
-      ${kpiCard({ icon: 'users', color: 'primary', label: 'Jumlah Pelanggan', value: fmt.num(T.plg), unit: 'plg', delta: niaDelta(T.plg, P && P.plg, v => fmt.num(v), ' plg', niaPrevLabel(m)), foot: `posisi akhir ${NIA_BULAN[m]} ${NIA_GS.tahun}` })}
-      ${kpiCard({ icon: 'plus', color: 'green', label: 'Penambahan Bulan Ini', value: fmt.num(tb[m]), unit: 'plg', delta: niaDelta(tb[m], m > 0 ? tb[m - 1] : null, v => fmt.num(v), ' plg', niaPrevLabel(m)), foot: `${NIA_GS.tahun - 1}: ${fmt.num(tb25[m])} plg pada bulan yang sama` })}
-      ${kpiCard({ icon: 'trendUp', color: yP[2026][m] >= yP[2025][m] ? 'green' : 'red', label: `Kumulatif ${NIA_GS.tahun}`, value: fmt.num(tk[m]), unit: 'plg', delta: { val: niaPctTxt(niaPct(yP[2026][m], yP[2025][m])), good: yP[2026][m] >= yP[2025][m], label: `vs ${fmt.num(yP[2025][m])} plg s.d. ${NIA_BULAN[m]} ${NIA_GS.tahun - 1}` }, foot: `rata-rata ${fmt.num(tk[m] / (m + 1))} plg per bulan` })}
-      ${kpiCard({ icon: 'zap', color: 'amber', label: 'Tambahan Daya Kumulatif', value: fmt.dec(yD[2026][m], 2), unit: 'MVA', delta: { val: niaPctTxt(niaPct(yD[2026][m], yD[2025][m])), good: yD[2026][m] >= yD[2025][m], label: `vs ${fmt.dec(yD[2025][m], 2)} MVA s.d. ${NIA_BULAN[m]} ${NIA_GS.tahun - 1}` }, foot: `daya tersambung ${niaMva(T.va)} MVA` })}
+      ${kpiCard({ icon: 'users', color: 'primary', label: 'Jumlah Pelanggan', value: fmt.num(T.plg), unit: 'plg', delta: niaDelta(T.plg, P && P.plg, v => fmt.num(v), ' plg', niaPrevLabel(m)), foot: `posisi akhir ${NIA_BULAN[m]} ${niaYear()}` })}
+      ${kpiCard({ icon: 'plus', color: 'green', label: 'Penambahan Bulan Ini', value: fmt.num(tb[m]), unit: 'plg', delta: niaDelta(tb[m], m > 0 ? tb[m - 1] : null, v => fmt.num(v), ' plg', niaPrevLabel(m)), foot: `${niaYear() - 1}: ${fmt.num(tb25[m])} plg pada bulan yang sama` })}
+      ${kpiCard({ icon: 'trendUp', color: yP[niaYear()][m] >= yP[niaYear() - 1][m] ? 'green' : 'red', label: `Kumulatif ${niaYear()}`, value: fmt.num(tk[m]), unit: 'plg', delta: { val: niaPctTxt(niaPct(yP[niaYear()][m], yP[niaYear() - 1][m])), good: yP[niaYear()][m] >= yP[niaYear() - 1][m], label: `vs ${fmt.num(yP[niaYear() - 1][m])} plg s.d. ${NIA_BULAN[m]} ${niaYear() - 1}` }, foot: `rata-rata ${fmt.num(tk[m] / (m + 1))} plg per bulan` })}
+      ${kpiCard({ icon: 'zap', color: 'amber', label: 'Tambahan Daya Kumulatif', value: fmt.dec(yD[niaYear()][m], 2), unit: 'MVA', delta: { val: niaPctTxt(niaPct(yD[niaYear()][m], yD[niaYear() - 1][m])), good: yD[niaYear()][m] >= yD[niaYear() - 1][m], label: `vs ${fmt.dec(yD[niaYear() - 1][m], 2)} MVA s.d. ${NIA_BULAN[m]} ${niaYear() - 1}` }, foot: `daya tersambung ${niaMva(T.va)} MVA` })}
     </div>
     <div class="grid grid-2">
-      <section class="card">${cardHead('Penambahan Pelanggan Bulanan', `${NIA_GS.tahun} (batang) vs ${NIA_GS.tahun - 1} (garis) · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaTambah" role="img" aria-label="Penambahan pelanggan bulanan"></canvas></div></section>
-      <section class="card">${cardHead('Jumlah Pelanggan & Daya Tersambung', `posisi akhir bulan ${NIA_GS.tahun} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaPlg" role="img" aria-label="Jumlah pelanggan dan daya tersambung per bulan"></canvas></div></section>
+      <section class="card">${cardHead('Penambahan Pelanggan Bulanan', `${niaYear()} (batang) vs ${niaYear() - 1} (garis) · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaTambah" role="img" aria-label="Penambahan pelanggan bulanan"></canvas></div></section>
+      <section class="card">${cardHead('Jumlah Pelanggan & Daya Tersambung', `posisi akhir bulan ${niaYear()} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaPlg" role="img" aria-label="Jumlah pelanggan dan daya tersambung per bulan"></canvas></div></section>
     </div>
     <div class="grid grid-2">
       <section class="card">${cardHead('Per Unit Layanan', `${esc(niaMonthLabel(m))} · penambahan pelanggan dan daya`)}
-        <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">Pelanggan</th><th class="num">+Bulan</th><th class="num">Kum. ${NIA_GS.tahun}</th><th class="num">Kum. ${NIA_GS.tahun - 1}</th><th class="num">YoY</th><th class="num">+Daya (MVA)</th></tr></thead><tbody>
-          ${niaUnitRows(m).map(({ x, up3, t }) => { const b = niaSeri('plg', 'bulanan', x)[m], y = niaYoy('plg', x), d = niaYoy('daya', x), p = niaPct(y[2026][m], y[2025][m]); return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${fmt.num(b)}</td><td class="num"><b>${fmt.num(y[2026][m])}</b></td><td class="num muted">${fmt.num(y[2025][m])}</td><td class="num ${p == null ? '' : p >= 0 ? 'c-green' : 'c-red'}">${niaPctTxt(p)}</td><td class="num">${fmt.dec(d[2026][m], 2)}</td></tr>`; }).join('')}
+        <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">Pelanggan</th><th class="num">+Bulan</th><th class="num">Kum. ${niaYear()}</th><th class="num">Kum. ${niaYear() - 1}</th><th class="num">YoY</th><th class="num">+Daya (MVA)</th></tr></thead><tbody>
+          ${niaUnitRows(m).map(({ x, up3, t }) => { const b = niaSeri('plg', 'bulanan', x)[m], y = niaYoy('plg', x), d = niaYoy('daya', x), p = niaPct(y[niaYear()][m], y[niaYear() - 1][m]); return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.plg)}</td><td class="num">${b >= 0 ? '+' : ''}${fmt.num(b)}</td><td class="num"><b>${fmt.num(y[niaYear()][m])}</b></td><td class="num muted">${fmt.num(y[niaYear() - 1][m])}</td><td class="num ${p == null ? '' : p >= 0 ? 'c-green' : 'c-red'}">${niaPctTxt(p)}</td><td class="num">${fmt.dec(d[niaYear()][m], 2)}</td></tr>`; }).join('')}
         </tbody></table></div></section>
-      <section class="card">${cardHead('Penambahan per Tarif · UP3 Masohi', `${esc(niaMonthLabel(m))} dan kumulatif ${NIA_GS.tahun} (netto, sudah termasuk pengurangan)`)}
-        <div class="table-wrap" style="max-height:400px;overflow:auto"><table><thead><tr><th>Tarif</th><th>Golongan</th><th class="num">Bulan ini</th><th class="num">Kum. ${NIA_GS.tahun}</th><th class="num">Daya tarif (MVA)</th></tr></thead><tbody>
+      <section class="card">${cardHead('Penambahan per Tarif · UP3 Masohi', `${esc(niaMonthLabel(m))} dan kumulatif ${niaYear()} (netto, sudah termasuk pengurangan)`)}
+        <div class="table-wrap" style="max-height:400px;overflow:auto"><table><thead><tr><th>Tarif</th><th>Golongan</th><th class="num">Bulan ini</th><th class="num">Kum. ${niaYear()}</th><th class="num">Daya tarif (MVA)</th></tr></thead><tbody>
           ${tarif.map(x => `<tr><td><b>${esc(x.k)}</b></td><td>${niaDot(x.g)}${esc(NIA_GOL[x.g] || x.g)}</td><td class="num ${x.bulan < 0 ? 'c-red' : ''}">${x.bulan >= 0 ? '+' : ''}${fmt.num(x.bulan)}</td><td class="num"><b>${x.kum >= 0 ? '+' : ''}${fmt.num(x.kum)}</b></td><td class="num muted">${D.daya.tarif[x.k] ? niaMva(D.daya.tarif[x.k][m]) : '—'}</td></tr>`).join('')}
           <tr class="row-total"><td colspan="2"><b>Total UP3 Masohi</b></td><td class="num">${totTarif >= 0 ? '+' : ''}${fmt.num(totTarif)}</td><td class="num">+${fmt.num(tarif.reduce((a, x) => a + x.kum, 0))}</td><td class="num">${niaMva(niaTotal('UP3 MASOHI', m).va)}</td></tr>
         </tbody></table></div>
         <div class="small muted" style="margin-top:8px">Rincian per tarif tersedia untuk UP3 Masohi (agregat) pada sumber; per ULP hanya tersedia totalnya.</div></section>
     </div>`;
-  mkChart($('#chNiaTambah'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(`Penambahan ${NIA_GS.tahun}`, tb.map((v, i) => ms.includes(i) ? v : null), C.primary), { ...lineDs(`Penambahan ${NIA_GS.tahun - 1}`, tb25, C.orange), type: 'line', fill: false, pointRadius: 3, borderDash: [5, 4], borderWidth: 2 }] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.y)} plg` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v)) } } });
+  mkChart($('#chNiaTambah'), { type: 'bar', data: { labels: MONTHS, datasets: [barDs(`Penambahan ${niaYear()}`, tb.map((v, i) => ms.includes(i) ? v : null), C.primary), { ...lineDs(`Penambahan ${niaYear() - 1}`, tb25, C.orange), type: 'line', fill: false, pointRadius: 3, borderDash: [5, 4], borderWidth: 2 }] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.y)} plg` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v)) } } });
   mkChart($('#chNiaPlg'), { type: 'line', data: { labels: MONTHS, datasets: [lineDs('Pelanggan', plgSeri.map((v, i) => ms.includes(i) ? v : null), C.primary, { yAxisID: 'y' }), lineDs('Daya tersambung (MVA)', dayaSeri.map((v, i) => ms.includes(i) ? +(v / 1e6).toFixed(2) : null), C.amber, { yAxisID: 'y1', fill: false })] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.datasetIndex ? fmt.dec(c.parsed.y, 2) + ' MVA' : fmt.num(c.parsed.y) + ' plg'}` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v), { beginAtZero: false }), y1: scaleY(v => fmt.dec(v, 1), { position: 'right', beginAtZero: false, grid: { display: false } }) } } });
   niaBind(root);
-  return { export: () => ({ name: `Niaga-Pelanggan-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', `Kumulatif ${NIA_GS.tahun}`, `Kumulatif ${NIA_GS.tahun - 1}`, 'Tambahan daya kumulatif (MVA)', 'Daya tersambung (VA)'], rows: niaUnitRows(m).map(({ x, t }) => { const y = niaYoy('plg', x), d = niaYoy('daya', x); return [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], y[2026][m], y[2025][m], d[2026][m], t.va]; }) }) };
+  return { export: () => ({ name: `Niaga-Pelanggan-${NIA_BULAN[m]}-${niaYear()}`, headers: ['Unit', 'Pelanggan', 'Penambahan bulan ini', `Kumulatif ${niaYear()}`, `Kumulatif ${niaYear() - 1}`, 'Tambahan daya kumulatif (MVA)', 'Daya tersambung (VA)'], rows: niaUnitRows(m).map(({ x, t }) => { const y = niaYoy('plg', x), d = niaYoy('daya', x); return [niaUnitLabel(x), t.plg, niaSeri('plg', 'bulanan', x)[m], y[niaYear()][m], y[niaYear() - 1][m], d[niaYear()][m], t.va]; }) }) };
 }
 
 function pageNiagaPenjualan(root) {
@@ -1202,12 +1204,12 @@ function pageNiagaPenjualan(root) {
     ${niaBar()}
     <div class="grid grid-4">
       ${kpiCard({ icon: 'activity', color: 'green', label: 'Penjualan Bulan Ini', value: niaGwh(T.kwh), unit: 'GWh', delta: niaDelta(T.kwh / 1e6, P && P.kwh / 1e6, v => fmt.dec(v, 2), ' GWh', niaPrevLabel(m)), foot: `${fmt.num(T.kwh)} kWh` })}
-      ${kpiCard({ icon: 'trendUp', color: y[2026][m] >= y[2025][m] ? 'green' : 'red', label: `Kumulatif ${NIA_GS.tahun}`, value: fmt.dec(y[2026][m], 2), unit: 'GWh', delta: { val: niaPctTxt(niaPct(y[2026][m], y[2025][m])), good: y[2026][m] >= y[2025][m], label: `vs ${fmt.dec(y[2025][m], 2)} GWh s.d. ${NIA_BULAN[m]} ${NIA_GS.tahun - 1}` }, foot: `rata-rata ${fmt.dec(y[2026][m] / (m + 1), 2)} GWh per bulan` })}
+      ${kpiCard({ icon: 'trendUp', color: y[niaYear()][m] >= y[niaYear() - 1][m] ? 'green' : 'red', label: `Kumulatif ${niaYear()}`, value: fmt.dec(y[niaYear()][m], 2), unit: 'GWh', delta: { val: niaPctTxt(niaPct(y[niaYear()][m], y[niaYear() - 1][m])), good: y[niaYear()][m] >= y[niaYear() - 1][m], label: `vs ${fmt.dec(y[niaYear() - 1][m], 2)} GWh s.d. ${NIA_BULAN[m]} ${niaYear() - 1}` }, foot: `rata-rata ${fmt.dec(y[niaYear()][m] / (m + 1), 2)} GWh per bulan` })}
       ${kpiCard({ icon: 'wallet', color: 'purple', label: 'Pendapatan Bulan Ini', value: fmt.rp(T.rp), delta: niaDelta(T.rp / 1e9, P && P.rp / 1e9, v => fmt.dec(v, 2), ' M', niaPrevLabel(m)), foot: `kumulatif ${fmt.rp(kumRp)}` })}
       ${kpiCard({ icon: 'percent', color: 'primary', label: 'Harga Rata-rata', value: fmt.num(T.rpkwh), unit: 'Rp/kWh', delta: niaDelta(T.rpkwh, P && P.rpkwh, v => fmt.num(v), ' Rp/kWh', niaPrevLabel(m)), foot: `kumulatif Rp ${fmt.num(kumRp / (kumKwh || 1))}/kWh` })}
     </div>
     <div class="grid grid-2">
-      <section class="card">${cardHead('Penjualan Kumulatif (GWh)', `${NIA_GS.tahun} vs ${NIA_GS.tahun - 1} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaKum" role="img" aria-label="Penjualan kumulatif"></canvas></div></section>
+      <section class="card">${cardHead('Penjualan Kumulatif (GWh)', `${niaYear()} vs ${niaYear() - 1} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaKum" role="img" aria-label="Penjualan kumulatif"></canvas></div></section>
       <section class="card">${cardHead('kWh & Pendapatan per Golongan', `${esc(niaMonthLabel(m))} · ${esc(niaUnitLabel(u))}`)}<div class="chart-box h-260"><canvas id="chNiaGolBar" role="img" aria-label="kWh dan rupiah per golongan"></canvas></div></section>
     </div>
     <section class="card">${cardHead('Rincian per Tarif', `${esc(niaUnitLabel(u))} · ${esc(niaMonthLabel(m))} · pelanggan, daya, kWh, rupiah`, `<span class="small muted">${rows.filter(r => r.tipe === 'tarif').length} tarif aktif</span>`)}
@@ -1217,14 +1219,14 @@ function pageNiagaPenjualan(root) {
           : `<tr><td class="muted" style="padding-left:24px">${esc(r.label)}</td><td class="num">${fmt.num(r.plg)}</td><td class="num">${fmt.num(r.va)}</td><td class="num">${fmt.num(r.kwh)}</td><td class="num">${fmt.num(r.rp)}</td><td class="num">${fmt.num(r.kwh ? r.rp / r.kwh : 0)}</td><td class="num">${fmt.num(r.plg ? r.kwh / r.plg : 0)}</td><td></td></tr>`).join('')}
         <tr class="row-total"><td><b>Jumlah ${esc(niaUnitLabel(u))}</b></td><td class="num"><b>${fmt.num(T.plg)}</b></td><td class="num"><b>${fmt.num(T.va)}</b></td><td class="num"><b>${fmt.num(T.kwh)}</b></td><td class="num"><b>${fmt.num(T.rp)}</b></td><td class="num">${fmt.num(T.rpkwh)}</td><td class="num">${fmt.num(T.plg ? T.kwh / T.plg : 0)}</td><td></td></tr>
       </tbody></table></div></section>
-    <section class="card">${cardHead('Per Unit Layanan', `${esc(niaMonthLabel(m))} dan kumulatif ${NIA_GS.tahun}`)}
-      <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">kWh bulan</th><th class="num">Rupiah bulan</th><th class="num">Rp/kWh</th><th class="num">Kum. GWh ${NIA_GS.tahun}</th><th class="num">Kum. GWh ${NIA_GS.tahun - 1}</th><th class="num">YoY</th><th class="num">Kum. Rupiah</th></tr></thead><tbody>
-        ${niaUnitRows(m).map(({ x, up3, t }) => { const yy = niaYoy('jual', x), p = niaPct(yy[2026][m], yy[2025][m]); return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.kwh)}</td><td class="num">${fmt.rp(t.rp)}</td><td class="num">${fmt.num(t.rpkwh)}</td><td class="num"><b>${fmt.dec(yy[2026][m], 2)}</b></td><td class="num muted">${fmt.dec(yy[2025][m], 2)}</td><td class="num ${p == null ? '' : p >= 0 ? 'c-green' : 'c-red'}">${niaPctTxt(p)}</td><td class="num">${fmt.rp(niaKum(x, m, 'rp'))}</td></tr>`; }).join('')}
+    <section class="card">${cardHead('Per Unit Layanan', `${esc(niaMonthLabel(m))} dan kumulatif ${niaYear()}`)}
+      <div class="table-wrap"><table><thead><tr><th>Unit</th><th class="num">kWh bulan</th><th class="num">Rupiah bulan</th><th class="num">Rp/kWh</th><th class="num">Kum. GWh ${niaYear()}</th><th class="num">Kum. GWh ${niaYear() - 1}</th><th class="num">YoY</th><th class="num">Kum. Rupiah</th></tr></thead><tbody>
+        ${niaUnitRows(m).map(({ x, up3, t }) => { const yy = niaYoy('jual', x), p = niaPct(yy[niaYear()][m], yy[niaYear() - 1][m]); return `<tr${up3 ? ' class="row-total"' : ''}><td><b>${esc(niaUnitLabel(x))}</b></td><td class="num">${fmt.num(t.kwh)}</td><td class="num">${fmt.rp(t.rp)}</td><td class="num">${fmt.num(t.rpkwh)}</td><td class="num"><b>${fmt.dec(yy[niaYear()][m], 2)}</b></td><td class="num muted">${fmt.dec(yy[niaYear() - 1][m], 2)}</td><td class="num ${p == null ? '' : p >= 0 ? 'c-green' : 'c-red'}">${niaPctTxt(p)}</td><td class="num">${fmt.rp(niaKum(x, m, 'rp'))}</td></tr>`; }).join('')}
       </tbody></table></div></section>`;
-  mkChart($('#chNiaKum'), { type: 'line', data: { labels: MONTHS, datasets: [lineDs(String(NIA_GS.tahun - 1), y[2025], C.orange, { fill: false, borderDash: [5, 4], borderWidth: 2 }), lineDs(String(NIA_GS.tahun), y[2026].map((v, i) => ms.includes(i) ? v : null), C.primary)] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
+  mkChart($('#chNiaKum'), { type: 'line', data: { labels: MONTHS, datasets: [lineDs(String(niaYear() - 1), y[niaYear() - 1], C.orange, { fill: false, borderDash: [5, 4], borderWidth: 2 }), lineDs(String(niaYear()), y[niaYear()].map((v, i) => ms.includes(i) ? v : null), C.primary)] }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.dec(c.parsed.y, 2)} GWh` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.dec(v, 0)) } } });
   mkChart($('#chNiaGolBar'), { type: 'bar', data: { labels: gol.map(g => g.nama), datasets: [barDs('kWh (ribu)', gol.map(g => Math.round(g.kwh / 1e3)), C.green, { yAxisID: 'y' }), barDs('Rupiah (juta)', gol.map(g => Math.round(g.rp / 1e6)), C.purple, { yAxisID: 'y1' })] }, options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmt.num(c.parsed.y)}` } } }, scales: { x: scaleX(), y: scaleY(v => fmt.num(v)), y1: scaleY(v => fmt.num(v), { position: 'right', grid: { display: false } }) } } });
   niaBind(root);
-  return { export: () => ({ name: `Niaga-Penjualan-${niaUnitLabel(u).replace(/\s+/g, '-')}-${NIA_BULAN[m]}-${NIA_GS.tahun}`, headers: ['Tarif', 'Pelanggan', 'Daya (VA)', 'kWh', 'Rupiah'], rows: [...rows.map(r => [r.label, r.plg, r.va, r.kwh, r.rp]), ['Jumlah', T.plg, T.va, T.kwh, T.rp]] }) };
+  return { export: () => ({ name: `Niaga-Penjualan-${niaUnitLabel(u).replace(/\s+/g, '-')}-${NIA_BULAN[m]}-${niaYear()}`, headers: ['Tarif', 'Pelanggan', 'Daya (VA)', 'kWh', 'Rupiah'], rows: [...rows.map(r => [r.label, r.plg, r.va, r.kwh, r.rp]), ['Jumlah', T.plg, T.va, T.kwh, T.rp]] }) };
 }
 
 /* ======================= PANTAU PADAM ======================= */
@@ -1237,7 +1239,7 @@ function bindLiveRange(apply) {
   const onChange = () => { const d = $('#liveDari').value, t = $('#liveTgl').value; if (d && t && liveSetRange(d, t)) apply(); };
   $('#liveDari').addEventListener('change', onChange); $('#liveTgl').addEventListener('change', onChange);
   const pre = $('[data-chips="livePreset"]'); if (pre) pre.addEventListener('chipchange', e => {
-    const v = e.detail, end = liveToday(); const start = v === 'bulan' ? end.slice(0, 8) + '01' : v === 'tahun' ? end.slice(0, 4) + '-01-01' : shiftDate(end, -(Number(v) - 1));
+    const v = e.detail, Y = appYear(), today = liveToday(); let end = today; const start = v === 'bulan' ? end.slice(0, 8) + '01' : v === 'tahun' ? (end = Y < Number(today.slice(0, 4)) ? `${Y}-12-31` : today, `${Y}-01-01`) : shiftDate(end, -(Number(v) - 1));
     if (liveSetRange(start, end)) apply();
   });
 }
@@ -1300,7 +1302,7 @@ function pagePadamLive(root) {
 
   root.innerHTML = `
     ${head(`<span class="live"><i></i>LIVE</span>&nbsp; Sumber: <b>Pantau Padam UP3 Masohi</b> · ${syncTxt} · pembaruan otomatis tiap 20 dtk${user ? ` · <span class="muted">${user}</span>` : ''}${LIVE.proxy ? '' : ` <button class="btn btn-ghost btn-xs" type="button" data-action="live-logout">Keluar</button>`}`)}
-    <div class="live-bar"><span class="small muted">Periode: <b>${periode}</b>${isRange ? ` (${nHari} hari)` : ''}</span>${chips('livePreset', [{ v: '1', label: 'Hari ini' }, { v: '7', label: '7 hari' }, { v: '30', label: '30 hari' }, { v: 'bulan', label: 'Bulan ini' }, { v: 'tahun', label: 'Tahun ini' }], isRange ? (dari === shiftDate(today, -6) && tgl === today ? '7' : dari === shiftDate(today, -29) && tgl === today ? '30' : dari === today.slice(0, 8) + '01' && tgl === today ? 'bulan' : dari === today.slice(0, 4) + '-01-01' && tgl === today ? 'tahun' : '') : (tgl === today ? '1' : ''))}</div>
+    <div class="live-bar"><span class="small muted">Periode: <b>${periode}</b>${isRange ? ` (${nHari} hari)` : ''}</span>${chips('livePreset', [{ v: '1', label: 'Hari ini' }, { v: '7', label: '7 hari' }, { v: '30', label: '30 hari' }, { v: 'bulan', label: 'Bulan ini' }, { v: 'tahun', label: appYear() === APP_Y_NOW ? 'Tahun ini' : `Tahun ${appYear()}` }], isRange ? (dari === shiftDate(today, -6) && tgl === today ? '7' : dari === shiftDate(today, -29) && tgl === today ? '30' : dari === today.slice(0, 8) + '01' && tgl === today ? 'bulan' : dari === today.slice(0, 4) + '-01-01' && tgl === today ? 'tahun' : '') : (tgl === today ? '1' : ''))}</div>
     ${LIVE.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Sinkronisasi gagal</b>${esc(LIVE.error)} <button class="btn btn-xs btn-outline" type="button" data-action="live-sync" style="margin-left:8px">Coba lagi</button></div></div>` : ''}
     ${!LIVE.lastSync && !LIVE.error ? `<div class="empty">Mengambil data gangguan ${periode} dari server…</div>` : `
     <div class="grid grid-4">
@@ -1524,7 +1526,7 @@ function pageKinerja(root) {
   const monthOpts = months.map((nm, i) => ({ v: String(i), label: `${nm} ${D.year}` }));
 
   root.innerHTML = `
-    ${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) ${esc(u.label)} s.d. ${esc(kinMonthName(m))} ${D.year} · ${S.total} sub-indikator terukur.`,
+    ${yearNote('kinerja', kinYearPick(), 'unggah Excel kinerja tahun baru lewat tombol Unggah Excel')}${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) ${esc(u.label)} s.d. ${esc(kinMonthName(m))} ${D.year} · ${S.total} sub-indikator terukur.`,
       selectHtml('kinUnit', unitOpts, u.key, 'select') + selectHtml('kinBulan', monthOpts, String(m), 'select') +
       (AUTH.can('data.edit') ? `<button class="btn btn-outline" type="button" data-kin="export" title="Unduh data kinerja (.xlsx) dalam format laporan">${icon('download')} Ekspor Data</button><button class="btn btn-outline" type="button" data-kin="upload" title="Unggah Laporan Pencapaian Kinerja (CSV/XLSX) untuk memperbarui semua data; template tersedia di dalamnya">${icon('arrowUp')} Impor Data</button><button class="btn btn-outline" type="button" data-kin="edit" title="Perbarui target & realisasi bulan ini">${icon('edit')} Edit Data</button><button class="btn btn-outline" type="button" data-kin="manage" title="Tambah bulan, unduh/impor berkas data, pulihkan">${icon('layers')} Kelola Data</button>` : ''))}
     <div class="live-bar">
