@@ -43,9 +43,12 @@ function pageDashboard(root) {
   root.innerHTML = `
     ${pageHead(`${greeting()}, ${esc(who.name)}`, `Anda masuk sebagai <b>${esc(who.role)}</b>. Berikut ringkasan aktivitas UP3 Masohi yang terintegrasi dan aktual hari ini.`, `<button class="btn btn-outline" type="button" data-action="lapor-padam">${icon('plus')} Lapor Gangguan</button>`)}
 ${(() => { const acts = typeof notifItems === 'function' ? notifItems() : []; const src = 'Pantau Padam, Neraca Daya, HOP BBM, Kinerja, dan Lisdes'; return `
-    <section class="card act-card">
-      ${cardHead('Perlu tindakan hari ini', acts.length ? `${acts.length} hal dari ${src}. Klik untuk membuka modulnya.` : `Dicek dari ${src}.`)}
-      ${acts.length ? `<div class="act-list">${acts.slice(0, 6).map(i => `<a class="act-item" href="${i.h}"><span class="ranked-thumb ${i.c}">${icon(i.ic)}</span><span class="ranked-text"><b>${esc(i.t)}</b><span>${esc(i.s)}</span></span>${icon('arrowRight', 'chev')}</a>`).join('')}${acts.length > 6 ? `<p class="small muted act-more">${acts.length - 6} hal lain ada di Notifikasi (ikon lonceng).</p>` : ''}</div>`
+    <section class="card act-card${acts.length ? ` act-hero sev-${acts[0].sev || 'info'}` : ''}">
+      ${cardHead(acts.length ? `<span class="act-cnt">${acts.length}</span>Perlu tindakan hari ini` : 'Perlu tindakan hari ini', acts.length ? `${acts.length} hal dari ${src}, diurutkan dari yang paling mendesak. Klik untuk membuka modulnya.` : `Dicek dari ${src}.`)}
+      ${acts.length ? (() => { const top = acts[0], rest = acts.slice(1, 7); return `<div class="act-split${rest.length ? '' : ' solo'}">
+        <a class="act-top sev-${top.sev || 'info'}" href="${top.h}"><span class="act-tag"><i></i>Paling mendesak</span><span class="act-top-row"><span class="ranked-thumb">${icon(top.ic)}</span><span class="ranked-text"><b>${esc(top.t)}</b><span>${esc(top.s)}</span></span></span><span class="act-cta">${notifCta(top.h)} ${icon('arrowRight')}</span></a>
+        ${rest.length ? `<div class="act-list">${rest.map(i => `<a class="act-item sev-${i.sev || 'info'}" href="${i.h}"><span class="ranked-thumb ${i.c}">${icon(i.ic)}</span><span class="ranked-text"><b>${esc(i.t)}</b><span><span class="act-sev">${esc(i.lab || 'Info')}</span>${esc(i.s)}</span></span>${icon('arrowRight', 'chev')}</a>`).join('')}${acts.length > 7 ? `<p class="small muted act-more">${acts.length - 7} hal lain ada di Notifikasi (ikon lonceng).</p>` : ''}</div>` : ''}
+      </div>`; })()
         : `<div class="act-ok">${icon('check')}<div><b>Tidak ada yang perlu ditangani.</b><span>Tidak ada padam aktif yang lama, semua sistem dalam status normal, dan indikator kinerja dalam target.</span></div></div>`}
     </section>
     <div class="grid grid-4">

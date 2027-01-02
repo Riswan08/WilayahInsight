@@ -1176,6 +1176,40 @@ html.dark .content [style*="color:"][style*="#B42318"]:not(:has(canvas, .leaflet
 .act-item .chev { width: 16px; height: 16px; color: var(--muted); flex: none; }
 .act-item .ranked-text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .act-more { grid-column: 1 / -1; margin: 2px 0 0; }
+/* Kartu "Perlu tindakan" gaya A+C: satu-satunya kartu bertepi warna & berlencana angka (efek isolasi), item paling mendesak tampil besar
+   dengan tombol aksi, sisanya daftar ringkas berlabel tingkat. Warna tingkat lewat --act (merah: padam lama/defisit, oranye: HOP kritis,
+   kuning: siaga/di bawah target/koneksi, biru: informasi). Tidak ada animasi. */
+.act-hero { --act: var(--primary); --act-soft: var(--primary-soft); --act-100: var(--primary-100); --act-ink: var(--primary-ink); border-left: 5px solid var(--act); }
+.act-hero.sev-merah { --act: var(--red); --act-soft: var(--red-soft); --act-100: var(--red-soft); --act-ink: var(--red-ink); }
+.act-hero.sev-oranye { --act: var(--orange); --act-soft: var(--orange-soft); --act-100: var(--orange-100); --act-ink: var(--orange-ink); }
+.act-hero.sev-kuning { --act: var(--amber); --act-soft: var(--amber-soft); --act-100: var(--amber-soft); --act-ink: var(--amber-ink); }
+.act-cnt { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--act); color: #fff; font-size: 13px; font-weight: 800; }
+.act-split { display: grid; grid-template-columns: minmax(280px, .85fr) 1.6fr; gap: 14px; align-items: stretch; }
+.act-split.solo { grid-template-columns: 1fr; }
+.act-split .act-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-content: start; }
+.act-top { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--act-soft); border: 1px solid var(--act-100); color: inherit; transition: border-color .18s var(--ease); }
+.act-top:hover { border-color: var(--act); }
+.act-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--act-ink); }
+.act-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--act); }
+.act-top-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.act-top-row .ranked-thumb { width: 44px; height: 44px; background: var(--act); color: #fff; }
+.act-top-row .ranked-thumb svg { width: 22px; height: 22px; }
+.act-top-row .ranked-text { min-width: 0; }
+.act-top-row .ranked-text b { display: block; font-size: 16px; font-weight: 800; line-height: 1.25; }
+.act-top-row .ranked-text span { display: block; font-size: 13px; color: var(--text-2); }
+.act-cta { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 12px; border-radius: 10px; background: var(--act); color: #fff; font-weight: 700; font-size: 13px; }
+.act-cta svg { width: 14px; height: 14px; }
+.act-hero .act-item { border-left: 3px solid var(--border); padding-left: 12px; }
+.act-hero .act-item.sev-merah { border-left-color: var(--red); background: color-mix(in srgb, var(--red-soft) 45%, var(--card)); }
+.act-hero .act-item.sev-oranye { border-left-color: var(--orange); background: color-mix(in srgb, var(--orange-soft) 45%, var(--card)); }
+.act-hero .act-item.sev-kuning { border-left-color: var(--amber); background: color-mix(in srgb, var(--amber-soft) 45%, var(--card)); }
+.act-hero .act-item.sev-info { border-left-color: var(--primary-100); }
+.act-hero .act-item:hover { border-color: var(--primary-100); }
+.act-item .ranked-text .act-sev { display: inline-block; margin: 0 6px 0 0; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: var(--primary-soft); color: var(--primary-ink); }
+.act-item.sev-merah .act-sev { background: var(--red); color: #fff; }
+.act-item.sev-oranye .act-sev { background: var(--orange); color: #fff; }
+.act-item.sev-kuning .act-sev { background: var(--amber-soft); color: var(--amber-ink); }
+@media (max-width: 900px) { .act-split { grid-template-columns: 1fr; } }
 .act-ok { display: flex; align-items: center; gap: 12px; color: var(--text-2); }
 .act-ok > svg { width: 22px; height: 22px; color: var(--green-ink); flex: none; }
 .act-ok b { display: block; color: var(--text); font-size: 14px; }

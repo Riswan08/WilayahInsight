@@ -277,21 +277,25 @@ function notifItems() {
   const items = [];
   try {
     if (typeof LIVE !== 'undefined' && liveAuthed()) {
-      liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
-    } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ ic: 'zap', c: 'bg-primary', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
-    if (typeof RDB !== 'undefined' && RDB.error) items.push({ ic: 'alert', c: 'bg-red', t: 'Lisdes Monitor bermasalah', s: RDB.error, h: '#/lisdes?view=rdb' });
+      liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ sev: 'merah', lab: 'Padam', ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
+    } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ sev: 'info', lab: 'Info', ic: 'zap', c: 'bg-primary', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
+    if (typeof RDB !== 'undefined' && RDB.error) items.push({ sev: 'kuning', lab: 'Koneksi', ic: 'alert', c: 'bg-red', t: 'Lisdes Monitor bermasalah', s: RDB.error, h: '#/lisdes?view=rdb' });
     if (typeof sisNeraca === 'function') {
-      const N = sisNeraca(SIS.ui.neracaTgl); N.rows.filter(r => r.status !== 'Aman').slice(0, 3).forEach(r => items.push({ ic: 'layers', c: r.status === 'Defisit' ? 'bg-red' : 'bg-amber', t: `Sistem ${r.sistem} ${r.status.toLowerCase()}`, s: `CAD ${fmt.dec(r.cad, 2)} MW · BP ${fmt.dec(r.bp, 2)} / DM ${fmt.dec(r.dm, 2)} MW · ${sisTglLabel(N.tgl)}`, h: '#/sistem?view=neraca' }));
-      const H = sisHop(SIS.ui.hopTgl); H.rows.filter(r => r.status === 'Defisit' || r.status === 'Kritis').slice(0, 3).forEach(r => items.push({ ic: 'truck', c: r.status === 'Defisit' ? 'bg-red' : 'bg-orange', t: `BBM ${r.pembangkit} ${r.status.toLowerCase()} · HOP ${r.hop} hari`, s: `Stock ${fmt.dec(r.stock, 1)} KL · ${r.avg} KL/hari · ${sisTglLabel(H.tgl)}`, h: '#/sistem?view=hop' }));
+      const N = sisNeraca(SIS.ui.neracaTgl); N.rows.filter(r => r.status !== 'Aman').slice(0, 3).forEach(r => items.push({ sev: r.status === 'Defisit' ? 'merah' : 'kuning', lab: r.status, ic: 'layers', c: r.status === 'Defisit' ? 'bg-red' : 'bg-amber', t: `Sistem ${r.sistem} ${r.status.toLowerCase()}`, s: `CAD ${fmt.dec(r.cad, 2)} MW · BP ${fmt.dec(r.bp, 2)} / DM ${fmt.dec(r.dm, 2)} MW · ${sisTglLabel(N.tgl)}`, h: '#/sistem?view=neraca' }));
+      const H = sisHop(SIS.ui.hopTgl); H.rows.filter(r => r.status === 'Defisit' || r.status === 'Kritis').slice(0, 3).forEach(r => items.push({ sev: r.status === 'Defisit' ? 'merah' : 'oranye', lab: r.status, ic: 'truck', c: r.status === 'Defisit' ? 'bg-red' : 'bg-orange', t: `BBM ${r.pembangkit} ${r.status.toLowerCase()} · HOP ${r.hop} hari`, s: `Stock ${fmt.dec(r.stock, 1)} KL · ${r.avg} KL/hari · ${sisTglLabel(H.tgl)}`, h: '#/sistem?view=hop' }));
     }
     if (typeof kinUnit === 'function') {
       const u = kinUnit('up3'); const m = u.nko.length - 1;
       u.kpi.filter(k => !k.isGroup && k.pencapaian[m] != null && k.pencapaian[m] < 100).sort((a, b) => a.pencapaian[m] - b.pencapaian[m]).slice(0, 3)
-        .forEach(k => items.push({ ic: 'activity', c: 'bg-amber', t: `${k.name} di bawah target`, s: `Pencapaian ${fmt.dec(k.pencapaian[m])}% · ${kinMonthName(m)} · UP3 Masohi`, h: '#/kinerja' }));
+        .forEach(k => items.push({ sev: 'kuning', lab: 'Target', ic: 'activity', c: 'bg-amber', t: `${k.name} di bawah target`, s: `Pencapaian ${fmt.dec(k.pencapaian[m])}% · ${kinMonthName(m)} · UP3 Masohi`, h: '#/kinerja' }));
     }
   } catch (e) { /* abaikan: sumber belum siap */ }
-  return items;
+  /* urut dari paling parah: merah (padam lama, defisit) · oranye (HOP kritis) · kuning (siaga, di bawah target, koneksi) · info; urutan di dalam tingkat dipertahankan */
+  return items.map((it, i) => [it, i]).sort((a, b) => (NOTIF_SEV_RANK[a[0].sev] ?? 9) - (NOTIF_SEV_RANK[b[0].sev] ?? 9) || a[1] - b[1]).map(x => x[0]);
 }
+const NOTIF_SEV_RANK = { merah: 0, oranye: 1, kuning: 2, info: 3 };
+/* label tombol aksi kartu "Perlu tindakan" menurut modul tujuan */
+const notifCta = h => h.startsWith('#/padam') ? 'Buka Pantau Padam' : h.includes('view=hop') ? 'Buka HOP BBM' : h.startsWith('#/sistem') ? 'Buka Neraca Daya' : h.startsWith('#/kinerja') ? 'Buka Kinerja' : h.startsWith('#/lisdes') ? 'Buka Lisdes' : 'Buka modul';
 function updateNotifBadge() { const d = $('#notifDot'); if (!d) return; const n = notifItems().length; d.textContent = n; d.hidden = !n; $('#notifBtn').setAttribute('aria-label', n ? `Notifikasi, ${n} perlu perhatian` : 'Notifikasi'); }
 function openNotif() {
   const items = notifItems();
