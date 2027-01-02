@@ -95,9 +95,11 @@ canvas { display: block; }
   position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w);
   background: var(--card); border-right: 1px solid var(--border);
   display: flex; flex-direction: column; padding: 20px 16px;
-  z-index: 40; transition: transform .3s var(--ease), width .32s var(--ease), padding .32s var(--ease);
+  z-index: 40; transition: transform .3s var(--ease), width .26s var(--ease), padding .26s var(--ease);
 }
-.main { flex: 1; margin-left: var(--sidebar-w); min-width: 0; display: flex; flex-direction: column; transition: margin-left .32s var(--ease); }
+.main { flex: 1; margin-left: var(--sidebar-w); min-width: 0; display: flex; flex-direction: column; transition: margin-left .26s var(--ease); }
+/* selama sidebar dilipat/dibentangkan: konten tidak menerima hover/klik (hindari repaint hover per frame) */
+html.sb-anim .content { pointer-events: none; }
 .content { padding: 8px 28px 40px; display: flex; flex-direction: column; gap: 20px; }
 
 /* ---------- Brand ---------- */
@@ -329,7 +331,7 @@ html.dark .nav a.active .nav-ico { background: var(--bg); }
 .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .chip {
   height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card);
-  font-size: 12px; font-weight: 600; color: var(--text-2); transition: all .18s var(--ease);
+  font-size: 12px; font-weight: 600; color: var(--text-2); transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
 }
 .chip:hover { border-color: var(--primary-100); color: var(--primary-600); }
 .chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-600); }
@@ -926,15 +928,16 @@ tr.row-total td { background: var(--primary-soft); font-weight: 600; border-top:
 .nav a { position: relative; }
 .nav a svg { transition: transform .22s var(--ease); }
 .nav a:hover .nav-ico { transform: scale(1.08); }
-.nav a .lbl { transition: opacity .18s var(--ease), width .3s var(--ease); white-space: nowrap; overflow: hidden; }
+.nav a .lbl { transition: opacity .18s var(--ease); white-space: nowrap; overflow: hidden; } /* lebar label tidak dianimasikan: lebar sidebar sudah bergerak, animasi lebar per label hanya menambah reflow */
 .nav-ind { position: absolute; z-index: 0; border-radius: 12px; background: var(--primary); pointer-events: none;
-  transition: top .32s var(--ease), left .32s var(--ease), width .32s var(--ease), height .32s var(--ease), background .25s, box-shadow .25s, opacity .2s; }
+  transition: top .26s var(--ease), left .26s var(--ease), width .26s var(--ease), height .26s var(--ease), background .25s, box-shadow .25s, opacity .2s; }
 .nav-ind.soft { background: var(--primary-soft); box-shadow: none; border-radius: 10px; }
 .nav-ind.off { opacity: 0; }
 .nav-ind.noanim { transition: none; }
 .nav-sub a.active::before { background: var(--primary); }
 /* submenu muncul bertahap */
-.nav-group.open > .nav-sub a { animation: subIn .32s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+/* sub-item beranimasi masuk hanya saat grup dibuka lewat tombolnya (.anim); render ulang nav saat pindah rute tidak memutar ulang animasi (sebelumnya sub-item berkedip hilang setiap klik sub-menu) */
+.nav-group.open.anim > .nav-sub a { animation: subIn .32s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes subIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 /* tombol ciut/bentang di tepi sidebar */
 .sb-toggle { position: absolute; top: 34px; right: -14px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--text-2);

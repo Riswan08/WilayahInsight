@@ -161,7 +161,7 @@ membaca langsung **Google Sheets sumber laporan** (`js/sistem-data.js`, `SIS_GS`
   **Impor Data** (role dengan hak edit) menerima CSV/XLSX hasil *Ekspor* tabel Looker Studio atau template MATA, disimpan per tanggal
   (`wilayah-sistem-data-v1`). Data langsung menimpa data impor/awal pada tanggal yang sama.
 - Rumus: CAD = DM − BP; status neraca dari rekap resmi (bila kosong: CAD ≤ 0 Defisit, CAD < 15% DM Siaga); HOP dari sheet (bila kosong
-  = stock ÷ rata-rata pemakaian); ambang HOP: Defisit ≤ 2 hari, Kritis 3–7, Siaga 8–14, Aman ≥ 15 (ubah di `SIS_HOP_AMBANG`).
+  = stock ÷ rata-rata pemakaian); ambang HOP: Defisit 0 hari (stok habis), Kritis 1–7, Siaga 8–14, Aman ≥ 15 (ubah di `SIS_HOP_AMBANG`). Tombol **Laporan WA** di halaman HOP (`js/hop-wa.js`) menyusun teks WhatsApp dan kartu PNG 1080px (ringkasan stok, grafik batang HOP per pembangkit dengan garis ambang 7/14 hari, pembangkit kritis/defisit, rincian per pembangkit); patokan tanggalnya H-1: tabel HOP bertanggal T memuat stok akhir hari T dan pemakaian hari itu, sehingga dilaporkan pada T+1 (tanggal laporan bisa diubah di modal), berbeda dengan laporan beban puncak yang bertanggal hari itu juga.
 - Sistem (neraca) dipadankan dengan pembangkit (HOP) lewat kata pada nama, sehingga kolom HOP BBM tampil di rincian neraca dan
   ULP/sistem tampil di rincian HOP. Notifikasi lonceng menampilkan sistem siaga/defisit dan BBM kritis/defisit.
 - Kedua halaman menyematkan laporan Looker Studio (iframe `lookerstudio.google.com/embed/reporting/…/page/…`, tombol

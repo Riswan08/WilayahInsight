@@ -26,10 +26,11 @@ const SIS_C = typeof C !== 'undefined' ? C : { green: '#33A04A', yellow: '#F4D23
 const SIS_STATUS = {
   Aman: { cls: 'bg-green', color: SIS_C.green }, Siaga: { cls: 'bg-amber', color: SIS_C.yellow }, Defisit: { cls: 'bg-red', color: SIS_C.red },
 };
-/* Ambang HOP (hari) — meniru legenda laporan: Defisit / Kritis / Siaga / Aman */
+/* Ambang HOP (hari) mengikuti legenda laporan: Defisit hanya bila HOP 0 hari (stok tidak cukup untuk satu hari pemakaian),
+   Kritis 1–7 hari, Siaga 8–14 hari, Aman ≥ 15 hari. HOP dibulatkan ke bawah (stock ÷ rata-rata pemakaian). */
 const SIS_HOP_AMBANG = [
-  { id: 'Defisit', max: 2, cls: 'bg-red', color: '#B42318', hint: '≤ 2 hari' },
-  { id: 'Kritis', max: 7, cls: 'bg-orange', color: SIS_C.red, hint: '3–7 hari' },
+  { id: 'Defisit', max: 0, cls: 'bg-red', color: '#B42318', hint: '0 hari' },
+  { id: 'Kritis', max: 7, cls: 'bg-orange', color: SIS_C.red, hint: '1–7 hari' },
   { id: 'Siaga', max: 14, cls: 'bg-amber', color: SIS_C.yellow, hint: '8–14 hari' },
   { id: 'Aman', max: Infinity, cls: 'bg-green', color: SIS_C.green, hint: '≥ 15 hari' },
 ];

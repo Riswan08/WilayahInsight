@@ -1,0 +1,151 @@
+/* ============================================================
+   Tema "Aurora": lapisan latar gradien teal di atas tata letak bawaan MATA.
+   Hanya mengubah latar bagian atas area utama (bilah atas + kepala halaman) dan warna teks/kontrol
+   yang berada di atasnya. Sidebar, kartu, grafik, dan komponen lain tetap memakai gaya bawaan.
+   Aktif bila <html class="aurora">. Dimatikan: hapus kelas itu.
+   ============================================================ */
+html.aurora {
+  --aurora-h: 380px;
+  --aurora-ink: #0B3B40;
+  /* satu gradien linear (tanpa orb radial). Gelap sampai 68% tinggi pita (#236B70, putih 6,2:1) karena kepala halaman
+     dengan aksi dua baris mencapai 235px; baru setelah itu melebur ke kanvas. */
+  --aurora: linear-gradient(180deg, #0A3A3F 0%, #134D53 35%, #236B70 68%, var(--bg) 100%);
+  --aurora-bar: rgba(11, 59, 64, .88);
+  --aurora-live: #F26B6B;     /* titik LIVE di atas teal: 3,2:1 (non-teks) */
+}
+html.aurora.dark {
+  --aurora: linear-gradient(180deg, #06272B 0%, #0B3B40 35%, #114A50 68%, var(--bg) 100%);
+  --aurora-bar: rgba(6, 39, 43, .9);
+}
+
+/* pita gradien di belakang bilah atas & kepala halaman */
+html.aurora .main { position: relative; }
+html.aurora .main::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--aurora-h); background: var(--aurora); pointer-events: none; z-index: 0; }
+html.aurora .content { position: relative; z-index: 1; }
+
+/* bilah atas: transparan di atas gradien, kaca gelap saat digulir */
+html.aurora .topbar { background: transparent; backdrop-filter: none; color: #fff; transition: background .3s, box-shadow .3s; }
+/* satu-satunya blur & bayangan: bilah atas saat melayang di atas konten yang menggulung */
+html.aurora .topbar.scrolled { background: var(--aurora-bar); backdrop-filter: blur(10px); box-shadow: 0 10px 30px -20px rgba(0, 0, 0, .5); }
+html.aurora .topbar-title { color: #fff; }
+html.aurora .topbar .icon-btn, html.aurora .topbar .clock, html.aurora .topbar .search, html.aurora .topbar .user {
+  background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .26); color: #fff;
+}
+html.aurora .topbar .icon-btn:hover, html.aurora .topbar .user:hover, html.aurora .topbar .clock:hover { background: rgba(255, 255, 255, .22); color: #fff; }
+html.aurora .topbar .clock b, html.aurora .topbar .user-name, html.aurora .topbar .search input { color: #fff; }
+html.aurora .topbar .clock small, html.aurora .topbar .clock b .ck-sec, html.aurora .topbar .user-role, html.aurora .topbar .search input::placeholder { color: rgba(255, 255, 255, .72); }
+html.aurora .topbar .clock svg { color: #F4D23A; }
+html.aurora .topbar .clock .ck-moon { color: #BFE3F7; }
+html.aurora .topbar .search:focus-within { border-color: rgba(255, 255, 255, .7); outline-color: #fff; }
+html.aurora .topbar .badge-dot { box-shadow: 0 0 0 2px var(--aurora-ink); }
+html.aurora .topbar :focus-visible, html.aurora .page-head :focus-visible { outline-color: #fff; }
+/* panel yang dibuka dari bilah atas kembali ke warna teks bawaan */
+html.aurora .topbar .user-menu, html.aurora .topbar [id*="notif"]:not(.icon-btn):not(.badge-dot), html.aurora .topbar .search-results, html.aurora .topbar .popover { color: var(--text); }
+
+/* kepala halaman di atas gradien */
+html.aurora .page-head h2 { color: #fff; }
+html.aurora .page-head p { color: rgba(255, 255, 255, .82); }
+html.aurora .page-head p b, html.aurora .page-head p strong { color: #fff; }
+html.aurora .page-actions .btn-outline, html.aurora .page-actions .pill-date, html.aurora .page-actions .select, html.aurora .page-actions .range-tools, html.aurora .page-actions .seg {
+  background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .35); color: #fff;
+}
+html.aurora .page-actions .pill-date svg, html.aurora .page-actions .range-tools label { color: rgba(255, 255, 255, .8); }
+html.aurora .page-actions .btn-outline:hover { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .5); color: #fff; }
+html.aurora .page-actions .seg button { color: rgba(255, 255, 255, .85); }
+html.aurora .page-actions .seg button.active { background: #fff; color: var(--aurora-ink); }
+html.aurora .page-actions .seg button.active svg { color: var(--aurora-ink); }
+html.aurora .page-actions .select option { color: var(--text); }
+html.aurora .page-actions .btn-primary { background: #fff; color: var(--aurora-ink); border-color: #fff; }
+html.aurora .page-actions .btn-primary:hover { background: #E8F3F2; color: var(--aurora-ink); }
+html.aurora .page-actions .live { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .25); }
+html.aurora .page-actions .live i { background: var(--aurora-live); }
+html.aurora .page-head .live { background: rgba(255, 255, 255, .14); color: #fff; }
+
+html.aurora .live-bar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px; margin-top: 0; }
+@media (max-width: 1024px) { html.aurora { --aurora-h: 360px; } }
+@media (max-width: 640px) { html.aurora { --aurora-h: 340px; } html.aurora .topbar .menu-btn { color: #fff; } }
+@media (prefers-reduced-motion: reduce) { html.aurora .topbar { transition: none; } }
+
+/* ---------- Ukuran ringkas: bilah atas & sidebar lebih kecil (mengikuti prototipe) ---------- */
+html.aurora { --topbar-h: 60px; --sidebar-w: 228px; --sidebar-mini: 64px; }
+html.aurora .topbar { padding: 0 24px; gap: 12px; }
+html.aurora .topbar-title { font-size: 17px; }
+html.aurora .topbar-right { gap: 8px; }
+html.aurora .topbar .icon-btn { width: 38px; height: 38px; }
+html.aurora .topbar .icon-btn svg { width: 18px; height: 18px; }
+html.aurora .topbar .search { height: 38px; width: 280px; padding: 0 13px; gap: 8px; }
+html.aurora .topbar .search svg { width: 16px; height: 16px; }
+html.aurora .topbar .clock { height: 38px; padding: 0 11px 0 9px; gap: 7px; }
+html.aurora .topbar .clock svg { width: 16px; height: 16px; }
+html.aurora .topbar .clock b { font-size: 12.5px; }
+html.aurora .topbar .clock small { font-size: 10px; }
+html.aurora .topbar .user { padding: 3px 8px 3px 3px; gap: 8px; }
+html.aurora .topbar .user .avatar { width: 32px; height: 32px; font-size: 12px; }
+html.aurora .topbar .user-name { font-size: 13px; }
+html.aurora .topbar .user-role { font-size: 11px; }
+html.aurora .content { padding-left: 24px; padding-right: 24px; }
+html.aurora .page-head { padding-top: 4px; }
+html.aurora .page-head h2 { font-size: 22px; }
+
+html.aurora .sidebar { padding: 14px 12px; }
+/* lockup selebar pil menu (lebar dalam sidebar 204px): ikon 42px + celah 8px + teks 154px;
+   wordmark (1332:280) + tagline (666:44) pada 154px tingginya ≈ 42px, sama dengan ikon */
+html.aurora .brand { padding: 0 0 22px; gap: 8px; align-items: center; }   /* 22px ke menu pertama: bawaan 16px terasa mepet setelah lockup membesar */
+html.aurora .brand-mark { width: 42px; height: 42px; border-radius: 11px; }
+html.aurora .brand-text { flex: 1; width: auto; max-width: none; height: auto; justify-content: center; }
+html.aurora .brand-tag { margin-top: 0; }
+html.aurora .nav { gap: 2px; }
+html.aurora .nav a { min-height: 38px; padding: 5px 8px 5px 6px; font-size: 13.5px; gap: 9px; border-radius: 10px; }
+html.aurora .nav-sub a { min-height: 36px; padding: 6px 10px 6px 21px; margin-left: 12px; font-size: 13px; } /* indentasi sub-item dirapatkan agar label terpanjang ("Ringkasan & Peta Risiko") tetap satu baris di sidebar 228px; titik penanda di kiri 9px */
+html.aurora .nav-sub a::before { left: 9px; }
+html.aurora .nav-ico { width: 26px; height: 26px; border-radius: 8px; }
+html.aurora .nav-ico svg { width: 15px; height: 15px; }
+html.aurora .nav-ind { border-radius: 10px; }
+html.aurora .sb-toggle { top: 22px; width: 24px; height: 24px; right: -12px; }
+html.aurora .sb-toggle svg { width: 13px; height: 13px; }
+html.aurora .theme-btn { width: 40px; height: 40px; }
+html.aurora .theme-btn svg { width: 18px; height: 18px; }
+@media (min-width: 1025px) {
+  /* mode rail: lebar mini harus menang atas --sidebar-w tema di atas (spesifisitas sama, urutan menentukan) */
+  html.aurora.sb-mini { --sidebar-w: var(--sidebar-mini); }
+  html.aurora.sb-mini .sidebar { padding: 12px 8px; }
+  html.aurora.sb-mini .brand { padding-bottom: 18px; }
+  html.aurora.sb-mini .nav-ico { width: 30px; height: 30px; border-radius: 9px; }
+  html.aurora.sb-mini .nav-ico svg { width: 17px; height: 17px; }
+  html.aurora.sb-mini .nav a { min-height: 40px; }
+  html.aurora.sb-mini .sidebar-card .btn { width: 40px; height: 40px; }
+  html.aurora.sb-mini .sidebar-card .btn svg { width: 18px; height: 18px; }
+}
+@media (max-width: 640px) { html.aurora .topbar { padding: 0 12px; } html.aurora .content { padding-left: 14px; padding-right: 14px; } }
+
+/* ---------- Kanvas: warna permukaan prototipe (putih kehijauan), kartu tetap putih ---------- */
+html.aurora {
+  --bg: #EEF3F2;
+  --bg-2: #E5EDEB;
+  --cream: #F4F8F7;
+  --warm: #F4F8F7;
+  --track: #E1EAE8;
+  --row-hover: #F2F7F6;
+  --primary-faint: #F1F6F5;
+  --border: #DEE8E6;
+  --border-strong: #CBDAD7;
+  --shadow: 0 1px 2px rgba(12, 43, 47, .05), 0 14px 34px -22px rgba(12, 43, 47, .28);
+  --shadow-lg: 0 12px 40px -12px rgba(12, 43, 47, .25);
+}
+/* mode gelap: permukaan teal gelap prototipe agar kartu menyatu dengan gradien */
+html.aurora.dark {
+  --bg: #081B1E;
+  --card: #10292D;
+  --bg-2: #15343A;
+  --cream: #0C2327;
+  --warm: #0E272B;
+  --track: #1E3D42;
+  --row-hover: #15343A;
+  --input-bg: #0A2024;
+  --primary-faint: #0E272B;
+  --border: #1D393E;
+  --border-strong: #2A4C51;
+  --border-2: #2A4C51;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 14px 34px -22px rgba(0, 0, 0, .6);
+  --shadow-lg: 0 12px 40px -12px rgba(0, 0, 0, .7);
+}

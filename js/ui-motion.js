@@ -88,7 +88,9 @@ function uiSetMini(on, persist = true) {
   const b = $('#sbToggle'); if (b) { b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', on ? 'Bentangkan menu' : 'Ciutkan menu'); b.title = on ? 'Bentangkan menu' : 'Ciutkan menu'; }
   if (persist) UI.save({ mini: !!on });
   uiFlyHide(true);
-  [60, 200, 360].forEach(t => setTimeout(uiNavIndicator, t)); // ikuti perubahan lebar
+  // tandai selama transisi lebar (260ms): konten tanpa pointer-events, grafik menunda resize (Chart.defaults.resizeDelay)
+  const h = document.documentElement; h.classList.add('sb-anim'); clearTimeout(uiSetMini._t); uiSetMini._t = setTimeout(() => { h.classList.remove('sb-anim'); if (typeof chartsFlushResize === 'function') chartsFlushResize(); }, 300);
+  [60, 160, 300].forEach(t => setTimeout(uiNavIndicator, t)); // ikuti perubahan lebar
 }
 
 /* ---------- Tema terang / gelap ---------- */

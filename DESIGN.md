@@ -16,6 +16,10 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
   dan gradien `--brand-grad`; di luar itu warna dipakai sebagai warna pekat, bukan gradien.
 - Gerak khas: "pil biru meluncur" pada item nav aktif dan mata MATA yang berkedip pada loader/sapaan.
   Keduanya menandai keadaan (navigasi berpindah, aplikasi sedang memuat), bukan hiasan.
+- Tema "Aurora" (css/aurora.css, aktif lewat `html.aurora`): satu pita gradien teal di belakang bilah atas dan kepala
+  halaman, melebur ke kanvas. Alasan: memisahkan dua tingkat hierarki pada tiap layar, zona konteks (judul, sapaan,
+  tanggal, aksi halaman) dari zona kerja (kartu data), sehingga mata langsung turun ke kartu. Gradien linear saja,
+  tanpa orb radial, tanpa diulang di bagian lain. Tata letak, kartu, grafik, dan sidebar tidak diubah oleh tema ini.
 
 ## Palet
 
@@ -23,6 +27,10 @@ Inti (dari logo): biru `#1F6FE0` (primer), hijau `#33A04A`, kuning `#F4D23A`, or
 Semantik: merah `#E04545` (bahaya), amber `#E0A312` (peringatan; turunan kuning agar terbaca), biru langit `#2DA7E8`
 dan navy `#163A7A` (kategori kedua dari keluarga biru; menggantikan ungu dan teal yang tidak ada di logo).
 Netral: teks `#14213D`, teks-2 `#3E4C68`, redup `#5C6B86`, garis `#E3E9F2`, kanvas `#F3F6FB`, kartu putih.
+Permukaan Aurora: pita teal `#0A3A3F → #134D53 → #236B70` (biru-hijau, peralihan biru→hijau logo yang digelapkan agar
+teks putih ≥ 4,5:1 di seluruh pita; netral terhadap merah/amber/hijau status di kartu), kanvas terang `#EEF3F2`,
+garis `#DEE8E6`; mode gelap kanvas `#081B1E`, kartu `#10292D`, garis `#1D393E`. Teal hanya untuk pita dan kanvas,
+tidak pernah untuk isian grafik atau badge status.
 
 Aturan pakai:
 - Warna pekat dipakai untuk isian grafik, bilah, titik peta, dan latar tombol primer.
@@ -30,7 +38,10 @@ Aturan pakai:
   lunak. Mode gelap memakai warna pekat yang sudah cukup kontras (4,5–7:1). Jangan menaruh warna pekat sebagai teks
   kecil di mode terang.
 - Satu aksen per layar: tombol primer biru. Kartu, judul, dan ikon tidak memakai biru sebagai latar.
-- Gradien hanya `--brand-grad` (logo). Tidak ada gradien pada avatar, kartu, splash, atau latar halaman.
+  Di atas pita Aurora tombol primer menjadi putih bertinta teal (biru 2,5:1 di teal gelap tidak cukup; putih 15:1),
+  kontrol lain isian putih 12% bergaris putih 26–35%, teks putih.
+- Gradien hanya `--brand-grad` (logo) dan pita Aurora (hierarki, lihat Identitas). Tidak ada gradien pada avatar,
+  kartu, splash, tombol, atau latar di luar pita.
 
 ## Tipografi
 
@@ -46,7 +57,11 @@ Aturan pakai:
 - Bayangan hanya untuk lapisan yang benar-benar melayang: modal, menu akun, toast, flyout nav rail, laci sidebar HP.
 - Radius: kartu 18, kontrol (tombol, pencarian, jam, tombol ikon) 12, elemen dalam 8–10,
   pil 999 hanya untuk badge status dan chip filter.
-- Blur latar hanya pada bilah atas (konten menggulung di bawahnya). Modal dan sapaan memakai scrim pekat.
+- Blur latar hanya pada bilah atas, dan hanya saat halaman sudah digulir (bilah melayang di atas konten);
+  saat di puncak bilah transparan di atas pita. Kontrol di bilah dan kepala halaman tanpa blur. Modal dan sapaan
+  memakai scrim pekat. Bilah atas yang melayang boleh berbayangan (lapisan yang benar-benar melayang).
+- Baris catatan sumber (`.live-bar`) di bawah kepala halaman memakai permukaan kartu agar teks gelapnya tidak
+  jatuh di zona peralihan gradien.
 - Satu lapis kontainer per kelompok: ikon KPI polos tanpa kotak, strip statistik tanpa kotak ikon.
 
 ## Komponen
@@ -56,8 +71,9 @@ Aturan pakai:
   truk = pasokan BBM, rumah = desa berlistrik, aktivitas = kinerja, dompet = anggaran, tautan keluar = situs lain.
 - Tautan internal tanpa panah; tautan ke aplikasi lain (Lisdes Monitor, Pantau Padam) memakai ikon tautan keluar.
 - Keadaan kosong/memuat/galat menyebut sebab dan satu aksi berikutnya (unggah, impor, salin tahun, masuk akun).
-- Navigasi: sidebar 252px dengan item aktif berupa pil biru meluncur; mode rail 72px dengan tooltip + flyout; di HP
-  menjadi laci dengan tombol "Buka menu", Escape menutup, fokus kembali ke tombol.
+- Navigasi: sidebar 228px dengan item aktif berupa pil biru meluncur; mode rail 64px dengan tooltip + flyout; di HP
+  menjadi laci dengan tombol "Buka menu", Escape menutup, fokus kembali ke tombol. Lockup merek (ikon 42px +
+  wordmark + tagline) selebar pil menu. Bilah atas 60px, kontrolnya 38px (sasaran sentuh HP tetap ≥ 44px lewat area ketuk).
 
 ## Gerak (MOTION 2)
 
@@ -76,5 +92,5 @@ Aturan pakai:
 
 ## Yang tidak dipakai
 
-Gradien biru-ungu, kaca di banyak lapisan, glow, grid latar, emoji di UI, badge "Baru/Beta", panah di setiap tombol,
-angka tanpa sumber, testimoni, logo "dipercaya oleh", kartu fitur seragam tanpa hierarki.
+Gradien biru-ungu, orb radial di belakang judul, kaca di banyak lapisan, glow, grid latar, emoji di UI, badge "Baru/Beta",
+panah di setiap tombol, angka tanpa sumber, testimoni, logo "dipercaya oleh", kartu fitur seragam tanpa hierarki.

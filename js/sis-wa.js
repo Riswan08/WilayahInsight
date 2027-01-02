@@ -72,6 +72,7 @@ function sisWaTxt(ctx, s, x, y, o = {}) {
   ctx.fillText(t, x, y); return ctx.measureText(t).width;
 }
 function sisWaWrap(ctx, s, maxW, font) { ctx.font = font; const out = []; String(s).split(/\n/).forEach(par => { let line = ''; par.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); out.push(line); }); return out; }
+const sisWaBrand = () => Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark-v2.png')]).then(([logo, pln, dnt, wm]) => ({ logo, pln, dnt, wm }));
 const sisWaImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 
 /* ---------- kanvas: potret peta (ubin OSM + titik status + label) ---------- */
@@ -168,27 +169,7 @@ async function sisWaCard(D, opt, mapCv) {
   let y = 0; const yHead = 176, yKpi = yHead + 26, kpiH = 118, yMapT = yKpi + kpiH + 30, yMap = yMapT + 30, yRiskT = yMap + mapH + 30, yRisk = yRiskT + 28, yTblT = yRisk + riskH + 30, yTbl = yTblT + 30, yNote = yTbl + tblH + 18, yFoot = yNote + noteH + 10, footH = 100, H = yFoot + footH;
   const S2 = SIS_WA_SCALE; const cv = document.createElement('canvas'); cv.width = W * S2; cv.height = H * S2; const ctx = cv.getContext('2d'); ctx.scale(S2, S2); // piksel 2×, koordinat logis 1080
   ctx.imageSmoothingQuality = 'high'; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
-  /* kepala: pita navy, ikon aplikasi MATA, judul, pelat putih berisi logo Danantara + PLN sejajar */
-  const g = ctx.createLinearGradient(0, 0, W, yHead); g.addColorStop(0, '#0B1B3A'); g.addColorStop(1, '#163A7A'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, yHead);
-  ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yHead - 5, W, 5);
-  const LS = 108, LX = PAD, LY = (yHead - 5 - LS) / 2; // ikon MATA (kotak, sudut membulat) dengan bayangan lembut
-  if (logo) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; sisWaRR(ctx, LX, LY, LS, LS, LS * .22); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); ctx.save(); sisWaRR(ctx, LX, LY, LS, LS, LS * .22); ctx.clip(); ctx.drawImage(logo, LX, LY, LS, LS); ctx.restore(); }
-  const TX = LX + LS + 24;
-  sisWaTxt(ctx, 'LAPORAN BEBAN PUNCAK MALAM', TX, 79, { size: 30, weight: 800, color: '#fff' });
-  sisWaTxt(ctx, `PLN UP3 Masohi · ${sisWaHari(N.tgl)}${opt.jam ? ' · ' + opt.jam : ''}`, TX, 112, { size: 18, weight: 500, color: 'rgba(255,255,255,.86)' });
-  ctx.font = '700 12.5px Inter, system-ui, sans-serif'; const pt = `NERACA DAYA SISTEM · ${S.n} SISTEM PEMBANGKIT`; const pw = ctx.measureText(pt).width + 28;
-  sisWaRR(ctx, TX, 128, pw, 26, 13); ctx.fillStyle = 'rgba(255,214,107,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,214,107,.5)'; ctx.lineWidth = 1; ctx.stroke();
-  sisWaTxt(ctx, pt, TX + pw / 2, 146, { size: 12.5, weight: 700, color: '#FFD66B', align: 'center' });
-  /* pelat logo mitra: Danantara (kiri) dan PLN (kanan), dipisah garis tipis, latar putih agar logo hitam/biru terbaca */
-  const dH = 34, dW = dnt ? dH * dnt.width / dnt.height : 0, pH = 40, pW = pln ? pH * pln.width / pln.height : 0, PP = 16, GAP = 16;
-  const plateW = PP + dW + (dnt && pln ? GAP * 2 + 1 : 0) + pW + PP, plateH = 76, plateX = W - PAD - plateW, plateY = (yHead - 5 - plateH) / 2;
-  if (dnt || pln) {
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5; sisWaRR(ctx, plateX, plateY, plateW, plateH, 18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
-    let lx = plateX + PP;
-    if (dnt) { ctx.drawImage(dnt, lx, plateY + (plateH - dH) / 2, dW, dH); lx += dW + GAP; }
-    if (dnt && pln) { ctx.fillStyle = 'rgba(20,33,61,.16)'; ctx.fillRect(lx, plateY + 16, 1, plateH - 32); lx += 1 + GAP; }
-    if (pln) ctx.drawImage(pln, lx, plateY + (plateH - pH) / 2, pW, pH);
-  }
+  sisWaDrawHead(ctx, W, PAD, yHead, { logo, pln, dnt }, { title: 'LAPORAN BEBAN PUNCAK MALAM', sub: `PLN UP3 Masohi · ${sisWaHari(N.tgl)}${opt.jam ? ' · ' + opt.jam : ''}`, pill: `NERACA DAYA SISTEM · ${S.n} SISTEM PEMBANGKIT` });
   /* KPI 4 ubin */
   const tiles = [
     { l: 'DAYA MAMPU (DM)', v: d2(S.dm), u: 'MW', f: `Daya Pasang (DP) ${d2(S.dp)} MW`, c: C.primary },
@@ -255,20 +236,49 @@ async function sisWaCard(D, opt, mapCv) {
   });
   /* catatan */
   if (noteLines.length) { sisWaRR(ctx, PAD, yNote, IW, noteH, 14); ctx.fillStyle = '#FFF8E6'; ctx.fill(); ctx.strokeStyle = 'rgba(224,163,18,.35)'; ctx.stroke(); noteLines.forEach((ln, i) => sisWaTxt(ctx, ln, PAD + 24, yNote + 32 + i * 22, { size: 15, weight: i ? 500 : 600, color: '#5B4300' })); }
-  /* kaki */
+  sisWaDrawFoot(ctx, W, PAD, yFoot, footH, H, { pln, dnt, wm }, 'Sumber: Menu Sistem – Neraca Daya 2026 Aplikasi MATA');
+  return cv;
+}
+
+/* ---------- kanvas: kepala & kaki bersama (dipakai laporan Beban Puncak dan HOP BBM) ---------- */
+/* kepala: pita navy, ikon aplikasi MATA, judul, pelat putih berisi logo Danantara + PLN sejajar */
+function sisWaDrawHead(ctx, W, PAD, yHead, img, o) {
+  const { logo, pln, dnt } = img;
+  const g = ctx.createLinearGradient(0, 0, W, yHead); g.addColorStop(0, '#0B1B3A'); g.addColorStop(1, '#163A7A'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, yHead);
+  ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yHead - 5, W, 5);
+  const LS = 108, LX = PAD, LY = (yHead - 5 - LS) / 2; // ikon MATA (kotak, sudut membulat) dengan bayangan lembut
+  if (logo) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; sisWaRR(ctx, LX, LY, LS, LS, LS * .22); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); ctx.save(); sisWaRR(ctx, LX, LY, LS, LS, LS * .22); ctx.clip(); ctx.drawImage(logo, LX, LY, LS, LS); ctx.restore(); }
+  const TX = LX + LS + 24;
+  sisWaTxt(ctx, o.title, TX, 79, { size: 30, weight: 800, color: '#fff' });
+  sisWaTxt(ctx, o.sub, TX, 112, { size: 18, weight: 500, color: 'rgba(255,255,255,.86)' });
+  ctx.font = '700 12.5px Inter, system-ui, sans-serif'; const pw = ctx.measureText(o.pill).width + 28;
+  sisWaRR(ctx, TX, 128, pw, 26, 13); ctx.fillStyle = 'rgba(255,214,107,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,214,107,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  sisWaTxt(ctx, o.pill, TX + pw / 2, 146, { size: 12.5, weight: 700, color: '#FFD66B', align: 'center' });
+  /* pelat logo mitra: Danantara (kiri) dan PLN (kanan), dipisah garis tipis, latar putih agar logo hitam/biru terbaca */
+  const dH = 34, dW = dnt ? dH * dnt.width / dnt.height : 0, pH = 40, pW = pln ? pH * pln.width / pln.height : 0, PP = 16, GAP = 16;
+  const plateW = PP + dW + (dnt && pln ? GAP * 2 + 1 : 0) + pW + PP, plateH = 76, plateX = W - PAD - plateW, plateY = (yHead - 5 - plateH) / 2;
+  if (dnt || pln) {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5; sisWaRR(ctx, plateX, plateY, plateW, plateH, 18); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+    let lx = plateX + PP;
+    if (dnt) { ctx.drawImage(dnt, lx, plateY + (plateH - dH) / 2, dW, dH); lx += dW + GAP; }
+    if (dnt && pln) { ctx.fillStyle = 'rgba(20,33,61,.16)'; ctx.fillRect(lx, plateY + 16, 1, plateH - 32); lx += 1 + GAP; }
+    if (pln) ctx.drawImage(pln, lx, plateY + (plateH - pH) / 2, pW, pH);
+  }
+}
+/* kaki: sumber + cap waktu di kiri; logo MATA, PLN, Danantara di kanan */
+function sisWaDrawFoot(ctx, W, PAD, yFoot, footH, H, img, src) {
+  const { pln, dnt, wm } = img;
   ctx.fillStyle = '#F4F7FC'; ctx.fillRect(0, yFoot, W, H - yFoot); ctx.fillStyle = '#FFD66B'; ctx.fillRect(0, yFoot, W, 3);
   const fMid = yFoot + footH / 2;
-  sisWaTxt(ctx, 'Sumber: Menu Sistem – Neraca Daya 2026 Aplikasi MATA', PAD, fMid - 4, { size: 13.5, weight: 600, color: C.text });
+  sisWaTxt(ctx, src, PAD, fMid - 4, { size: 13.5, weight: 600, color: C.text });
   sisWaTxt(ctx, `Dibuat otomatis oleh MATA · ${location.host} · ${new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, PAD, fMid + 18, { size: 13, weight: 500, color: C.muted });
-  { let fx = W - PAD; // kaki kanan: logo horizontal MATA (wordmark + tagline), lalu PLN dan Danantara di kirinya
-    if (wm) { const tag = 'Manajemen Aktivitas Terintegrasi & Aktual', ts = 6.8, bh = 36, bw = bh * wm.width / wm.height; ctx.font = `700 ${ts}px Inter, system-ui, sans-serif`; const tagW = ctx.measureText(tag).width;
-      const blkW = Math.max(bw, tagW), bx = fx - blkW / 2 - bw / 2, by = fMid - (bh + 3 + ts) / 2;
-      ctx.drawImage(wm, bx, by, bw, bh); sisWaTxt(ctx, tag, bx + bw / 2, by + bh + 3 + ts * .78, { size: ts, weight: 700, color: C.navy, align: 'center' }); fx -= blkW + 22;
-      ctx.fillStyle = 'rgba(20,33,61,.14)'; ctx.fillRect(fx + 4, fMid - 18, 1, 36); fx -= 14; }
-    if (pln) { const h2 = 30, w2 = h2 * pln.width / pln.height; fx -= w2; ctx.drawImage(pln, fx, fMid - h2 / 2, w2, h2); fx -= 18; }
-    if (dnt) { const h2 = 24, w2 = h2 * dnt.width / dnt.height; fx -= w2; ctx.drawImage(dnt, fx, fMid - h2 / 2, w2, h2); }
-  }
-  return cv;
+  let fx = W - PAD; // kaki kanan: logo horizontal MATA (wordmark + tagline), lalu PLN dan Danantara di kirinya
+  if (wm) { const tag = 'Manajemen Aktivitas Terintegrasi & Aktual', ts = 6.8, bh = 36, bw = bh * wm.width / wm.height; ctx.font = `700 ${ts}px Inter, system-ui, sans-serif`; const tagW = ctx.measureText(tag).width;
+    const blkW = Math.max(bw, tagW), bx = fx - blkW / 2 - bw / 2, by = fMid - (bh + 3 + ts) / 2;
+    ctx.drawImage(wm, bx, by, bw, bh); sisWaTxt(ctx, tag, bx + bw / 2, by + bh + 3 + ts * .78, { size: ts, weight: 700, color: C.navy, align: 'center' }); fx -= blkW + 22;
+    ctx.fillStyle = 'rgba(20,33,61,.14)'; ctx.fillRect(fx + 4, fMid - 18, 1, 36); fx -= 14; }
+  if (pln) { const h2 = 30, w2 = h2 * pln.width / pln.height; fx -= w2; ctx.drawImage(pln, fx, fMid - h2 / 2, w2, h2); fx -= 18; }
+  if (dnt) { const h2 = 24, w2 = h2 * dnt.width / dnt.height; fx -= w2; ctx.drawImage(dnt, fx, fMid - h2 / 2, w2, h2); }
 }
 
 /* ---------- modal ---------- */

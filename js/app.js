@@ -111,10 +111,17 @@ const THEME_C = {
 };
 function applyChartTheme(dark) {
   Object.assign(C, THEME_C[dark ? 'dark' : 'light']);
+  // permukaan grafik mengikuti token CSS yang sedang aktif (tema Aurora mengubah --card/--border/--track)
+  try { const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim(); if (v('--card')) C.card = v('--card'); if (v('--border')) C.grid = v('--border'); if (v('--track')) C.track = v('--track'); } catch (e) { /* abaikan */ }
   Chart.defaults.color = C.axis;
   Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: C.tipBg, titleColor: C.tipFg, bodyColor: C.tipFg });
 }
 Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+Chart.defaults.animation = Object.assign({}, Chart.defaults.animation, { duration: 500 });
+// Saat sidebar dilipat/dibentangkan (html.sb-anim, 260ms) grafik tidak di-resize per frame: sebelumnya 6 grafik dashboard
+// digambar ulang ~50x dalam satu transisi. Resize ditunda dan dijalankan sekali oleh chartsFlushResize() setelah transisi.
+(() => { const orig = Chart.prototype.resize; Chart.prototype.resize = function (w, h) { if (document.documentElement.classList.contains('sb-anim')) { this._pendingResize = true; return; } return orig.call(this, w, h); }; })();
+function chartsFlushResize() { Object.values(Chart.instances).forEach(c => { if (c._pendingResize) { c._pendingResize = false; c.resize(); } }); }
 Chart.defaults.font.size = 11;
 Chart.defaults.plugins.legend.display = false;
 Object.assign(Chart.defaults.plugins.tooltip, {
@@ -272,7 +279,6 @@ function notifItems() {
     if (typeof LIVE !== 'undefined' && liveAuthed()) {
       liveActive().filter(o => outageDuration(o) > 120).slice(0, 3).forEach(o => items.push({ ic: 'zapOff', c: 'bg-red', t: `${o.penyulang || o.id} padam > ${fmt.dur(outageDuration(o))}`, s: `${o.unit || 'UP3 Masohi'}${o.pelanggan ? ' · ' + fmt.num(o.pelanggan) + ' pelanggan' : ''}`, h: '#/padam' }));
     } else if (typeof LIVE !== 'undefined' && LIVE.probed) items.push({ ic: 'zap', c: 'bg-primary', t: 'Pantau Padam belum tersambung', s: 'Masuk dengan akun Pantau Padam UP3 Masohi untuk memantau gangguan', h: '#/padam' });
-    if (typeof LIS !== 'undefined' && !lisConfigured()) items.push({ ic: 'home', c: 'bg-green', t: 'Material MDU Lisdes belum tersambung', s: 'Isi Project ID dan Web API Key sumber UPPK Maluku', h: '#/lisdes?view=progres' });
     if (typeof RDB !== 'undefined' && RDB.error) items.push({ ic: 'alert', c: 'bg-red', t: 'Lisdes Monitor bermasalah', s: RDB.error, h: '#/lisdes?view=rdb' });
     if (typeof sisNeraca === 'function') {
       const N = sisNeraca(SIS.ui.neracaTgl); N.rows.filter(r => r.status !== 'Aman').slice(0, 3).forEach(r => items.push({ ic: 'layers', c: r.status === 'Defisit' ? 'bg-red' : 'bg-amber', t: `Sistem ${r.sistem} ${r.status.toLowerCase()}`, s: `CAD ${fmt.dec(r.cad, 2)} MW · BP ${fmt.dec(r.bp, 2)} / DM ${fmt.dec(r.dm, 2)} MW · ${sisTglLabel(N.tgl)}`, h: '#/sistem?view=neraca' }));
@@ -408,7 +414,7 @@ document.addEventListener('click', e => {
     const act = a.dataset.action;
     if (act === 'lapor-padam') { if (!can('padam.report')) { toast('Role Anda tidak boleh melapor gangguan.', true); return; } openLaporPadam(); }
     if (act === 'settings') openSettings();
-    if (act === 'nav-toggle') { const g = a.closest('.nav-group'); navOpen[a.dataset.k] = !g.classList.contains('open'); g.classList.toggle('open', navOpen[a.dataset.k]); a.setAttribute('aria-expanded', String(navOpen[a.dataset.k])); a.setAttribute('aria-label', (navOpen[a.dataset.k] ? 'Tutup' : 'Buka') + ' submenu ' + ROUTES[a.dataset.k].title); }
+    if (act === 'nav-toggle') { const g = a.closest('.nav-group'); navOpen[a.dataset.k] = !g.classList.contains('open'); g.classList.toggle('open', navOpen[a.dataset.k]); g.classList.toggle('anim', navOpen[a.dataset.k]); if (navOpen[a.dataset.k]) setTimeout(() => g.classList.remove('anim'), 700); a.setAttribute('aria-expanded', String(navOpen[a.dataset.k])); a.setAttribute('aria-label', (navOpen[a.dataset.k] ? 'Tutup' : 'Buka') + ' submenu ' + ROUTES[a.dataset.k].title); }
     if (act === 'export') { if (!can('export')) { toast('Role Anda tidak boleh mengunduh laporan.', true); return; } if (current && current.export) { const x = current.export(); exportCSV(x.name, x.headers, x.rows); } else toast('Tidak ada tabel untuk diunduh.', true); }
     if (act === 'live-sync') { liveSync().then(() => toast(LIVE.error ? LIVE.error : 'Data live diperbarui.', !!LIVE.error)); }
     if (act === 'live-logout') { liveLogout(); renderNav(); navigate(); toast('Sesi live ditutup.'); }
