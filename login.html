@@ -15,7 +15,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-  <link rel="stylesheet" href="css/site.css?v=17">
+  <link rel="stylesheet" href="css/site.css?v=18">
 </head>
 <body>
   <a href="#authCard" class="skip-link">Lewati ke formulir</a>
@@ -39,13 +39,10 @@
           <div class="base"></div>
         </div>
       </div>
-      <div class="logo-stage" aria-hidden="false">
-        <span class="logo-glow" aria-hidden="true"></span>
-        <span class="logo-ring" aria-hidden="true"></span>
-        <img class="auth-logo" src="img/brand/mata-logo-trans-560.png" alt="MATA, Manajemen Aktivitas Terintegrasi & Aktual, UP3 Masohi">
-        <span class="logo-shine" aria-hidden="true"></span>
+      <div class="pt-stage" role="img" aria-label="MATA, Manajemen Aktivitas Terintegrasi & Aktual">
+        <canvas class="pt-canvas" id="ptCanvas" aria-hidden="true"></canvas>
+        <img class="pt-fallback" src="img/brand/mata-wordmark-v2.png" alt="" width="1332" height="280">
       </div>
-      <h2>Terintegrasi, Aktual &amp; Terukur</h2>
       <p>MATA menyatukan anggaran, sistem kelistrikan, niaga &amp; pelanggan, listrik desa, gangguan, kinerja, material, dan manajemen risiko UP3 Masohi dalam satu platform yang selalu diperbarui.</p>
     </section>
 
@@ -137,5 +134,6 @@
 
   <script src="js/auth.js?v=3"></script>
   <script src="js/site.js?v=7"></script>
+  <script src="js/particle-text.js?v=1"></script>
 </body>
 </html>
