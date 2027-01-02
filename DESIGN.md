@@ -44,7 +44,7 @@ Aturan pakai:
 
 - Kartu datar: latar putih, garis 1px `--border`, radius 18px (16px di tablet). Tidak ada bayangan pada kartu.
 - Bayangan hanya untuk lapisan yang benar-benar melayang: modal, menu akun, toast, flyout nav rail, laci sidebar HP.
-- Radius: kartu 18, kontrol (tombol, pencarian, jam, pemilih tahun, tombol ikon) 12, elemen dalam 8–10,
+- Radius: kartu 18, kontrol (tombol, pencarian, jam, tombol ikon) 12, elemen dalam 8–10,
   pil 999 hanya untuk badge status dan chip filter.
 - Blur latar hanya pada bilah atas (konten menggulung di bawahnya). Modal dan sapaan memakai scrim pekat.
 - Satu lapis kontainer per kelompok: ikon KPI polos tanpa kotak, strip statistik tanpa kotak ikon.

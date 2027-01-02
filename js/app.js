@@ -163,28 +163,18 @@ function gauge(canvas, segments, colors) {
 
 /* ---------- UI components ---------- */
 function datePill() { return `<span class="pill-date">${icon('calendar')} ${fmt.date(TODAY)}</span>`; }
-/* ---------- Filter tahun global (kanan atas) ----------
-   Laporan tiap modul dihitung dari tanggal/bulan berjalan; saat tahun berganti, data tahun lalu harus tetap bisa dibuka
-   dan tahun baru mulai bersih. Pilihan disimpan di localStorage wilayah-ui-v1.year ('auto' = tahun berjalan).
-   Modul memakai yearPick(daftar tahun yang punya data): tahun terpilih bila ada datanya; bila belum, tahun terakhir
-   yang ada sebelum itu (fallback, ditandai lewat yearNote agar pembaca tahu). */
+/* ---------- Tahun data ----------
+   Tidak ada filter tahun global: tiap modul memakai tahun terakhir yang punya data (yearPick tanpa tahun pilihan), sehingga
+   data tahun baru langsung tampil begitu ada (unggah Excel kinerja, impor LKAI, rekap neraca) dan data lama tetap tersimpan.
+   Satu-satunya pemilih tahun ada di modul Sistem (Neraca Daya & HOP BBM): sisYearPick → yearPick(daftar, tahun pilihan).
+   appYear() = tahun kalender (dipakai preset "Tahun" di Pantau Padam). */
 const APP_Y_NOW = new Date().getFullYear();
-function appYearPref() { try { const u = JSON.parse(localStorage.getItem('wilayah-ui-v1') || '{}'); const y = Number(u.year); return y >= 2000 && y < 2100 ? y : 'auto'; } catch (e) { return 'auto'; } }
-function appYear() { const p = appYearPref(); return p === 'auto' ? APP_Y_NOW : p; }
-function appSetYear(v, quiet) {
-  try { const u = JSON.parse(localStorage.getItem('wilayah-ui-v1') || '{}'); const y = Number(v); if (y >= 2000 && y < 2100) u.year = y; else delete u.year; localStorage.setItem('wilayah-ui-v1', JSON.stringify(u)); } catch (e) { /* abaikan */ }
-  appYearSync(); document.dispatchEvent(new CustomEvent('year:change', { detail: { year: appYear() } })); if (!quiet) navigate({ soft: true });
-}
-function appYears() { // tahun yang punya data di modul mana pun + tahun berjalan
-  const s = new Set([APP_Y_NOW]); const add = y => { y = Number(y); if (y >= 2000 && y < 2100) s.add(y); };
-  const tryAdd = f => { try { (f() || []).forEach(add); } catch (e) { /* modul belum siap */ } };
-  tryAdd(() => sisMonths().map(m => m.slice(0, 4))); tryAdd(() => niaYears()); tryAdd(() => kinYears()); tryAdd(() => risYears()); tryAdd(() => aiYears()); tryAdd(() => rdbPeriods().map(p => p.key.slice(0, 4)));
-  return [...s].sort((a, b) => a - b);
-}
-function yearPick(years) {
-  const ys = [...new Set((years || []).map(Number).filter(y => y >= 2000 && y < 2100))].sort((a, b) => a - b); const want = appYear();
-  const older = ys.filter(y => y < want);
-  return { y: want, want, has: ys.includes(want), years: ys, latest: ys.length ? ys[ys.length - 1] : null, prev: older.length ? older[older.length - 1] : null, fallback: false };
+const appYear = () => APP_Y_NOW;
+function yearPick(years, want) {
+  const ys = [...new Set((years || []).map(Number).filter(y => y >= 2000 && y < 2100))].sort((a, b) => a - b);
+  const latest = ys.length ? ys[ys.length - 1] : null; const w = Number(want) || latest || APP_Y_NOW;
+  const older = ys.filter(y => y < w);
+  return { y: w, want: w, has: ys.includes(w), years: ys, latest, prev: older.length ? older[older.length - 1] : null, fallback: false, go: false };
 }
 /* Data per tahun: tahun dasar (2026) memakai nama bagian master / kunci localStorage tanpa akhiran (kompatibel dengan data lama);
    tahun lain memakai akhiran: bagian "kinerja2027", kunci "wilayah-kinerja-data-v1:2027". */
@@ -202,26 +192,15 @@ function yearsOf(name, lsKey, hasBase, ok) {
 const yearGoBtn = (y, cls = 'btn btn-outline') => y ? `<button class="${cls}" type="button" data-year-go="${y}">${icon('calendar')} Lihat data ${y}</button>` : '';
 function yearEmpty(modul, pick, opts = {}) {
   const alt = pick.prev || pick.latest;
-  return `<section class="card year-empty"><div class="empty-year"><span class="ico">${icon('calendar')}</span><h3>Belum ada data ${modul} tahun ${pick.want}</h3><p>${opts.hint || ''}${pick.years && pick.years.length ? ` Tahun yang sudah punya data: <b>${pick.years.join(', ')}</b>.` : ''}</p><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">${opts.actions || ''}${yearGoBtn(alt)}</div></div></section>`;
+  return `<section class="card year-empty"><div class="empty-year"><span class="ico">${icon('calendar')}</span><h3>Belum ada data ${modul} tahun ${pick.want}</h3><p>${opts.hint || ''}${pick.years && pick.years.length ? ` Tahun yang sudah punya data: <b>${pick.years.join(', ')}</b>.` : ''}</p><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">${opts.actions || ''}${pick.go ? yearGoBtn(alt) : ''}</div></div></section>`;
 }
 function yearEmptyInline(modul, pick, extra = '') {
   const alt = pick.prev || pick.latest;
-  return `<div class="empty empty-year-inline"><div>Belum ada data ${modul} tahun <b>${pick.want}</b>.${extra ? ' ' + extra : ''}</div>${yearGoBtn(alt, 'btn btn-ghost btn-sm')}</div>`;
+  return `<div class="empty empty-year-inline"><div>Belum ada data ${modul} tahun <b>${pick.want}</b>.${extra ? ' ' + extra : ''}</div>${pick.go ? yearGoBtn(alt, 'btn btn-ghost btn-sm') : ''}</div>`;
 }
 /* Kompatibilitas: catatan lama tidak dipakai lagi (keadaan kosong menggantikannya) */
 const yearNote = () => '';
 const yearNoteAll = () => '';
-/* lebar <select> mengikuti teks pilihan aktif (bukan opsi terpanjang) agar pil tetap ringkas di HP */
-function appYearFit(el) {
-  try { const o = el.options[el.selectedIndex]; if (!o) return; const cs = getComputedStyle(el); const c = appYearFit.c || (appYearFit.c = document.createElement('canvas').getContext('2d')); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; el.style.width = `${Math.ceil(c.measureText(o.text).width) + 24}px`; } catch (e) { /* abaikan */ }
-}
-function appYearSync() {
-  const el = $('#topYear'); if (!el) return; const p = appYearPref(); const ys = appYears();
-  el.innerHTML = `<option value="auto">${APP_Y_NOW} · berjalan</option>` + ys.map(y => `<option value="${y}">${y}</option>`).join('');
-  el.value = p === 'auto' ? 'auto' : String(p); if (!el.value) el.value = 'auto';
-  const wrap = el.closest('.year-pick'); if (wrap) wrap.classList.toggle('is-set', p !== 'auto');
-  appYearFit(el);
-}
 function pageHead(title, sub, actions = '') {
   return `<div class="page-head"><div><h2>${title}</h2><p>${sub}</p></div>
     <div class="page-actions">${datePill()}${actions}<button class="btn btn-primary" type="button" data-action="export">${icon('download')} Unduh Laporan</button></div></div>`;
@@ -448,10 +427,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 $('#menuBtn').addEventListener('click', () => { const open = $('#sidebar').classList.toggle('open'); $('#backdrop').classList.toggle('show', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); });
 $('#backdrop').addEventListener('click', closeSidebar);
 $('#notifBtn').addEventListener('click', openNotif);
-/* pemilih tahun global: ganti → simpan & render ulang halaman; daftar tahun ikut bertambah saat data modul tiba */
-$('#topYear').addEventListener('change', e => { appYearFit(e.target); appSetYear(e.target.value); toast(e.target.value === 'auto' ? `Filter tahun: tahun berjalan (${APP_Y_NOW}).` : `Filter tahun: ${e.target.value} untuk semua modul.`); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-year-go]'); if (!b) return; const y = Number(b.dataset.yearGo); appSetYear(y); toast(`Filter tahun dipindah ke ${y}.`); });
-appYearSync(); ['sistem:update', 'niaga:update', 'kinerja:update', 'risiko:update', 'lisdesrdb:update', 'master:update'].forEach(ev => document.addEventListener(ev, () => appYearSync()));
+document.addEventListener('click', e => { const b = e.target.closest('[data-year-go]'); if (!b) return; const y = Number(b.dataset.yearGo); if (typeof sisSetYear === 'function') sisSetYear(y); toast(`Tahun Sistem dipindah ke ${y}.`); });
 $('#globalSearch').addEventListener('input', e => {
   const t = $('[data-table-search]'); if (t) { t.value = e.target.value; t.dispatchEvent(new Event('input')); }
 });

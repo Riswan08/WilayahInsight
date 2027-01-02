@@ -90,9 +90,13 @@ const sisToday = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
    bulan tahun baru baru muncul bila ada data resmi (rekap) untuk bulan itu, bukan dari tab Table<bulan> tahun lama. */
 const sisMonths = () => { const set = new Set([...sisSnaps('neraca'), ...sisSnaps('hop')].map(s => s.tgl.slice(0, 7))); const now = new Date(); const yr = SIS_GS.neraca.year, last = now.getFullYear() > yr ? 12 : now.getFullYear() === yr ? now.getMonth() + 1 : 0; for (let m = 1; m <= last; m++) set.add(`${yr}-${String(m).padStart(2, '0')}`); return [...set].sort(); };
 const sisMonthLabel = ym => ym ? new Date(ym + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '–';
-/* Filter tahun global (app.js yearPick): bulan & tanggal yang ditawarkan = tahun terpilih; bila tahun itu belum punya data,
-   tahun terakhir yang punya data (ditandai fallback). Di halaman publik (profil.html) tanpa filter → tahun terakhir. */
-const sisYearPick = () => { const ys = sisMonths().map(m => m.slice(0, 4)); return typeof yearPick === 'function' ? yearPick(ys) : { y: Number(ys[ys.length - 1]) || new Date().getFullYear(), fallback: false }; };
+/* Pemilih tahun modul Sistem (satu-satunya filter tahun di aplikasi). SIS.ui.year = tahun pilihan; null = otomatis mengikuti
+   tahun terakhir yang punya data (memilih tahun terakhir juga disimpan sebagai null agar pergantian tahun diikuti).
+   Tahun berjalan selalu ditawarkan walau belum ada data (keadaan kosong menjelaskan sumbernya). Halaman publik (profil.html,
+   tanpa app.js) selalu memakai tahun terakhir. */
+const sisYears = () => { const s = new Set(sisMonths().map(m => Number(m.slice(0, 4)))); s.add(new Date().getFullYear()); return [...s].sort((a, b) => a - b); };
+const sisYearPick = () => { const ys = sisMonths().map(m => m.slice(0, 4)); const want = Number(SIS.ui.year) && sisYears().includes(Number(SIS.ui.year)) ? Number(SIS.ui.year) : null; if (typeof yearPick !== 'function') return { y: Number(ys[ys.length - 1]) || new Date().getFullYear(), fallback: false }; const p = yearPick(ys, want); p.go = true; return p; };
+function sisSetYear(y) { y = Number(y) || null; const ys = sisMonths().map(m => Number(m.slice(0, 4))); const latest = ys.length ? Math.max(...ys) : null; SIS.ui.year = y && y !== latest ? y : null; SIS.ui.month = null; SIS.ui.neracaTgl = SIS.ui.hopTgl = null; sisSaveUi(); if (typeof navigate === 'function') navigate({ soft: true }); else document.dispatchEvent(new CustomEvent('sistem:update')); }
 const sisYearMonths = () => { const y = String(sisYearPick().y); return sisMonths().filter(m => m.startsWith(y)); };
 const sisHasYear = () => sisYearMonths().length > 0;
 const sisCurMonth = () => { const ms = sisYearMonths().length ? sisYearMonths() : sisMonths(); return SIS.ui.month && ms.includes(SIS.ui.month) ? SIS.ui.month : ms[ms.length - 1]; };

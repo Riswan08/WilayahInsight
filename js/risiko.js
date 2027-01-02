@@ -47,22 +47,18 @@ function risLoadYear(y) { // { data, origin } tahun y tanpa mengubah state
   return { data: null, origin: 'none' };
 }
 const risYears = () => (typeof yearsOf === 'function' ? yearsOf('risiko', RIS_KEY, true, risOkData) : [Number(RISIKO_SNAPSHOT.year)]);
-/* Tahun aktif: filter global; di halaman cetak (tanpa app.js) pakai tahun filter tersimpan bila ada datanya, selain itu tahun terakhir yang punya data */
-function RIS_Y() {
-  if (typeof appYear === 'function') return appYear();
-  let pref = null; try { pref = Number((JSON.parse(localStorage.getItem('wilayah-ui-v1') || '{}')).year) || null; } catch (e) { pref = null; }
-  const ys = risYears(); if (pref && ys.includes(pref)) return pref; const now = new Date().getFullYear(); return ys.includes(now) ? now : (ys[ys.length - 1] || Number(RISIKO_SNAPSHOT.year));
-}
+/* Tahun aktif = tahun terakhir yang punya profil (tanpa filter global); berlaku juga di halaman cetak */
+function RIS_Y() { const ys = risYears(); return ys[ys.length - 1] || Number(RISIKO_SNAPSHOT.year); }
 function risEnsureYear(force) { const y = RIS_Y(); if (!force && RIS.year === y) return false; const r = risLoadYear(y); RIS.year = y; RIS.data = r.data ? risNormalize(r.data) : null; RIS.origin = r.origin; RIS.month = null; return true; }
 const risHas = () => risOkData(RIS.data);
 const risYearPick = () => (typeof yearPick === 'function' ? yearPick(risYears()) : { y: RIS.year, want: RIS.year, has: risHas(), years: risYears(), fallback: false });
 /* Buat profil risiko tahun aktif: salinan profil tahun sebelumnya (risiko, kriteria, konteks; pemantauan bulanan dikosongkan) atau kosong */
-function risCreateYear(mode) {
-  const y = RIS.year, prevY = risYears().filter(x => x < y).pop();
+function risCreateYear(mode, yNew) {
+  const y = Number(yNew) || RIS.year, prevY = risYears().filter(x => x < y).pop();
   const src = mode === 'copy' && prevY ? risLoadYear(prevY).data : null;
   const D = src ? risClone(src) : Object.assign(risClone(RISIKO_SNAPSHOT), { risks: [] });
   D.year = y; D.bulanan = {}; D.updatedAt = Date.now(); D.revisi = src ? `Salinan profil ${prevY}` : 'Baru';
-  RIS.data = risNormalize(D); RIS.origin = 'local';
+  RIS.year = y; RIS.month = null; RIS.data = risNormalize(D); RIS.origin = 'local';
   return risSave(src ? `Profil risiko ${y} dibuat dari salinan ${prevY}` : `Profil risiko ${y} dibuat kosong`);
 }
 (function risBoot() {
@@ -350,12 +346,19 @@ function pageRisiko(outer) {
   if (!risHas()) {
     const y = RIS.year, prevY = risYears().filter(x => x < y).pop(), can = risCan('data.edit');
     root.innerHTML = `${pageHead('Manajemen Risiko', `Profil Risiko ${rE(RISIKO_SNAPSHOT.unitLong)} Tahun ${y}.`, '')}
-      ${yearEmpty('manajemen risiko', risYearPick(), { hint: can ? `Buat profil risiko ${y}: salin profil ${prevY || 'tahun lalu'} sebagai dasar (risiko, kriteria, konteks; pemantauan KRI & perlakuan bulanan mulai kosong), mulai dari kosong, atau impor cadangan JSON.` : `Profil risiko ${y} belum dibuat oleh pengelola data.`, actions: can ? `${prevY ? `<button class="btn btn-primary" type="button" data-ris-new="copy">${rE('Salin profil ' + prevY + ' → ' + y)}</button>` : ''}<button class="btn btn-outline" type="button" data-ris-new="blank">Mulai kosong</button><label class="btn btn-outline" for="risJsonUpY">Impor JSON<input id="risJsonUpY" type="file" accept="application/json,.json" hidden></label>` : '' })}`;
+      ${yearEmpty('manajemen risiko', risYearPick(), { hint: can ? `Buat profil risiko ${y}: salin profil ${prevY || 'tahun lalu'} sebagai dasar (risiko, kriteria, konteks; pemantauan KRI & perlakuan bulanan mulai kosong), mulai dari kosong, atau impor cadangan JSON.` : `Profil risiko ${y} belum dibuat oleh pengelola data.`, actions: can ? `${prevY ? `<button class="btn btn-primary" type="button" data-ris-new="copy">${rE('Salin profil ' + prevY + ' ke ' + y)}</button>` : ''}<button class="btn btn-outline" type="button" data-ris-new="blank">Mulai kosong</button><label class="btn btn-outline" for="risJsonUpY">Impor JSON<input id="risJsonUpY" type="file" accept="application/json,.json" hidden></label>` : '' })}`;
     root.querySelectorAll('[data-ris-new]').forEach(b => b.addEventListener('click', () => { const mode = b.dataset.risNew; if (!confirm(mode === 'copy' ? `Salin profil risiko ${prevY} sebagai dasar profil ${y}?` : `Mulai profil risiko ${y} dari kosong?`)) return; risCreateYear(mode); toast(`Profil risiko ${y} dibuat.`); }));
     const up = root.querySelector('#risJsonUpY'); if (up) up.addEventListener('change', () => { const f = up.files[0]; if (!f) return; f.text().then(txt => { const j = JSON.parse(txt); if (!j || !Array.isArray(j.risks)) throw new Error('bukan cadangan modul risiko'); j.year = y; RIS.data = risNormalize(j); risSave('Impor cadangan JSON'); toast('Cadangan diimpor.'); }).catch(err => toast('Gagal impor: ' + err.message, true)); });
     return { teardown: () => { document.removeEventListener('risiko:update', re); document.removeEventListener('kinerja:update', re); } };
   }
   const r = (risView === 'register' ? risPageRegister(root) : risView === 'kri' ? risPageKri(root) : risView === 'perlakuan' ? risPagePerlakuan(root) : risView === 'dokumen' ? risPageDokumen(root) : risPageRingkasan(root)) || {};
+  /* Tahun kalender sudah lewat tahun profil: tawarkan pembuatan profil tahun baru (tahun aktif otomatis pindah begitu tersimpan) */
+  const yNow = new Date().getFullYear();
+  if (yNow > RIS.year && risCan('data.edit') && !risYears().includes(yNow)) {
+    const ph = root.querySelector('.page-head');
+    (ph || root).insertAdjacentHTML(ph ? 'afterend' : 'afterbegin', `<div class="note year-note ris-newyear"><span class="ico">${icon('calendar')}</span><div><b>Profil risiko ${yNow} belum dibuat.</b> Yang tampil adalah profil ${RIS.year}. <span class="row" style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px"><button class="btn btn-sm btn-primary" type="button" data-ris-new="copy">Salin profil ${RIS.year} ke ${yNow}</button><button class="btn btn-sm btn-outline" type="button" data-ris-new="blank">Mulai kosong</button></span></div></div>`);
+    root.querySelectorAll('.ris-newyear [data-ris-new]').forEach(b => b.addEventListener('click', () => { const mode = b.dataset.risNew, prevY = RIS.year; if (!confirm(mode === 'copy' ? `Salin profil risiko ${prevY} sebagai dasar profil ${yNow}?` : `Mulai profil risiko ${yNow} dari kosong?`)) return; risCreateYear(mode, yNow); toast(`Profil risiko ${yNow} dibuat.`); }));
+  }
   const td = r.teardown; r.teardown = () => { document.removeEventListener('risiko:update', re); document.removeEventListener('kinerja:update', re); if (td) td(); };
   root.addEventListener('change', e => { if (e.target.id === 'risBulan') { RIS.month = e.target.value; risSaveUi(); navigate({ soft: true }); } });
   root.addEventListener('click', e => { if (e.target.closest('button:not([data-ris-open]), a, input, select, textarea, label')) return; const b = e.target.closest('[data-ris-open]'); if (b) risOpenDetail(b.dataset.risOpen); });

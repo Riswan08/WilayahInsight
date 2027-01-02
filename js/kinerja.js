@@ -35,7 +35,8 @@ const kinClone = o => JSON.parse(JSON.stringify(o));
    Tahun dasar 2026: kunci localStorage KIN_DATA_KEY, bagian master "kinerja", data bawaan KIN_SNAPSHOT.
    Tahun lain: kunci "KIN_DATA_KEY:2027", bagian master "kinerja2027"; tanpa data → KIN.data = null (halaman menampilkan keadaan kosong + unggah). */
 const kinOkData = d => !!(d && Array.isArray(d.units) && Array.isArray(d.months) && d.months.length);
-const KIN_Y = () => (typeof appYear === 'function' ? appYear() : (typeof KIN_SNAPSHOT !== 'undefined' ? Number(KIN_SNAPSHOT.year) : new Date().getFullYear()));
+/* Tahun aktif = tahun terakhir yang punya data (tanpa filter global); unggahan tahun baru otomatis menjadi tahun aktif */
+const KIN_Y = () => { const ys = kinYears(); return ys[ys.length - 1] || (typeof KIN_SNAPSHOT !== 'undefined' ? Number(KIN_SNAPSHOT.year) : new Date().getFullYear()); };
 const kinSec = y => (typeof yearSec === 'function' ? yearSec('kinerja', y) : 'kinerja');
 const kinLsKey = y => (typeof yearLs === 'function' ? yearLs(KIN_DATA_KEY, y) : KIN_DATA_KEY);
 /* Data master bila bentuknya dikenali (bagian sesuai tahun) */
@@ -67,8 +68,8 @@ function kinApplyMaster(force) {
   document.dispatchEvent(new CustomEvent('kinerja:update', { detail: { changed: true } }));
   return true;
 }
-/* Data berisi tahun lain dari filter aktif (mis. unggah Excel 2027 saat filter 2026): pindahkan filter ke tahun data */
-function kinAdoptYear(data) { const y = Number(data && data.year) || KIN.year; if (y !== KIN.year) { KIN.year = y; if (typeof appSetYear === 'function') appSetYear(y, true); } return y; }
+/* Data berisi tahun lain dari tahun aktif (mis. unggah Excel 2027 saat 2026 aktif): tahun data menjadi tahun aktif */
+function kinAdoptYear(data) { const y = Number(data && data.year) || KIN.year; if (y !== KIN.year) { KIN.year = y; } return y; }
 function kinSaveData(note) {
   KIN.data.updatedAt = new Date().toISOString();
   if (note) KIN.data.lastNote = note;

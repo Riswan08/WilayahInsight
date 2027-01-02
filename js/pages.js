@@ -16,7 +16,7 @@ const liveHarian7 = () => { if (!isLive()) return null; const tgl = liveTanggal(
 /* ======================= DASHBOARD ======================= */
 let dashMapLayer = 'unit';
 function pageDashboard(root) {
-  const Y = appYear(), aiOk = aiHas(); const AI = aiTotals(), AT = AI.T;
+  const Y = AI_Y(), aiOk = aiHas(); const AI = aiTotals(), AT = AI.T;
   kinEnsureYear(); const kinOk = kinHas();
   const KU = kinOk ? kinUnit('up3') : null, KM = kinOk ? KU.nko.length - 1 : 0, KS = kinOk ? kinSummary(KU, KM) : null, KR = kinOk ? kinRanking(KM).filter(r => !r.isUP3) : [];
   const kFind = no => (kinOk ? KU.kpi.find(k => k.no === no) : null);
@@ -271,7 +271,7 @@ const aiProgColor = p => p == null ? C.muted : p >= 100 ? C.green : p >= 50 ? C.
 let aiOpen = {}; // PRK yang dibuka rinciannya
 let aiQ = '', aiFungsi = 'all', aiProg = 'all', aiStatus = 'all';
 function aiEmptyPage(root, sub, viewSel) {
-  const Y = appYear(), can = AUTH.can('data.edit');
+  const Y = AI_Y(), can = AUTH.can('data.edit');
   root.innerHTML = `${pageHead('Anggaran', sub, `${viewSel}${can ? `<button class="btn btn-outline" type="button" data-action="ai-import">${icon('upload')} Impor Excel</button>` : ''}`)}
     ${yearEmpty('anggaran investasi', aiYearPick(), { hint: `Impor LKAI ${Y} (Rincian Pekerjaan + Ringkasan PRK, format template) untuk mulai memantau anggaran investasi tahun ini. Data tahun lain tetap tersimpan terpisah.`, actions: can ? `<button class="btn btn-primary" type="button" data-action="ai-import">${icon('upload')} Impor LKAI ${Y}</button>` : '' })}`;
   root.querySelectorAll('[data-action="ai-import"]').forEach(b => b.addEventListener('click', aiOpenImport));
@@ -279,7 +279,7 @@ function aiEmptyPage(root, sub, viewSel) {
   return {};
 }
 function pageAnggaranAI(root) {
-  if (!aiHas()) return aiEmptyPage(root, `Anggaran Investasi tahun ${appYear()}.`, angViewSelect());
+  if (!aiHas()) return aiEmptyPage(root, `Anggaran Investasi tahun ${AI_Y()}.`, angViewSelect());
   const D = aiBase(), P = aiPrkAll().filter(r => aiFgrpMatch(r.fungsi) && aiTahunMatch(r.prk)), K = aiKontrakAll().filter(k => aiFgrpMatch(k.fungsi) && aiTahunMatch(k.prk));
   const fgrpNote = (aiFgrp === 'all' ? '' : ` · <b class="c-primary">Fungsi ${esc(AI_FGRP[aiFgrp].label)}</b>`) + (aiTahun === 'all' ? '' : ` · <b class="c-primary">${esc(aiTahunLabel())}</b>`);
   const T = P.reduce((t, r) => { ['nilaiAI', 'terkontrak', 'proyeksi', 'sisaAI', 'sisaProyeksi', 'nilaiAKI', 'terbayar', 'sisaAKI', 'lanjutan2027'].forEach(k => { t[k] = (t[k] || 0) + (r[k] || 0); }); return t; }, {});
@@ -434,7 +434,7 @@ function pageAnggaranAO(root) {
 function pageAnggaran(root) {
   if (angView === 'ai') return pageAnggaranAI(root);
   if (angView === 'ao') return pageAnggaranAO(root);
-  if (!aiHas()) return aiEmptyPage(root, `Ringkasan anggaran tahun ${appYear()}.`, angViewSelect());
+  if (!aiHas()) return aiEmptyPage(root, `Ringkasan anggaran tahun ${AI_Y()}.`, angViewSelect());
   const D = aiBase(), { P, T, fungsi, kerja } = aiTotals();
   const pctBayar = aiPct(T.terbayar, T.nilaiAKI);
   let filtered = P, q = '', fg = 'all';
@@ -638,7 +638,7 @@ function pageLisdesRdb(root) {
       ${RDB.error ? `<div class="note" style="background:var(--red-soft)"><span class="ico" style="color:var(--red)">${icon('alert')}</span><div><b style="color:var(--red)">Tidak dapat memuat</b>${esc(RDB.error)} <button class="btn btn-xs btn-outline" type="button" data-action="rdb-retry">Coba lagi</button></div></div>` : `<div class="empty">Memuat data Lisdes Monitor…</div>`}`;
     lisBindView(); return {};
   }
-  if (!rdbHasYear()) { root.innerHTML = `${headHtml(`Sumber: <b>Lisdes Monitor UP3 Masohi</b> · Rasio Desa Berlistrik tahun ${appYear()}.`)}${yearEmpty('Lisdes (rasio desa berlistrik)', rdbYearPick(), { hint: `Lisdes Monitor belum memiliki periode laporan tahun ${appYear()}; data akan muncul otomatis begitu periode pertama tahun ini dipublikasikan.` })}`; lisBindView(); return {}; }
+  if (!rdbHasYear()) { root.innerHTML = `${headHtml(`Sumber: <b>Lisdes Monitor UP3 Masohi</b> · Rasio Desa Berlistrik tahun ${rdbYearPick().want}.`)}${yearEmpty('Lisdes (rasio desa berlistrik)', rdbYearPick(), { hint: `Lisdes Monitor belum memiliki periode laporan tahun ${rdbYearPick().want}; data akan muncul otomatis begitu periode pertama tahun ini dipublikasikan.` })}`; lisBindView(); return {}; }
   const ps = rdbYearPeriods(), latest = ps[ps.length - 1], prev = rdbPrev(), yPick = rdbYearPick();
   const S = rdbSummary(), S0 = prev ? rdbSummary(prev.key) : S, tr = rdbTrend(ps.length > 1 ? ps : rdbPeriods()), byKab = rdbSummaryBy('kab');
   const desa = rdbDesaList(), target = desa.filter(d => d.latest !== 'P'), dusun = rdbDusunList(), lok = rdbPerizinan(), trans = rdbTransitions();
@@ -890,7 +890,7 @@ function sisEmbed(view, title) {
 function sistemListener() { const on = () => { if (location.hash.startsWith('#/sistem') || location.hash.startsWith('#/dashboard')) navigate({ soft: true }); }; document.addEventListener('sistem:update', on); return () => document.removeEventListener('sistem:update', on); }
 function sisHead(title, sub, view, dates, curTgl, onDateId) {
   const edit = AUTH.can('data.edit'); const ym = sisCurMonth();
-  return pageHead(title, sub, `${sisViewSelect()}${selectHtml('sisBulan', sisYearMonths().map(m => ({ v: m, label: sisMonthLabel(m) })), ym, 'select')}${selectHtml(onDateId, dates.length ? dates.map(d => ({ v: d, label: sisTglLabel(d) })) : [{ v: '', label: 'Belum ada tanggal' }], curTgl || '', 'select')}${view === 'neraca' && AUTH.can('export') && typeof sisWaOpen === 'function' ? `<button class="btn btn-outline btn-wa" type="button" data-sis="wa" title="Teks siap tempel + kartu gambar laporan beban puncak malam (dengan peta sistem) untuk grup WhatsApp">${icon('share')} Laporan WA</button>` : ''}${edit ? `<button class="btn btn-outline" type="button" data-sis="import" title="Impor CSV/XLSX hasil ekspor tabel Looker Studio">${icon('arrowUp')} Impor Data</button>` : ''}<a class="btn btn-outline" href="${sisLooker(view)}" target="_blank" rel="noopener" title="Buka laporan sumber di Looker Studio">${icon('zap')} Looker Studio</a>`);
+  return pageHead(title, sub, `${sisViewSelect()}${selectHtml('sisTahun', sisYears().map(y => ({ v: String(y), label: String(y) })), String(sisYearPick().y), 'select')}${selectHtml('sisBulan', sisYearMonths().map(m => ({ v: m, label: sisMonthLabel(m) })), ym, 'select')}${selectHtml(onDateId, dates.length ? dates.map(d => ({ v: d, label: sisTglLabel(d) })) : [{ v: '', label: 'Belum ada tanggal' }], curTgl || '', 'select')}${view === 'neraca' && AUTH.can('export') && typeof sisWaOpen === 'function' ? `<button class="btn btn-outline btn-wa" type="button" data-sis="wa" title="Teks siap tempel + kartu gambar laporan beban puncak malam (dengan peta sistem) untuk grup WhatsApp">${icon('share')} Laporan WA</button>` : ''}${edit ? `<button class="btn btn-outline" type="button" data-sis="import" title="Impor CSV/XLSX hasil ekspor tabel Looker Studio">${icon('arrowUp')} Impor Data</button>` : ''}<a class="btn btn-outline" href="${sisLooker(view)}" target="_blank" rel="noopener" title="Buka laporan sumber di Looker Studio">${icon('zap')} Looker Studio</a>`);
 }
 const sisBar = (lastNote) => { const L = SIS.live, ym = sisCurMonth(); const nN = sisDates('neraca', ym).length, nH = sisDates('hop', ym).length; const ok = L.status === 'ok' || L.status === 'cache' || L.status === 'partial';
   const badge = L.status === 'loading' ? ['Memuat…', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'] : L.status === 'error' ? ['GAGAL', C.red, 'var(--red-soft)', C.red] : ok ? ['LIVE', C.green, 'var(--green-soft)', 'var(--green-ink)'] : ['DATA AWAL', 'var(--primary)', 'var(--primary-soft)', 'var(--primary-600)'];
@@ -913,6 +913,7 @@ function sisBind(root, kind) {
   }));
   const vs = $('#sisView'); if (vs) vs.addEventListener('change', e => { sisView = e.target.value; history.replaceState(null, '', '#/sistem?view=' + sisView); navigate({ soft: true }); });
   const mb = $('#sisBulan'); if (mb) mb.addEventListener('change', e => { SIS.ui.month = e.target.value; SIS.ui.neracaTgl = SIS.ui.hopTgl = null; sisSaveUi(); sisLiveFetch(SIS.ui.month); navigate({ soft: true }); });
+  const yb = $('#sisTahun'); if (yb) yb.addEventListener('change', e => sisSetYear(e.target.value));
 }
 /* Kartu rekap bulanan */
 function sisRekapNeracaCard(ym) {
@@ -967,12 +968,13 @@ function sisDrawBulanChart(id, B, kind) {
 
 /* ---------- Neraca Daya ---------- */
 function sisEmptyPage(root, title, sub) {
-  root.innerHTML = `${pageHead(title, sub, sisViewSelect())}${yearEmpty('neraca daya & HOP BBM', sisYearPick(), { hint: `Belum ada rekap resmi (DB Rekapan UP3) maupun tabel mesin tahun ${appYear()} di Google Sheets. Data muncul otomatis begitu rekap tanggal pertama tahun ini terisi.` })}`;
+  root.innerHTML = `${pageHead(title, sub, `${sisViewSelect()}${selectHtml('sisTahun', sisYears().map(y => ({ v: String(y), label: String(y) })), String(sisYearPick().y), 'select')}`)}${yearEmpty('neraca daya & HOP BBM', sisYearPick(), { hint: `Belum ada rekap resmi (DB Rekapan UP3) maupun tabel mesin tahun ${sisYearPick().want} di Google Sheets. Data muncul otomatis begitu rekap tanggal pertama tahun ini terisi.` })}`;
   const vs = $('#sisView'); if (vs) vs.addEventListener('change', e => { sisView = e.target.value; history.replaceState(null, '', '#/sistem?view=' + sisView); navigate({ soft: true }); });
+  const yb = $('#sisTahun'); if (yb) yb.addEventListener('change', e => sisSetYear(e.target.value));
   return {};
 }
 function pageSistemNeraca(root) {
-  if (!sisHasYear()) { sisLiveFetch(); return sisEmptyPage(root, 'Sistem · Neraca Daya', `Monitoring beban puncak malam sistem pembangkit UP3 Masohi tahun ${appYear()}.`); }
+  if (!sisHasYear()) { sisLiveFetch(); return sisEmptyPage(root, 'Sistem · Neraca Daya', `Monitoring beban puncak malam sistem pembangkit UP3 Masohi tahun ${sisYearPick().want}.`); }
   const ym = sisCurMonth(); sisLiveFetch(ym); const datesN = sisDates('neraca', ym), datesH = sisDates('hop', ym);
   const tglN = SIS.ui.neracaTgl && datesN.includes(SIS.ui.neracaTgl) ? SIS.ui.neracaTgl : datesN[datesN.length - 1];
   const tglH = SIS.ui.hopTgl && datesH.includes(SIS.ui.hopTgl) ? SIS.ui.hopTgl : (datesH.filter(d => d <= (tglN || '9')).pop() || datesH[datesH.length - 1]);
@@ -1054,7 +1056,7 @@ function pageSistemNeraca(root) {
 
 /* ---------- HOP BBM ---------- */
 function pageSistemHop(root) {
-  if (!sisHasYear()) { sisLiveFetch(); return sisEmptyPage(root, 'Sistem · HOP BBM', `Hari operasi persediaan BBM pembangkit UP3 Masohi tahun ${appYear()}.`); }
+  if (!sisHasYear()) { sisLiveFetch(); return sisEmptyPage(root, 'Sistem · HOP BBM', `Hari operasi persediaan BBM pembangkit UP3 Masohi tahun ${sisYearPick().want}.`); }
   const ym = sisCurMonth(); sisLiveFetch(ym); const datesH = sisDates('hop', ym), datesN = sisDates('neraca', ym);
   const tglH = SIS.ui.hopTgl && datesH.includes(SIS.ui.hopTgl) ? SIS.ui.hopTgl : datesH[datesH.length - 1];
   const tglN = SIS.ui.neracaTgl && datesN.includes(SIS.ui.neracaTgl) ? SIS.ui.neracaTgl : (datesN.filter(d => d <= (tglH || '9')).pop() || datesN[datesN.length - 1]);
@@ -1543,9 +1545,9 @@ function kinOpenManage() {
 function pageKinerja(root) {
   kinEnsureYear();
   if (!kinHas()) {
-    const Y = appYear(), can = AUTH.can('data.edit');
+    const Y = KIN_Y(), can = AUTH.can('data.edit');
     root.innerHTML = `${pageHead('Kinerja', `Nilai Kinerja Organisasi (NKO) UP3 & ULP Masohi tahun ${Y}.`, can ? `<button class="btn btn-outline" type="button" data-kin="upload">${icon('upload')} Unggah Excel</button>` : '')}
-      ${yearEmpty('kinerja', kinYearPick(), { hint: `Unggah laporan kinerja ${Y} (Excel, blok NILAI 110 per unit) untuk mulai memantau NKO tahun ini. Data tahun lain tetap tersimpan terpisah dan bisa dibuka lewat pemilih tahun.`, actions: can ? `<button class="btn btn-primary" type="button" data-kin="upload">${icon('upload')} Unggah Excel Kinerja ${Y}</button>` : '' })}`;
+      ${yearEmpty('kinerja', kinYearPick(), { hint: `Unggah laporan kinerja ${Y} (Excel, blok NILAI 110 per unit) untuk mulai memantau NKO tahun ini. Data tahun lain tetap tersimpan terpisah.`, actions: can ? `<button class="btn btn-primary" type="button" data-kin="upload">${icon('upload')} Unggah Excel Kinerja ${Y}</button>` : '' })}`;
     root.querySelectorAll('[data-kin="upload"]').forEach(b => b.addEventListener('click', kinPickExcel));
     const off = kinerjaListener(); return { teardown: off };
   }

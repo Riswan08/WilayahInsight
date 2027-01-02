@@ -104,9 +104,10 @@ const impKpi = (label, val) => `<div class="imp-kpi"><small>${label}</small><b>$
 
 /* ======================= ANGGARAN INVESTASI ======================= */
 const AI_IMPORT_KEY = 'wilayah-ai-import-v1';
-/* Data per tahun (filter tahun global): tahun dasar 2026 = LKAI bawaan / bagian master "anggaranAi" / kunci impor tanpa akhiran;
+/* Data per tahun: tahun dasar 2026 = LKAI bawaan / bagian master "anggaranAi" / kunci impor tanpa akhiran;
    tahun lain = bagian "anggaranAi2027" / kunci "wilayah-ai-import-v1:2027"; tanpa data → kerangka kosong (aiBase().empty) */
-const AI_Y = () => (typeof appYear === 'function' ? appYear() : Number(AI_LKAI.tahun));
+/* Tahun aktif = tahun terakhir yang punya data LKAI (tanpa filter global); impor tahun baru otomatis menjadi tahun aktif */
+const AI_Y = () => { const ys = typeof yearsOf === 'function' ? yearsOf('anggaranAi', AI_IMPORT_KEY, true, aiOkImport) : []; return ys[ys.length - 1] || Number(AI_LKAI.tahun); };
 const aiSec = y => (typeof yearSec === 'function' ? yearSec('anggaranAi', y) : 'anggaranAi');
 const aiImportKey = y => (typeof yearLs === 'function' ? yearLs(AI_IMPORT_KEY, y) : AI_IMPORT_KEY);
 const aiOkImport = x => !!(x && Array.isArray(x.kontrak) && Array.isArray(x.prk));
@@ -115,7 +116,7 @@ let AI_IMPORT_Y = AI_Y(); let AI_IMPORT = aiImportRead(AI_IMPORT_Y);
 function aiImportEnsure() { const y = AI_Y(); if (y !== AI_IMPORT_Y) { AI_IMPORT_Y = y; AI_IMPORT = aiImportRead(y); } }
 document.addEventListener('year:change', aiImportEnsure);
 const aiBlank = y => ({ empty: true, sumber: 'Belum ada data', judul: `Laporan Kemajuan Anggaran Investasi (LKAI) ${y}`, unit: AI_LKAI.unit, tahun: y, prk: [], kontrak: [] });
-function aiImportSave() { try { if (AI_IMPORT) { const y = Number(AI_IMPORT.tahun) || AI_IMPORT_Y; if (y !== AI_IMPORT_Y) { AI_IMPORT_Y = y; if (typeof appSetYear === 'function') appSetYear(y, true); } localStorage.setItem(aiImportKey(y), JSON.stringify(AI_IMPORT)); } else localStorage.removeItem(aiImportKey(AI_IMPORT_Y)); } catch (e) { toast('Data impor terlalu besar untuk disimpan di browser ini.', true); } if (AI_IMPORT && typeof aiSyncImport === 'function') aiSyncImport(); }
+function aiImportSave() { try { if (AI_IMPORT) { const y = Number(AI_IMPORT.tahun) || AI_IMPORT_Y; if (y !== AI_IMPORT_Y) AI_IMPORT_Y = y; localStorage.setItem(aiImportKey(y), JSON.stringify(AI_IMPORT)); } else localStorage.removeItem(aiImportKey(AI_IMPORT_Y)); } catch (e) { toast('Data impor terlalu besar untuk disimpan di browser ini.', true); } if (AI_IMPORT && typeof aiSyncImport === 'function') aiSyncImport(); }
 /* Data dasar aktif: hasil impor (bila ada) atau LKAI bawaan */
 const aiMasterData = (y = AI_Y()) => { try { const m = typeof MASTER !== 'undefined' ? MASTER.get(aiSec(y)) : null; return aiOkImport(m) ? m : null; } catch (e) { return null; } };
 const aiBase = () => { aiImportEnsure(); const y = AI_Y(); return AI_IMPORT || aiMasterData(y) || (Number(AI_LKAI.tahun) === y ? AI_LKAI : aiBlank(y)); };
