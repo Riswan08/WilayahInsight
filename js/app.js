@@ -357,6 +357,9 @@ let current = null; // { teardown, export }
 const navOpen = {}; // status buka/tutup grup menu bertingkat (undefined = ikuti halaman aktif)
 function routeKey() { return (location.hash.replace('#/', '') || 'dashboard').split('?')[0]; }
 function routeQuery() { return new URLSearchParams((location.hash.split('?')[1] || '')); }
+/* Warna ubin ikon sidebar per modul, mengikuti kartu modul di halaman depan (index.html) agar navigasi tidak monoton */
+const NAV_COLOR = { dashboard: 'var(--primary)', anggaran: 'var(--primary)', sistem: 'var(--orange)', niaga: 'var(--amber)', lisdes: 'var(--green)', padam: 'var(--red)', kinerja: 'var(--blue)', material: 'var(--purple)', risiko: '#E8590C', galeri: '#8B5CF6', master: '#0F766E', pengguna: 'var(--navy, #163A7A)' };
+const navIcon = (k, name) => `<span class="nav-ico" style="--mod:${NAV_COLOR[k] || 'var(--primary)'}">${icon(name)}</span>`;
 function renderNav() {
   if (typeof updateNotifBadge === 'function') try { updateNotifBadge(); } catch (e) { /* ignore */ }
   const cur = routeKey();
@@ -364,14 +367,14 @@ function renderNav() {
     const n = r.count ? r.count() : 0;
     const onPage = cur === k;
     if (!r.children) {
-      return `<a href="#/${k}" class="${onPage ? 'active' : ''}"${onPage ? ' aria-current="page"' : ''}>${icon(r.icon)}<span class="lbl">${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
+      return `<a href="#/${k}" class="${onPage ? 'active' : ''}"${onPage ? ' aria-current="page"' : ''}>${navIcon(k, r.icon)}<span class="lbl">${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>`;
     }
     const curChild = onPage && r.current ? r.current() : null;
     const childActive = r.children.some(c => c.v === curChild);
     const open = navOpen[k] !== undefined ? navOpen[k] : onPage;
     const parentActive = onPage && !childActive;
     return `<div class="nav-group ${open ? 'open' : ''} ${onPage ? 'on' : ''}">
-      <a href="#/${k}${r.parentQuery ? '?' + r.parentQuery : ''}" class="nav-parent ${parentActive ? 'active' : ''}"${parentActive ? ' aria-current="page"' : ''}>${icon(r.icon)}<span class="lbl">${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>
+      <a href="#/${k}${r.parentQuery ? '?' + r.parentQuery : ''}" class="nav-parent ${parentActive ? 'active' : ''}"${parentActive ? ' aria-current="page"' : ''}>${navIcon(k, r.icon)}<span class="lbl">${r.title}</span>${n ? `<span class="nav-count">${n}</span>` : ''}</a>
       <button type="button" class="nav-toggle" data-action="nav-toggle" data-k="${k}" aria-expanded="${open}" aria-label="${open ? 'Tutup' : 'Buka'} submenu ${r.title}">${icon('chevronDown')}</button>
       <div class="nav-sub" role="group" aria-label="Submenu ${r.title}"><div>${r.children.map(c => `<a href="#/${k}?${c.q}" class="${curChild === c.v ? 'active' : ''}"${curChild === c.v ? ' aria-current="page"' : ''}><span>${c.title}</span></a>`).join('')}</div></div>
     </div>`;

@@ -107,8 +107,9 @@ function sisNeracaStatus(r) { // status sumber diutamakan; cadangan aturan bila 
   if (s.startsWith('aman') || s.startsWith('normal')) return 'Aman'; if (s.startsWith('siaga')) return 'Siaga'; if (s.startsWith('defisit')) return 'Defisit';
   const cad = (sisNum(r.dm) || 0) - (sisNum(r.bp) || 0); if (cad <= 0) return 'Defisit'; if (r.dm && cad < 0.15 * r.dm) return 'Siaga'; return 'Aman';
 }
-function sisNeraca(tgl) {
-  const t = sisPickDate('neraca', tgl); const snap = sisSnaps('neraca').find(s => s.tgl === t); if (!snap) return { tgl: null, rows: [] };
+/* exact = tanggal diminta apa adanya (rekap bulanan lintas tahun), tanpa dipaksa ke tahun pemilih Sistem */
+function sisNeraca(tgl, exact) {
+  const t = exact && tgl ? tgl : sisPickDate('neraca', tgl); const snap = sisSnaps('neraca').find(s => s.tgl === t); if (!snap) return { tgl: null, rows: [] };
   const rows = snap.rows.map(r => { const dp = sisNum(r.dp), dm = sisNum(r.dm), bp = sisNum(r.bp); const cad = dm != null && bp != null ? sisRound(dm - bp) : sisNum(r.cad); return { ...r, dp, dm, bp, cad, status: sisNeracaStatus(r), bebanPct: dm ? bp / dm * 100 : null, catatan: r.catatan || '' }; });
   return { tgl: t, rows, prev: sisDates('neraca').filter(d => d < t).pop() || null };
 }
@@ -124,8 +125,8 @@ function sisNeracaSummary(N) {
   S.ulp = [...byUlp.values()]; S.bebanPct = S.dm ? S.bp / S.dm * 100 : 0; return S;
 }
 function sisHopStatus(h) { if (h == null) return null; return SIS_HOP_AMBANG.find(a => h <= a.max) || SIS_HOP_AMBANG[SIS_HOP_AMBANG.length - 1]; }
-function sisHop(tgl) {
-  const t = sisPickDate('hop', tgl); const snap = sisSnaps('hop').find(s => s.tgl === t); if (!snap) return { tgl: null, rows: [] };
+function sisHop(tgl, exact) {
+  const t = exact && tgl ? tgl : sisPickDate('hop', tgl); const snap = sisSnaps('hop').find(s => s.tgl === t); if (!snap) return { tgl: null, rows: [] };
   const rows = snap.rows.map(r => { const kap = sisNum(r.kap), avg = sisNum(r.avg), stock = sisNum(r.stock); let hop = sisNum(r.hop); if (hop == null && avg && stock != null) hop = Math.floor(stock / avg); const st = sisHopStatus(hop); return { ...r, kap, avg, stock, hop, status: st ? st.id : null, stCls: st ? st.cls : 'bg-purple', stColor: st ? st.color : (SIS_C.muted || '#74819A'), isiPct: kap ? (stock || 0) / kap * 100 : null }; })
     .sort((a, b) => (a.hop == null) - (b.hop == null) || (a.hop - b.hop));
   return { tgl: t, rows, prev: sisDates('hop').filter(d => d < t).pop() || null };
@@ -362,7 +363,7 @@ sisLiveLoad();
 /* ---------- Rekap bulanan ---------- */
 function sisNeracaBulanan(ym) {
   const dates = sisDates('neraca', ym); const perTgl = [], perSis = new Map(); const snaps = sisSnaps('neraca');
-  dates.forEach(t => { const N = sisNeraca(t), S = sisNeracaSummary(N); const own = N.rows.filter(r => !r.carry); perTgl.push({ tgl: t, bp: S.bp, dm: S.dm, cad: S.cad, n: S.n, Siaga: own.filter(r => r.status === 'Siaga').length, Defisit: own.filter(r => r.status === 'Defisit').length, live: !!(snaps.find(s => s.tgl === t) || {}).live });
+  dates.forEach(t => { const N = sisNeraca(t, true), S = sisNeracaSummary(N); const own = N.rows.filter(r => !r.carry); perTgl.push({ tgl: t, bp: S.bp, dm: S.dm, cad: S.cad, n: S.n, Siaga: own.filter(r => r.status === 'Siaga').length, Defisit: own.filter(r => r.status === 'Defisit').length, live: !!(snaps.find(s => s.tgl === t) || {}).live });
     N.rows.forEach(r => { if (r.carry || r.src === 'rekap') return; const k = r.key || sisKey(r.sistem); const o = perSis.get(k) || { sistem: r.sistem, ulp: r.ulp, max: null, maxTgl: null, min: null, minTgl: null, sum: 0, n: 0, dm: r.dm, siaga: 0, defisit: 0 }; if (r.bp != null) { if (o.max == null || r.bp > o.max) { o.max = r.bp; o.maxTgl = t; } if (o.min == null || r.bp < o.min) { o.min = r.bp; o.minTgl = t; } o.sum += r.bp; o.n++; } o.dm = r.dm; if (r.status === 'Siaga') o.siaga++; if (r.status === 'Defisit') o.defisit++; perSis.set(k, o); }); });
   const peak = perTgl.reduce((a, b) => (!a || b.bp > a.bp) ? b : a, null);
   const perSistem = [...perSis.values()].map(o => ({ ...o, avg: o.n ? o.sum / o.n : null, pct: o.dm && o.max != null ? o.max / o.dm * 100 : null })).sort((a, b) => (b.max || 0) - (a.max || 0));
@@ -370,7 +371,7 @@ function sisNeracaBulanan(ym) {
 }
 function sisHopBulanan(ym) {
   const dates = sisDates('hop', ym); const perTgl = [], per = new Map();
-  dates.forEach(t => { const H = sisHop(t), S = sisHopSummary(H); perTgl.push({ tgl: t, stock: S.stock, avg: S.avg, hop: S.hopAgregat, kritis: S.Defisit + S.Kritis, Defisit: S.Defisit, Kritis: S.Kritis });
+  dates.forEach(t => { const H = sisHop(t, true), S = sisHopSummary(H); perTgl.push({ tgl: t, stock: S.stock, avg: S.avg, hop: S.hopAgregat, kritis: S.Defisit + S.Kritis, Defisit: S.Defisit, Kritis: S.Kritis });
     H.rows.forEach(r => { const o = per.get(r.pembangkit) || { pembangkit: r.pembangkit, min: null, minTgl: null, max: null, maxTgl: null, last: null, lastTgl: null, lastStock: null, kritisHari: 0, n: 0 }; if (r.hop != null) { if (o.min == null || r.hop < o.min) { o.min = r.hop; o.minTgl = t; } if (o.max == null || r.hop > o.max) { o.max = r.hop; o.maxTgl = t; } o.last = r.hop; o.lastTgl = t; o.lastStock = r.stock; o.n++; if (r.status === 'Defisit' || r.status === 'Kritis') o.kritisHari++; } per.set(r.pembangkit, o); }); });
   const low = perTgl.reduce((a, b) => (!a || (b.hop != null && (a.hop == null || b.hop < a.hop))) ? b : a, null);
   return { ym, perTgl, low, perPembangkit: [...per.values()].sort((a, b) => (a.min ?? 999) - (b.min ?? 999)), n: dates.length };

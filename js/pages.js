@@ -1966,6 +1966,7 @@ const ROUTES = {
   padam: { title: 'Pantau Padam', icon: 'zapOff', render: pagePadam, count: () => activeOutages().length },
   kinerja: { title: 'Kinerja', icon: 'activity', render: pageKinerja },
   material: { title: 'Material MDU', icon: 'package', render: pageMaterial },
+  galeri: { title: 'Galeri Grafik', icon: 'image', render: r => pageGaleri(r) },
   risiko: {
     title: 'Manajemen Risiko', icon: 'shield', render: pageRisiko, parentQuery: 'view=ringkasan',
     children: [{ v: 'ringkasan', q: 'view=ringkasan', title: 'Ringkasan & Peta Risiko' }, { v: 'register', q: 'view=register', title: 'Risk Register' }, { v: 'kri', q: 'view=kri', title: 'Pemantauan KRI' }, { v: 'perlakuan', q: 'view=perlakuan', title: 'Pemantauan Perlakuan' }, { v: 'dokumen', q: 'view=dokumen', title: 'Dokumen & Cetak' }],
