@@ -358,7 +358,7 @@ const navOpen = {}; // status buka/tutup grup menu bertingkat (undefined = ikuti
 function routeKey() { return (location.hash.replace('#/', '') || 'dashboard').split('?')[0]; }
 function routeQuery() { return new URLSearchParams((location.hash.split('?')[1] || '')); }
 /* Warna ubin ikon sidebar per modul, mengikuti kartu modul di halaman depan (index.html) agar navigasi tidak monoton */
-const NAV_COLOR = { dashboard: 'var(--primary)', anggaran: 'var(--primary)', sistem: 'var(--orange)', niaga: 'var(--amber)', lisdes: 'var(--green)', padam: 'var(--red)', kinerja: 'var(--blue)', material: 'var(--purple)', risiko: '#E8590C', galeri: '#8B5CF6', master: '#0F766E', pengguna: 'var(--navy, #163A7A)' };
+const NAV_COLOR = { dashboard: 'var(--primary)', anggaran: 'var(--primary)', sistem: 'var(--orange)', niaga: 'var(--amber)', lisdes: 'var(--green)', padam: 'var(--red)', kinerja: 'var(--blue)', material: 'var(--purple)', risiko: '#E8590C', master: '#0F766E', pengguna: 'var(--navy, #163A7A)' };
 const navIcon = (k, name) => `<span class="nav-ico" style="--mod:${NAV_COLOR[k] || 'var(--primary)'}">${icon(name)}</span>`;
 function renderNav() {
   if (typeof updateNotifBadge === 'function') try { updateNotifBadge(); } catch (e) { /* ignore */ }

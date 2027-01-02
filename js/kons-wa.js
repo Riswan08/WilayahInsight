@@ -146,7 +146,7 @@ function konsWaKurva(ctx, K, x, y, w, h) {
 async function konsWaCard(D, opt, mapCv) {
   const { list, S, lap, K } = D;
   try { await document.fonts.ready; await Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 16px Inter`))); } catch (e) { /* font sistem */ }
-  const [logo, pln, dnt, wm] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark.png')]);
+  const [logo, pln, dnt, wm] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark-v2.png')]);
   const W = 1080, PAD = 40, IW = W - PAD * 2, mapH = mapCv ? 480 : 120;
   /* tabel per lokasi dua kolom */
   const split = Math.ceil(list.length / 2); const cols = [list.slice(0, split), list.slice(split)]; const RH = 40, HH = 30; const tblH = HH + 10 + Math.max(cols[0].length, cols[1].length) * RH + 8;

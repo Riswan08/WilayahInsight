@@ -46,7 +46,7 @@ function aiWaText(W, opt) {
 async function aiWaCard(W, opt) {
   const { D, G, T } = W; const S2 = AI_WA_SCALE;
   try { await document.fonts.ready; await Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 16px Inter`))); } catch (e) { /* font sistem */ }
-  const [logo, pln, dnt, wm] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark.png')]);
+  const [logo, pln, dnt, wm] = await Promise.all([sisWaImg('img/brand/mata-app-icon.png'), sisWaImg('img/brand/pln-wide.png'), sisWaImg('img/brand/danantara.png'), sisWaImg('img/brand/mata-wordmark-v2.png')]);
   const Wd = 1080, PAD = 40, IW = Wd - PAD * 2;
   /* isi kolom: metrik (5 baris) + tabel rincian; tinggi kolom = yang terpanjang agar sejajar */
   const MET = [{ k: 'nilaiAI', l: 'Nilai AI', c: C.navy, base: null }, { k: 'terkontrak', l: 'Terkontrak', c: C.primary, base: 'nilaiAI' }, { k: 'nilaiAKI', l: 'Nilai AKI', c: C.blue, base: 'nilaiAI' }, { k: 'terbayar', l: 'Terbayar', c: C.green, base: 'nilaiAKI' }, { k: 'lanjutan2027', l: 'Luncuran 2027', c: C.amber, base: 'terkontrak' }];

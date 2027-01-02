@@ -101,7 +101,7 @@ img, svg { display: block; }
 .brand-txt .t-logo img { height: 28px; }
 /* Lockup logo presisi (sama dengan sidebar aplikasi): ikon setinggi blok teks, wordmark selebar kolom,
    subjudul satu baris dipaksa tepat selebar wordmark (textLength). --lw = lebar blok teks. */
-.brand.lockup { gap: 10px; --lw: 136px; }
+.brand.lockup { gap: 10px; --lw: 156px; }
 .brand.lockup .brand-mark { width: calc(var(--lw) * .347 + 1px); height: calc(var(--lw) * .347 + 1px); border-radius: 12px; }
 .brand.lockup .brand-text { display: flex; flex-direction: column; width: var(--lw); flex-shrink: 0; }
 .brand.lockup .brand-word { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 6px rgba(20, 40, 90, .18)); }
