@@ -282,11 +282,12 @@ function waPdfFromCanvas(cv, title) {
   const xref = len; push(`xref\n0 7\n0000000000 65535 f \n${[1, 2, 3, 4, 5, 6].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
-function waDownloadBlob(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+function waDownloadBlob(blob, name) { if (typeof AUDIT !== 'undefined') AUDIT.log('unduh', name); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 
 /* ---------- modal ---------- */
 function konsWaOpen() {
   if (!rdbKonstruksiOk()) { toast('Data progres konstruksi belum termuat. Coba lagi sebentar.', true); return; }
+  if (typeof AUDIT !== 'undefined') AUDIT.log('wa', 'Progres Konstruksi · buka');
   const lap0 = rdbKonstruksiLaporan(); const opt = { tgl: kValidT(lap0.tanggal) ? lap0.tanggal : kISO(new Date()), rinci: 'semua', status: false, sumber: false, mode: 'foto' };
   let D = konsWaData(opt.tgl), card = null, mapCv = null, busy = false, tmr = null;
   if (!D.list.length) { toast('Belum ada lokasi konstruksi untuk dilaporkan.', true); return; }
@@ -346,6 +347,7 @@ function konsWaOpen() {
     q('kwCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });
     q('kwCopy').addEventListener('click', async () => { const ok = await sisWaCopyText(ta.value); toast(ok ? 'Teks laporan disalin.' : 'Gagal menyalin; pilih teks lalu salin manual.', !ok); });
     q('kwShare').addEventListener('click', async () => {
+      if (typeof AUDIT !== 'undefined') AUDIT.log('wa', 'Progres Konstruksi · bagikan');
       const text = ta.value; const title = judulPdf(); const pdf = opt.mode === 'pdf';
       let file = null; if (card) { try { file = pdf ? new File([waPdfFromCanvas(card, title)], name('', 'pdf'), { type: 'application/pdf' }) : new File([await sisWaBlob(card)], name(), { type: 'image/png' }); } catch (e) { file = null; } }
       if (file && navigator.canShare) {

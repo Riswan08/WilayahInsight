@@ -1494,6 +1494,7 @@ function kinPickExcel() {
   inp.click();
 }
 async function kinOpenExcelPreview(file) {
+  if (typeof AUDIT !== 'undefined') AUDIT.log('unggah', `Excel kinerja · ${file.name} (${Math.round(file.size / 1024)} KB)`);
   let parsed;
   try { parsed = kxParseWorkbook(await file.arrayBuffer(), file.name); }
   catch (e) { openModal(`<div class="modal-head"><h3>Excel tidak bisa dibaca</h3><button class="icon-btn" type="button" data-close aria-label="Tutup">${icon('x')}</button></div><p class="c-red" style="white-space:pre-wrap">${esc(e.message)}</p><div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button></div>`); return; }
@@ -1540,8 +1541,8 @@ function kinOpenManage() {
     root.querySelector('#kmUpload').addEventListener('click', () => { closeModal(); kinOpenImport(); });
     root.querySelector('#kmAdd').addEventListener('click', () => { const r = kinAddMonth(); toast(r.ok ? `Bulan ${r.month} ditambahkan.` : r.error, !r.ok); if (r.ok) { KIN.month = r.index; kinSaveUi(); closeModal(); kinOpenEditor(KIN.unit, r.index); } });
     root.querySelector('#kmDel').addEventListener('click', () => { if (!confirm(`Hapus bulan ${D.months[D.months.length - 1]} beserta datanya untuk semua unit?`)) return; const r = kinRemoveLastMonth(); toast(r.ok ? `Bulan ${r.month} dihapus.` : r.error, !r.ok); closeModal(); });
-    root.querySelector('#kmExport').addEventListener('click', () => { const blob = new Blob([kinExportJs()], { type: 'text/javascript' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kinerja-data.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Berkas kinerja-data.js diunduh.'); });
-    root.querySelector('#kmImportFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { kinImportJs(t); closeModal(); toast('Data kinerja diimpor.'); } catch (err) { toast('Impor gagal: ' + err.message, true); } }); });
+    root.querySelector('#kmExport').addEventListener('click', () => { if (typeof AUDIT !== 'undefined') AUDIT.log('unduh', 'berkas data kinerja (kinerja-data.js)'); const blob = new Blob([kinExportJs()], { type: 'text/javascript' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kinerja-data.js'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Berkas kinerja-data.js diunduh.'); });
+    root.querySelector('#kmImportFile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; if (typeof AUDIT !== 'undefined') AUDIT.log('unggah', `berkas data kinerja · ${f.name}`); f.text().then(t => { try { kinImportJs(t); closeModal(); toast('Data kinerja diimpor.'); } catch (err) { toast('Impor gagal: ' + err.message, true); } }); });
     root.querySelector('#kmReset').addEventListener('click', () => { if (!confirm('Buang semua editan di browser ini dan kembali ke data awal?')) return; kinResetData(); closeModal(); toast('Data kinerja dipulihkan ke data awal.'); });
   });
 }
@@ -1978,6 +1979,7 @@ const ROUTES = {
   },
   master: { title: 'Data Master', icon: 'layers', render: pageMaster, hidden: () => !AUTH.can('master.edit'), group: true },
   pengguna: { title: 'Pengguna & Role', icon: 'users', render: pageUsers, hidden: () => !AUTH.can('users.manage'), group: true },
+  log: { title: 'Log Aktivitas', icon: 'clock', render: pageLog, hidden: () => !AUTH.can('log.view') },
 };
 renderNav();
 navigate();

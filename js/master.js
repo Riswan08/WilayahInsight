@@ -184,7 +184,7 @@ function pageMaster(root) {
     root.querySelector('#mstKeyClear').addEventListener('click', () => { MASTER.setWriteKey(''); toast('Kunci dihapus dari browser ini.'); rerender(); });
     root.querySelector('#mstKeyTest').addEventListener('click', e => guard(e.currentTarget, async () => { MASTER.setWriteKey(root.querySelector('#mstKey').value.trim()); if (!MASTER.writeKey()) throw new Error('Isi kunci dulu.'); await masterRequest('POST', '/' + 'uji-kunci/pulihkan', { ts: '-' }).catch(err => { if (/Kunci master salah|belum diatur/.test(err.message)) throw err; }); }, 'Kunci diterima server.'));
     root.querySelector('#mstImportJson').addEventListener('change', async e => {
-      const f = e.target.files[0]; if (!f) return;
+      const f = e.target.files[0]; if (!f) return; if (typeof AUDIT !== 'undefined') AUDIT.log('unggah', `JSON master · ${f.name}`);
       try { const j = JSON.parse(await f.text()); const name = j && j.name && j.data ? j.name : prompt('Nama bagian untuk JSON ini (profil, kinerja, anggaranAi):', 'profil'); if (!name) return; const data = j && j.name && j.data ? j.data : j; if (!confirm(`Simpan isi ${f.name} sebagai bagian "${name}" di master?`)) return; await guard(null, () => masterSave(name, data, `Impor ${f.name}`), `Bagian ${mstLabel(name)} disimpan ke master.`); } catch (err) { toast('JSON tidak valid: ' + err.message, true); }
       e.target.value = '';
     });

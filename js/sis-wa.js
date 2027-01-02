@@ -283,11 +283,12 @@ function sisWaDrawFoot(ctx, W, PAD, yFoot, footH, H, img, src) {
 
 /* ---------- modal ---------- */
 const sisWaBlob = cv => new Promise(r => cv.toBlob(r, 'image/png'));
-function sisWaDownload(cv, name) { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function sisWaDownload(cv, name) { if (typeof AUDIT !== 'undefined') AUDIT.log('unduh', name); const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 async function sisWaCopyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); return !!ok; } }
 function sisWaOpen() {
   let D = sisWaData(); if (!D.N.tgl || !D.rows.length) { toast('Belum ada data neraca daya untuk dilaporkan.', true); return; }
   if (SIS.live.status === 'loading') toast('Data Google Sheets masih dimuat; kartu memakai data tersimpan terakhir. Buka ulang Laporan WA setelah selesai.', true);
+  if (typeof AUDIT !== 'undefined') AUDIT.log('wa', `Beban Puncak ${D.N.tgl} · buka`);
   const opt = { jam: '19.00 WIT', semua: true }; const stamp = D.N.tgl; let card = null, mapCv = null, busy = false;
   const name = suf => `Beban-Puncak-UP3-Masohi-${stamp}${suf || ''}.png`;
   openModal(`
@@ -334,7 +335,7 @@ function sisWaOpen() {
     q('waCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });
     q('waCopy').addEventListener('click', async () => { const ok = await sisWaCopyText(ta.value); toast(ok ? 'Teks laporan disalin.' : 'Gagal menyalin; pilih teks lalu salin manual.', !ok); });
     q('waShare').addEventListener('click', async () => {
-      const text = ta.value; const title = `Laporan Beban Puncak ${sisTglLabel(D.N.tgl)}`;
+      const text = ta.value; const title = `Laporan Beban Puncak ${sisTglLabel(D.N.tgl)}`; if (typeof AUDIT !== 'undefined') AUDIT.log('wa', `Beban Puncak ${D.N.tgl} · bagikan`);
       if (card && navigator.canShare) {
         try { const b = await sisWaBlob(card); const file = new File([b], name(), { type: 'image/png' }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       }

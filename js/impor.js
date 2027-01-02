@@ -97,7 +97,7 @@ function openImportModal(cfg) {
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
     dz.addEventListener('drop', e => handle(e.dataTransfer && e.dataTransfer.files[0]));
     const tpl = root.querySelector('#impTpl'); if (tpl) tpl.addEventListener('click', () => { try { cfg.onTemplate(); toast('Template diunduh (XLSX).'); } catch (e) { toast(e.message, true); } });
-    go.addEventListener('click', () => { if (!parsed || !parsed.apply) return; let msg; try { msg = parsed.apply(); } catch (e) { return fail(e.message); } closeModal(); if (msg) toast(msg); });
+    go.addEventListener('click', () => { if (!parsed || !parsed.apply) return; let msg; try { msg = parsed.apply(); } catch (e) { return fail(e.message); } if (typeof AUDIT !== 'undefined') AUDIT.log('unggah', `${cfg.title || 'Impor'} · ${(inp.files[0] || {}).name || 'berkas'}`); closeModal(); if (msg) toast(msg); });
   });
 }
 const impKpi = (label, val) => `<div class="imp-kpi"><small>${label}</small><b>${val}</b></div>`;

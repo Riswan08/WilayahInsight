@@ -88,7 +88,7 @@ MASTER.ready = masterFetch({ timeout: 4000 });
 /* ---------- Penulisan (hanya superadmin dengan kunci master) ---------- */
 async function masterRequest(method, path, body) {
   const headers = { Accept: 'application/json' };
-  if (method !== 'GET') { headers['Content-Type'] = 'application/json'; headers['X-Master-Key'] = MASTER.writeKey(); }
+  if (method !== 'GET') { headers['Content-Type'] = 'application/json'; headers['X-Master-Key'] = MASTER.writeKey(); if (typeof AUDIT !== 'undefined') AUDIT.log('master', `${method} ${path}`); }
   const r = await fetch(MASTER_URL + path, { method, headers, cache: 'no-store', body: body == null ? undefined : JSON.stringify(body) });
   const ct = r.headers.get('content-type') || '';
   if (!ct.includes('application/json')) throw new Error('API master tidak tersedia di server ini (hanya di Netlify)');

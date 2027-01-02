@@ -151,6 +151,7 @@ async function aiWaCard(W, opt) {
 function aiWaOpen() {
   let W; try { W = aiWaData(); } catch (e) { W = null; }
   if (!W || !W.T.n) { toast('Belum ada data PRK Pemasaran / Dalefi untuk dilaporkan.', true); return; }
+  if (typeof AUDIT !== 'undefined') AUDIT.log('wa', 'Anggaran Investasi · buka');
   const today = new Date(); const opt = { tgl: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`, prk: false, catatan: '', mode: 'foto' };
   let card = null, busy = false, tmr = null;
   const name = ext => `Anggaran-Investasi-UP3-Masohi-${opt.tgl}.${ext || 'png'}`;
@@ -198,6 +199,7 @@ function aiWaOpen() {
     q('awCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });
     q('awCopy').addEventListener('click', async () => { const ok = await sisWaCopyText(ta.value); toast(ok ? 'Teks laporan disalin.' : 'Gagal menyalin; pilih teks lalu salin manual.', !ok); });
     q('awShare').addEventListener('click', async () => {
+      if (typeof AUDIT !== 'undefined') AUDIT.log('wa', 'Anggaran Investasi · bagikan');
       const text = ta.value; const title = judul(); const pdf = opt.mode === 'pdf';
       let file = null; if (card) { try { file = pdf ? new File([waPdfFromCanvas(card, title)], name('pdf'), { type: 'application/pdf' }) : new File([await sisWaBlob(card)], name(), { type: 'image/png' }); } catch (e) { file = null; } }
       if (file && navigator.canShare) { try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } }

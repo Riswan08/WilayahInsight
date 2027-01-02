@@ -48,6 +48,7 @@ gunakan server autentikasi.
 - Wizard **Siapkan Superadmin** hanya muncul bila tidak ada Superadmin sama sekali (mis. setelah Reset Data Demo
   pada versi lama); dengan akun bawaan wizard ini normalnya tidak tampil.
 - **Masuk**: e-mail harus terdaftar dan aktif, sandi diverifikasi; **Daftar** mandiri membuat akun ber-role Viewer.
+- Menu **Log Aktivitas** (`app.html#/log`, izin `log.view`, bawaan hanya Superadmin): siapa yang masuk/gagal masuk/keluar, halaman yang dibuka, unduh, unggah, laporan WA (buka/bagikan), kelola akun, ganti sandi, simpan master, beserta perangkat ringkas dan IP; bagian *Sedang aktif* memakai denyut 5 menit dari tab yang terbuka. Browser mengirim peristiwa berkelompok ke `/api/log` (`netlify/functions/audit.mjs`, Netlify Blobs store `audit`, simpan 90 hari); membaca log butuh kunci master (header `X-Master-Key`) yang tersimpan di browser superadmin lewat menu Data Master. Kata sandi tidak pernah dicatat maupun bisa ditampilkan: akun hanya menyimpan hash SHA-256 bergaram.
 - Menu **Pengguna & Role** (`app.html#/pengguna`, hanya untuk izin `users.manage`): tambah/edit pengguna
   (nama, e-mail, role, aktif/nonaktif), atur ulang sandi, hapus; tab Role untuk membuat/mengedit role
   dengan hak akses per centang. Role Superadmin terkunci; minimal satu Superadmin aktif selalu dipertahankan.

@@ -164,6 +164,7 @@ async function hopWaCard(D, opt) {
 function hopWaOpen() {
   let D = hopWaData(); if (!D.H.tgl || !D.rows.length) { toast('Belum ada data HOP BBM untuk dilaporkan.', true); return; }
   if (SIS.live.status === 'loading') toast('Data Google Sheets masih dimuat; kartu memakai data tersimpan terakhir. Buka ulang Laporan WA setelah selesai.', true);
+  if (typeof AUDIT !== 'undefined') AUDIT.log('wa', `HOP BBM ${D.H.tgl} · buka`);
   const opt = { lapor: D.lapor, semua: true }; const stamp = D.H.tgl; let card = null, busy = false;
   const name = () => `HOP-BBM-UP3-Masohi-${opt.lapor || stamp}.png`;
   const st = D.S.Defisit + D.S.Kritis ? `<span class="c-red">${D.S.Defisit} defisit · ${D.S.Kritis} kritis</span>` : D.S.Siaga ? `<span class="c-amber">${D.S.Siaga} siaga</span>` : '<span class="c-green">semua aman</span>';
@@ -208,7 +209,7 @@ function hopWaOpen() {
     q('waCopyImg').addEventListener('click', async () => { if (!card) return; try { const b = await sisWaBlob(card); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('Gambar disalin. Tempel (Ctrl+V) di kolom chat WhatsApp.'); } catch (e) { toast('Browser menolak menyalin gambar; gunakan Unduh kartu PNG.', true); } });
     q('waCopy').addEventListener('click', async () => { const ok = await sisWaCopyText(ta.value); toast(ok ? 'Teks laporan disalin.' : 'Gagal menyalin; pilih teks lalu salin manual.', !ok); });
     q('waShare').addEventListener('click', async () => {
-      const text = ta.value; const title = `Laporan HOP BBM ${sisTglLabel(opt.lapor || D.lapor)}`;
+      const text = ta.value; const title = `Laporan HOP BBM ${sisTglLabel(opt.lapor || D.lapor)}`; if (typeof AUDIT !== 'undefined') AUDIT.log('wa', `HOP BBM ${D.H.tgl} · bagikan`);
       if (card && navigator.canShare) {
         try { const b = await sisWaBlob(card); const file = new File([b], name(), { type: 'image/png' }); if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       }

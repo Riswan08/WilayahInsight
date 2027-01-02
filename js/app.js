@@ -258,6 +258,7 @@ function toast(msg, err = false) {
   $('#toastRoot').appendChild(el); setTimeout(() => el.classList.add('out'), 2900); setTimeout(() => el.remove(), 3250);
 }
 function exportCSV(name, headers, rows) {
+  if (typeof AUDIT !== 'undefined') AUDIT.log('unduh', `CSV ${name} · ${rows.length} baris`);
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}-${fmt.date(TODAY).replace(/ /g, '')}.csv`; a.click();
@@ -338,6 +339,7 @@ function openSettings() {
     const role = $('.user-role'); if (role) role.textContent = r ? r.label : s.email;
     const umRole = $('.um-role'); if (umRole && r) { umRole.textContent = r.label; umRole.className = 'um-role badge no-dot ' + (r.color || 'bg-blue'); umRole.hidden = false; }
     const umMail = $('.um-mail'); if (umMail) umMail.textContent = s.email;
+    if (typeof AUDIT !== 'undefined') AUDIT.log('sesi', 'membuka aplikasi');
   } catch (_) { /* abaikan */ }
 })();
 const can = perm => typeof AUTH !== 'undefined' && AUTH.can(perm);
@@ -358,7 +360,7 @@ function applyPerms(root = document) {
     const a = e.target.closest('[data-action]'); if (!a) return;
     const act = a.dataset.action;
     if (act === 'settings') { e.preventDefault(); setOpen(false); return; } // ditangani handler data-action global
-    if (act === 'logout' || act === 'switch-account') localStorage.removeItem('wilayah-session-v1'); // tautan lanjut ke halaman tujuan
+    if (act === 'logout' || act === 'switch-account') { if (typeof AUDIT !== 'undefined') { AUDIT.log('keluar', act === 'switch-account' ? 'ganti akun' : ''); AUDIT.flush(true); } localStorage.removeItem('wilayah-session-v1'); } // tautan lanjut ke halaman tujuan
   });
 })();
 
@@ -399,6 +401,7 @@ function navigate(opts) {
   Object.keys(navOpen).forEach(k => { if (k !== key) delete navOpen[k]; }); // grup lain kembali ikut halaman aktif (tertutup)
   if (route.applyQuery) route.applyQuery(routeQuery()); // mis. #/anggaran?view=ai
   if (current && current.teardown) current.teardown();
+  if (!soft && typeof AUDIT !== 'undefined') { let lbl = route.title; if (route.children && route.current) { const c = route.children.find(x => x.v === route.current()); if (c) lbl += ' · ' + c.title; } AUDIT.log('buka', lbl); }
   destroyCharts();
   const root = $('#content');
   const y = window.scrollY;

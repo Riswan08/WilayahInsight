@@ -18,6 +18,7 @@ const AUTH = (() => {
     { k: 'users.manage', label: 'Mengelola pengguna (buat, edit, nonaktifkan)' },
     { k: 'roles.manage', label: 'Mengelola role & hak akses' },
     { k: 'master.edit', label: 'Mengelola Data Master (profil, pegawai, aset, pembaruan bulanan modul)' },
+    { k: 'log.view', label: 'Melihat log aktivitas pengguna (siapa masuk, mengunduh, mengunggah, membuat laporan WA)' },
   ];
   const ALL = PERMS.map(p => p.k);
   const DEFAULT_ROLES = [
@@ -80,7 +81,9 @@ const AUTH = (() => {
   /* ---- sesi ---- */
   const session = () => { try { const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return s && s.email && s.role ? s : null; } catch (_) { return null; } };
   const setSession = u => { const s = { id: u.id, name: u.name, email: u.email, role: u.role, at: new Date().toISOString() }; localStorage.setItem(SESSION_KEY, JSON.stringify(s)); return s; };
-  const logout = () => localStorage.removeItem(SESSION_KEY);
+  /* catat ke log aktivitas (js/audit.js) bila tersedia; tidak pernah menyertakan kata sandi */
+  const emit = (ev, d, by) => { try { if (typeof AUDIT !== 'undefined') AUDIT.log(ev, d, by); } catch (_) { /* abaikan */ } };
+  const logout = () => { emit('keluar'); localStorage.removeItem(SESSION_KEY); };
   const roleOf = key => load().roles.find(r => r.key === key) || null;
   const can = perm => { const s = session(); if (!s) return false; const r = roleOf(s.role); return !!(r && r.perms.includes(perm)); };
 
@@ -101,6 +104,7 @@ const AUTH = (() => {
     const s = salt();
     const u = { id: uid(), name: name.trim(), email: em, role, active: true, salt: s, hash: await hash(pass, s), createdAt: new Date().toISOString(), createdBy };
     load().users.push(u); save();
+    emit('akun', `tambah pengguna ${em} · role ${role}`);
     return { ok: true, user: publicUser(u) };
   }
   async function setupSuperadmin(d) { if (isSetup()) return { ok: false, error: 'Superadmin sudah ada.' }; return createUser({ ...d, role: 'superadmin' }); }
@@ -108,11 +112,12 @@ const AUTH = (() => {
 
   async function login(email, pass) {
     const u = findByEmail(email);
-    if (!u) return { ok: false, error: 'E-mail belum terdaftar.', code: 'nouser' };
-    if (u.active === false) return { ok: false, error: 'Akun dinonaktifkan. Hubungi superadmin.', code: 'inactive' };
+    if (!u) { emit('masuk.gagal', 'e-mail belum terdaftar', { email: norm(email), name: '', role: '' }); return { ok: false, error: 'E-mail belum terdaftar.', code: 'nouser' }; }
+    if (u.active === false) { emit('masuk.gagal', 'akun nonaktif', { email: u.email, name: u.name, role: u.role }); return { ok: false, error: 'Akun dinonaktifkan. Hubungi superadmin.', code: 'inactive' }; }
     const h = await hash(pass, u.salt);
-    if (h !== u.hash && !(u.hashFnv && h === u.hashFnv)) return { ok: false, error: 'Kata sandi salah.', code: 'badpass' };
+    if (h !== u.hash && !(u.hashFnv && h === u.hashFnv)) { emit('masuk.gagal', 'kata sandi salah', { email: u.email, name: u.name, role: u.role }); return { ok: false, error: 'Kata sandi salah.', code: 'badpass' }; }
     u.lastLogin = new Date().toISOString(); save();
+    emit('masuk', (roleOf(u.role) || {}).label || u.role, { email: u.email, name: u.name, role: u.role });
     return { ok: true, user: publicUser(u), session: setSession(u) };
   }
   function lookup(email) { const u = findByEmail(email); return u ? { exists: true, active: u.active !== false, name: u.name } : { exists: false }; }
@@ -137,14 +142,14 @@ const AUTH = (() => {
       if (findByEmail(em)) return { ok: false, error: 'E-mail sudah dipakai pengguna lain.' };
       u.email = em;
     }
-    save();
+    save(); emit('akun', `ubah pengguna ${u.email}: ${Object.keys(patch).join(', ')}`);
     if (me && me.id === u.id) setSession(u); // perbarui sesi sendiri
     return { ok: true, user: publicUser(u) };
   }
   async function setPassword(id, pass) {
     const u = load().users.find(x => x.id === id); if (!u) return { ok: false, error: 'Pengguna tidak ditemukan.' };
     if (!pass || pass.length < 6) return { ok: false, error: 'Kata sandi minimal 6 karakter.' };
-    u.salt = salt(); u.hash = await hash(pass, u.salt); delete u.hashFnv; save(); return { ok: true };
+    u.salt = salt(); u.hash = await hash(pass, u.salt); delete u.hashFnv; save(); emit('sandi', `ganti kata sandi ${u.email}`); return { ok: true };
   }
   function removeUser(id, actor) {
     const me = actor || session();
@@ -152,7 +157,7 @@ const AUTH = (() => {
     const u = load().users[i];
     if (me && me.id === u.id) return { ok: false, error: 'Anda tidak bisa menghapus akun sendiri.' };
     if (u.role === 'superadmin' && countSuperadmin() <= 1) return { ok: false, error: 'Superadmin terakhir tidak bisa dihapus.' };
-    load().users.splice(i, 1); save(); return { ok: true };
+    load().users.splice(i, 1); save(); emit('akun', `hapus pengguna ${u.email}`); return { ok: true };
   }
 
   /* ---- role ---- */
@@ -163,7 +168,7 @@ const AUTH = (() => {
     while (roleOf(key)) key = base + '-' + n++;
     const r = { key, label: label.trim(), desc: desc.trim(), perms: perms.filter(p => ALL.includes(p)), color };
     if (!r.perms.includes('dashboard.view')) r.perms.unshift('dashboard.view');
-    load().roles.push(r); save(); return { ok: true, role: r };
+    load().roles.push(r); save(); emit('akun', `tambah role ${r.label}`); return { ok: true, role: r };
   }
   function updateRole(key, patch) {
     const r = roleOf(key); if (!r) return { ok: false, error: 'Role tidak ditemukan.' };
