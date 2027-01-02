@@ -80,7 +80,7 @@ ${(() => { const acts = typeof notifItems === 'function' ? notifItems() : []; co
       </section>
       <section class="card">
         ${cardHead('Rasio Desa Berlistrik', rdbOk ? `Sumber: Lisdes Monitor UP3 Masohi · ${esc(RL.label)}` : 'Sumber: Lisdes Monitor UP3 Masohi', `<a class="btn btn-ghost btn-sm" href="#/lisdes?view=rdb">Lihat Lisdes</a>`)}
-        ${rdbOk ? rdbDashTiles(RS) : typeof RDB !== 'undefined' && RDB.base ? yearEmptyInline('Lisdes (rasio desa berlistrik)', rdbYearPick(), 'Lisdes Monitor belum memiliki periode laporan tahun ini.') : `<div class="empty">${typeof RDB !== 'undefined' && RDB.error ? 'Koneksi Lisdes Monitor bermasalah. ' + esc(RDB.error) : 'Memuat data desa berlistrik dari Lisdes Monitor…'}</div>`}
+        ${rdbOk ? rdbDashTiles(RS) + rdbDashTarget() : typeof RDB !== 'undefined' && RDB.base ? yearEmptyInline('Lisdes (rasio desa berlistrik)', rdbYearPick(), 'Lisdes Monitor belum memiliki periode laporan tahun ini.') : `<div class="empty">${typeof RDB !== 'undefined' && RDB.error ? 'Koneksi Lisdes Monitor bermasalah. ' + esc(RDB.error) : 'Memuat data desa berlistrik dari Lisdes Monitor…'}</div>`}
       </section>
     </div>
 
@@ -616,6 +616,20 @@ function rdbDashTiles(S) {
     <div class="status-tile"><span class="pct c-red">${fmt.pct(S.B / S.total * 100, 1)}</span><b>${S.B}</b><small>Belum Berlistrik</small></div>
   </div>`;
 }
+/* Dashboard: daftar desa yang belum berlistrik PLN (Belum, Non-PLN, LTSHE) beserta status Lisdes Monitor dan progres
+   roadmap dusunnya (tahap, pasokan, target energize) atau catatan progres admin bila desa belum masuk roadmap. */
+function rdbDashTarget() {
+  const order = { B: 0, N: 1, L: 2 }; const dus = rdbDusunList();
+  const L = rdbDesaList().filter(d => d.latest && d.latest !== 'P' && d.latest !== '-').sort((a, b) => (order[a.latest] ?? 9) - (order[b.latest] ?? 9) || a.nama.localeCompare(b.nama));
+  if (!L.length) return `<div class="small muted" style="margin-top:12px">Semua desa sudah berlistrik PLN.</div>`;
+  const rows = L.map(d => {
+    const ds = dus.filter(x => x.kodeDesa === d.kode); const t = ds[0]; const cat = d.progres || d.catatan || '';
+    const prog = t ? `${rdbTahapBadge(t.tahap)} <span class="small muted">${esc(t.pasokan || '–')}${t.targetEnergize ? ` · target ${esc(t.targetEnergize)}` : ''}${ds.length > 1 ? ` · ${ds.length} dusun` : ''}${cat ? ` · ${esc(cat)}` : ''}</span>`
+      : `<span class="small muted">${esc(cat || 'Belum masuk roadmap dusun')}</span>`;
+    return `<div class="rdb-tgt-item"><div class="rdb-tgt-row"><div><b>${esc(d.nama)}</b><div class="small muted">${esc(d.kec)} · ${esc(d.kab)}</div></div><div class="rdb-tgt-st">${rdbBadge(d.latest)}<div class="small muted">sejak ${esc(rdbSince(d).short)}</div></div></div><div class="rdb-tgt-prog">${prog}</div></div>`;
+  }).join('');
+  return `<div class="small" style="margin:14px 0 8px"><b>Desa belum berlistrik PLN · ${L.length}</b> <span class="muted">· status Lisdes Monitor &amp; tahap roadmap dusun</span></div><div class="rdb-tgt">${rows}</div>`;
+}
 function rdbLoginCard() {
   const srv = rdbCanServer(), rev = RDB.health && RDB.health.rev ? ` (server sumber sudah pada revisi ${RDB.health.rev})` : '';
   const head = srv
@@ -938,7 +952,7 @@ function sisRekapNeracaCard(ym) {
         ${B.perSistem.map(o => `<tr><td><b>${esc(o.sistem)}</b><div class="small muted">ULP ${esc(o.ulp)} · ${o.n} hari${o.siaga ? ` · <span class="c-amber">${o.siaga} siaga</span>` : ''}${o.defisit ? ` · <span class="c-red">${o.defisit} defisit</span>` : ''}</div></td><td class="num"><b>${o.max != null ? fmt.dec(o.max, 2) : '–'}</b></td><td>${o.maxTgl ? `<button class="btn btn-ghost btn-xs" type="button" data-sis="goto-tgl" data-tgl="${o.maxTgl}">${esc(sisTglLabel(o.maxTgl))}</button>` : '–'}</td><td class="num">${o.avg != null ? fmt.dec(o.avg, 2) : '–'}</td><td>${o.pct != null ? progressRow(o.pct, o.pct > 90 ? C.red : o.pct > 75 ? C.yellow : C.green) : '–'}</td></tr>`).join('')}
       </tbody></table></div>
     </div>
-    <div class="small muted" style="margin-top:8px">Data harian per sistem dijumlahkan dari tabel mesin sheet NeracaDaya (DM &amp; BP malam); PLTMG Masohi &amp; Kairatu tidak ada di tabel mesin sehingga memakai rekap resmi terakhir (ditandai "rekap") dan tidak ikut peringkat puncak per sistem.</div>
+    <div class="small muted" style="margin-top:8px">${B.rekapOnly ? 'Bulan ini belum memiliki tabel mesin di sheet NeracaDaya, sehingga data harian per sistem diambil dari rekap resmi DB Rekapan UP3 (DM &amp; BP malam per tanggal); peringkat puncak per sistem memakai angka rekap tersebut.' : 'Data harian per sistem dijumlahkan dari tabel mesin sheet NeracaDaya (DM &amp; BP malam); PLTMG Masohi &amp; Kairatu tidak ada di tabel mesin sehingga memakai rekap resmi terakhir (ditandai "rekap") dan tidak ikut peringkat puncak per sistem.'}</div>
   </section>`;
 }
 function sisRekapHopCard(ym) {

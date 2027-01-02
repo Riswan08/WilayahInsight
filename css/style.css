@@ -1434,3 +1434,10 @@ html.night .clock .ck-moon { display: block; }
 .empty-year h3 { font-size: 17px; margin: 0 0 6px; }
 .empty-year p { color: var(--text-2); margin: 0 auto 16px; font-size: 13px; max-width: 560px; line-height: 1.5; }
 .empty-year-inline { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* Dashboard · daftar desa belum berlistrik PLN (kartu Rasio Desa Berlistrik) */
+.rdb-tgt { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow: auto; padding-right: 2px; }
+.rdb-tgt-item { border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; }
+.rdb-tgt-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.rdb-tgt-st { text-align: right; flex-shrink: 0; }
+.rdb-tgt-prog { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }

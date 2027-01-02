@@ -364,11 +364,14 @@ sisLiveLoad();
 /* ---------- Rekap bulanan ---------- */
 function sisNeracaBulanan(ym) {
   const dates = sisDates('neraca', ym); const perTgl = [], perSis = new Map(); const snaps = sisSnaps('neraca');
+  /* Bulan tanpa tabel mesin (mis. tahun di luar buku kerja): semua baris berasal dari rekap resmi per tanggal, bukan bawaan,
+     sehingga sah dipakai untuk peringkat per sistem. Pada bulan bertabel mesin, baris rekap hanya pembawa (Masohi/Kairatu) dan dilewati. */
+  const rekapOnly = dates.length > 0 && dates.every(t => { const s = snaps.find(x => x.tgl === t); return s && s.rows.length && s.rows.every(r => r.src === 'rekap' && !r.carry); });
   dates.forEach(t => { const N = sisNeraca(t, true), S = sisNeracaSummary(N); const own = N.rows.filter(r => !r.carry); perTgl.push({ tgl: t, bp: S.bp, dm: S.dm, cad: S.cad, n: S.n, Siaga: own.filter(r => r.status === 'Siaga').length, Defisit: own.filter(r => r.status === 'Defisit').length, live: !!(snaps.find(s => s.tgl === t) || {}).live });
-    N.rows.forEach(r => { if (r.carry || r.src === 'rekap') return; const k = r.key || sisKey(r.sistem); const o = perSis.get(k) || { sistem: r.sistem, ulp: r.ulp, max: null, maxTgl: null, min: null, minTgl: null, sum: 0, n: 0, dm: r.dm, siaga: 0, defisit: 0 }; if (r.bp != null) { if (o.max == null || r.bp > o.max) { o.max = r.bp; o.maxTgl = t; } if (o.min == null || r.bp < o.min) { o.min = r.bp; o.minTgl = t; } o.sum += r.bp; o.n++; } o.dm = r.dm; if (r.status === 'Siaga') o.siaga++; if (r.status === 'Defisit') o.defisit++; perSis.set(k, o); }); });
+    N.rows.forEach(r => { if (r.carry || (r.src === 'rekap' && !rekapOnly)) return; const k = r.key || sisKey(r.sistem); const o = perSis.get(k) || { sistem: r.sistem, ulp: r.ulp, max: null, maxTgl: null, min: null, minTgl: null, sum: 0, n: 0, dm: r.dm, siaga: 0, defisit: 0 }; if (r.bp != null) { if (o.max == null || r.bp > o.max) { o.max = r.bp; o.maxTgl = t; } if (o.min == null || r.bp < o.min) { o.min = r.bp; o.minTgl = t; } o.sum += r.bp; o.n++; } o.dm = r.dm; if (r.status === 'Siaga') o.siaga++; if (r.status === 'Defisit') o.defisit++; perSis.set(k, o); }); });
   const peak = perTgl.reduce((a, b) => (!a || b.bp > a.bp) ? b : a, null);
   const perSistem = [...perSis.values()].map(o => ({ ...o, avg: o.n ? o.sum / o.n : null, pct: o.dm && o.max != null ? o.max / o.dm * 100 : null })).sort((a, b) => (b.max || 0) - (a.max || 0));
-  return { ym, perTgl, peak, perSistem, n: dates.length };
+  return { ym, perTgl, peak, perSistem, n: dates.length, rekapOnly };
 }
 function sisHopBulanan(ym) {
   const dates = sisDates('hop', ym); const perTgl = [], per = new Map();
