@@ -13,8 +13,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const num = (v, d = 0) => (v == null || Number.isNaN(Number(v))) ? '—' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const pct = (v, d = 1) => v == null ? '—' : num(v, d) + '%';
+  const num = (v, d = 0) => (v == null || Number.isNaN(Number(v))) ? '–' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (v, d = 1) => v == null ? '–' : num(v, d) + '%';
   const rpM = v => num(v / 1e9, 2) + ' M';
   const C = { primary: '#1F6FE0', primaryLight: '#9CC4F5', green: '#33A04A', orange: '#F28C28', yellow: '#F4D23A', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9', amber: '#E0A312', dark: '#0F1F3F', muted: '#74819A', grid: 'rgba(20,35,70,.07)' };
   const P = PROFIL;
@@ -81,7 +81,7 @@
     const tb = niaSeri('plg', 'bulanan', 'UP3 MASOHI'), tk = niaSeri('plg', 'kumulatif', 'UP3 MASOHI'), yJ = niaYoy('jual', 'UP3 MASOHI'), yP = niaYoy('plg', 'UP3 MASOHI');
     const kumRp = niaData().rekap['UP3 MASOHI'].total.slice(0, m + 1).reduce((a, r) => a + r.rp, 0);
     const pj = niaPct(yJ[2026][m], yJ[2025][m]), pp = niaPct(yP[2026][m], yP[2025][m]);
-    const yoy = v => v == null ? '—' : (v >= 0 ? '+' : '') + pct(v, 1);
+    const yoy = v => v == null ? '–' : (v >= 0 ? '+' : '') + pct(v, 1);
     $('#niagaCards').innerHTML = [
       statCard({ cls: 'blue', lbl: 'Jumlah pelanggan', val: num(T.plg), unit: 'plg', sub: `+${num(tb[m])} plg bulan ini · +${num(tk[m])} plg kumulatif ${NIA_GS.tahun}`, delta: `${yoy(pp)} vs ${NIA_GS.tahun - 1}`, deltaCls: pp >= 0 ? 'up' : 'warn' }),
       statCard({ cls: 'blue', lbl: 'Daya tersambung', val: num(T.va / 1e6, 2), unit: 'MVA', sub: `${num(T.va)} VA · rata-rata ${num(T.vaplg, 0)} VA/plg`, delta: Pv ? `${T.va - Pv.va >= 0 ? '+' : ''}${num((T.va - Pv.va) / 1e6, 2)} MVA` : '', deltaCls: 'up' }),
@@ -125,7 +125,7 @@
     ].join('');
     const rows = R.rows.filter(r => sisFilter === 'semua' || r.status === sisFilter).sort((a, b) => (b.dm || 0) - (a.dm || 0));
     $('#cntSis').textContent = `${rows.length} sistem · ${sisTglLabel(R.tgl)}`;
-    $('#tblSis tbody').innerHTML = rows.map(r => { const beban = r.dm ? r.bp / r.dm * 100 : 0; return `<tr><td><b>${esc(r.sistem)}</b>${r.carry ? `<span class="sub">rekap ${esc(sisTglLabel(r.carry))}</span>` : ''}</td><td>${esc(r.ulp || '—')}</td><td>${stPill(r.status)}</td><td class="num">${num(r.dp, 2)}</td><td class="num">${num(r.dm, 2)}</td><td class="num"><b>${num(r.bp, 2)}</b></td><td class="num" style="color:${r.cad < 0 ? C.red : 'inherit'}">${num(r.cad, 2)}</td><td>${bar(beban, beban >= 100 ? C.red : beban >= 85 ? C.orange : C.green)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="pf-muted">Tidak ada sistem pada filter ini.</td></tr>';
+    $('#tblSis tbody').innerHTML = rows.map(r => { const beban = r.dm ? r.bp / r.dm * 100 : 0; return `<tr><td><b>${esc(r.sistem)}</b>${r.carry ? `<span class="sub">rekap ${esc(sisTglLabel(r.carry))}</span>` : ''}</td><td>${esc(r.ulp || '–')}</td><td>${stPill(r.status)}</td><td class="num">${num(r.dp, 2)}</td><td class="num">${num(r.dm, 2)}</td><td class="num"><b>${num(r.bp, 2)}</b></td><td class="num" style="color:${r.cad < 0 ? C.red : 'inherit'}">${num(r.cad, 2)}</td><td>${bar(beban, beban >= 100 ? C.red : beban >= 85 ? C.orange : C.green)}</td></tr>`; }).join('') || '<tr><td colspan="8" class="pf-muted">Tidak ada sistem pada filter ini.</td></tr>';
     $('#sisNote').innerHTML = `DP = daya terpasang · DM = daya mampu · BP = beban puncak malam · CAD = DM − BP. ${R.src === 'live' ? `Ditarik langsung dari Google Sheets sumber laporan <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Looker Studio Monitoring Beban Puncak Sistem UP3 Masohi</a>, sama dengan halaman Sistem di MATA.` : R.src === 'doc' ? 'Sumber: monitoring beban puncak malam 9 September 2026 (dokumen profil); data langsung belum tersedia.' : 'Sumber: data Sistem di aplikasi MATA.'}`;
     if (seram && seram.layer() === 'sistem') seram.draw('sistem');
     renderTags();
@@ -161,7 +161,7 @@
   }
   /* Sistem · HOP BBM pembangkit & rekap beban puncak bulanan (Google Sheets via sistem-data.js, sama dengan menu Sistem di MATA) */
   let hopFilter = 'semua';
-  const hopPill = st => pill(st || '—', st === 'Aman' ? 'ok' : st === 'Siaga' ? 'warn' : st === 'Kritis' || st === 'Defisit' ? 'bad' : 'muted');
+  const hopPill = st => pill(st || '–', st === 'Aman' ? 'ok' : st === 'Siaga' ? 'warn' : st === 'Kritis' || st === 'Defisit' ? 'bad' : 'muted');
   const hopColor = st => { const a = (typeof SIS_HOP_AMBANG !== 'undefined' ? SIS_HOP_AMBANG : []).find(x => x.id === st); return a ? a.color : C.muted; };
   function renderSistemHop() {
     if (typeof sisHop !== 'function' || !$('#hopCards')) return;
@@ -170,19 +170,19 @@
     const live = SIS.live && (SIS.live.status === 'ok' || SIS.live.status === 'cache' || SIS.live.status === 'partial') && H.rows.length > 0;
     const badge = $('#hopBadge'); badge.className = 'pf-badge live' + (loading ? ' loading' : live ? '' : ' fallback');
     badge.textContent = loading ? 'memuat data langsung…' : H.tgl ? `${live ? 'LIVE' : 'MATA'} · monitoring ${sisTglLabel(H.tgl)}` : 'belum ada data';
-    if (!H.rows.length) { $('#hopCards').innerHTML = `<div class="pf-stat"><div class="lbl">HOP BBM</div><div class="val">—</div><div class="sub">${loading ? 'memuat data langsung…' : 'data HOP belum tersedia'}</div></div>`; $('#cntHop').textContent = ''; $('#tblHop tbody').innerHTML = ''; return; }
+    if (!H.rows.length) { $('#hopCards').innerHTML = `<div class="pf-stat"><div class="lbl">HOP BBM</div><div class="val">–</div><div class="sub">${loading ? 'memuat data langsung…' : 'data HOP belum tersedia'}</div></div>`; $('#cntHop').textContent = ''; $('#tblHop tbody').innerHTML = ''; return; }
     const perhatian = S.Defisit + S.Kritis;
     $('#hopCards').innerHTML = [
       statCard({ cls: perhatian ? 'red' : S.Siaga ? 'amber' : 'green', lbl: 'Pembangkit dipantau', val: num(S.n), unit: 'unit', sub: `${S.Aman} aman · ${S.Siaga} siaga · ${S.Kritis} kritis · ${S.Defisit} defisit`, delta: perhatian ? `${perhatian} perlu perhatian` : 'tidak ada kritis/defisit', deltaCls: perhatian ? 'warn' : 'up' }),
       statCard({ cls: 'blue', lbl: 'Stock BBM total', val: num(S.stock, 1), unit: 'KL', sub: `kapasitas tangki ${num(S.kap)} KL · terisi ${pct(S.isiPct, 0)}` }),
-      statCard({ cls: 'amber', lbl: 'Pemakaian harian', val: num(S.avg, 1), unit: 'KL/hari', sub: `HOP agregat ${S.hopAgregat != null ? num(S.hopAgregat, 1) : '—'} hari (stock ÷ pemakaian)` }),
+      statCard({ cls: 'amber', lbl: 'Pemakaian harian', val: num(S.avg, 1), unit: 'KL/hari', sub: `HOP agregat ${S.hopAgregat != null ? num(S.hopAgregat, 1) : '–'} hari (stock ÷ pemakaian)` }),
       S.min ? statCard({ cls: S.min.status === 'Aman' ? 'green' : S.min.status === 'Siaga' ? 'amber' : 'red', lbl: 'HOP terendah', val: num(S.min.hop), unit: 'hari', sub: `${esc(S.min.pembangkit)} · stock ${num(S.min.stock, 1)} KL · ${num(S.min.avg, 2)} KL/hari`, delta: S.min.status, deltaCls: S.min.status === 'Aman' ? 'up' : 'warn' }) : '',
     ].join('');
     // peta sistem/ULP untuk tiap pembangkit
     const rows = H.rows.map(r => { const m = N.rows.find(x => sisMatchHop(x.sistem, [r])); return { ...r, sistem: m ? m.sistem : '', ulp: m ? m.ulp : '' }; });
     const list = rows.filter(r => hopFilter === 'semua' || (hopFilter === 'perhatian' ? (r.status === 'Kritis' || r.status === 'Defisit') : r.status === hopFilter));
     $('#cntHop').textContent = `${list.length} pembangkit · ${sisTglLabel(H.tgl)}`;
-    $('#tblHop tbody').innerHTML = list.map(r => { const isi = r.kap ? Math.min(100, (r.stock || 0) / r.kap * 100) : 0; return `<tr><td><b>${esc(r.pembangkit)}</b>${r.unit ? `<span class="sub">${esc(r.unit)}</span>` : ''}</td><td>${esc(r.sistem || '—')}${r.ulp ? `<span class="sub">${esc(r.ulp)}</span>` : ''}</td><td>${hopPill(r.status)}</td><td class="num">${num(r.kap)}</td><td class="num">${num(r.avg, 2)}</td><td class="num">${num(r.stock, 1)}</td><td class="num"><b style="color:${hopColor(r.status)}">${r.hop != null ? num(r.hop) : '—'}</b></td><td>${bar(isi, hopColor(r.status))}</td></tr>`; }).join('') + `<tr class="total"><td colspan="3">Total ${list.length} pembangkit</td><td class="num">${num(list.reduce((a, r) => a + (r.kap || 0), 0))}</td><td class="num">${num(list.reduce((a, r) => a + (r.avg || 0), 0), 2)}</td><td class="num">${num(list.reduce((a, r) => a + (r.stock || 0), 0), 1)}</td><td class="num">${(() => { const a = list.reduce((x, r) => x + (r.avg || 0), 0); return a ? num(list.reduce((x, r) => x + (r.stock || 0), 0) / a, 1) : '—'; })()}</td><td></td></tr>`;
+    $('#tblHop tbody').innerHTML = list.map(r => { const isi = r.kap ? Math.min(100, (r.stock || 0) / r.kap * 100) : 0; return `<tr><td><b>${esc(r.pembangkit)}</b>${r.unit ? `<span class="sub">${esc(r.unit)}</span>` : ''}</td><td>${esc(r.sistem || '–')}${r.ulp ? `<span class="sub">${esc(r.ulp)}</span>` : ''}</td><td>${hopPill(r.status)}</td><td class="num">${num(r.kap)}</td><td class="num">${num(r.avg, 2)}</td><td class="num">${num(r.stock, 1)}</td><td class="num"><b style="color:${hopColor(r.status)}">${r.hop != null ? num(r.hop) : '–'}</b></td><td>${bar(isi, hopColor(r.status))}</td></tr>`; }).join('') + `<tr class="total"><td colspan="3">Total ${list.length} pembangkit</td><td class="num">${num(list.reduce((a, r) => a + (r.kap || 0), 0))}</td><td class="num">${num(list.reduce((a, r) => a + (r.avg || 0), 0), 2)}</td><td class="num">${num(list.reduce((a, r) => a + (r.stock || 0), 0), 1)}</td><td class="num">${(() => { const a = list.reduce((x, r) => x + (r.avg || 0), 0); return a ? num(list.reduce((x, r) => x + (r.stock || 0), 0) / a, 1) : '–'; })()}</td><td></td></tr>`;
     $('#hopNote').innerHTML = `HOP = hari operasi persediaan BBM = stock ÷ rata-rata pemakaian harian. Ambang: ${SIS_HOP_AMBANG.map(a => `<b style="color:${a.color}">${a.id}</b> ${a.hint}`).join(' · ')}. ${live ? `Ditarik langsung dari Google Sheets sumber <a href="${SIS_SOURCE_URL}" target="_blank" rel="noopener">Laporan Monitoring BBM UP3 Masohi</a>, sama dengan halaman Sistem › HOP BBM di MATA.` : 'Sumber: data tersimpan aplikasi MATA (halaman Sistem › HOP BBM).'}`;
     // grafik HOP per pembangkit (urut terendah)
     const withHop = rows.filter(r => r.hop != null);
@@ -273,11 +273,11 @@
       const rs = rows.filter(r => !aiQ || r.uraian.toLowerCase().includes(aiQ) || r.prk.toLowerCase().includes(aiQ) || r.fungsi.toLowerCase().includes(aiQ)).sort((a, b) => b.nilaiAI - a.nilaiAI);
       const s = rs.reduce((a, r) => { ['nilaiAI', 'terkontrak', 'nilaiAKI', 'terbayar'].forEach(k => { a[k] += r[k] || 0; }); return a; }, { nilaiAI: 0, terkontrak: 0, nilaiAKI: 0, terbayar: 0 });
       $('#cntAi').textContent = `${rs.length} PRK`;
-      $('#tblAi tbody').innerHTML = rs.map(r => { const p = r.nilaiAKI ? r.terbayar / r.nilaiAKI * 100 : 0; return `<tr><td class="mono">${esc(r.prk)}</td><td>${pill(r.status === 'Murni' ? 'Murni 2026' : 'Luncuran', r.status === 'Murni' ? 'warn' : 'info')}</td><td style="white-space:nowrap"><span class="dot" style="background:${FCOL[r.fungsi] || C.muted}"></span>${esc(r.fungsi)}</td><td>${esc(r.uraian)}${r.skki ? `<span class="sub">SKKI ${esc(r.skki)}</span>` : ''}</td><td class="num">${num(r.nilaiAI)}</td><td class="num">${num(r.terkontrak)}</td><td class="num">${num(r.nilaiAKI)}</td><td class="num">${r.terbayar ? num(r.terbayar) : '—'}</td><td class="num"><b style="color:${p >= 99 ? C.green : p > 0 ? C.primary : C.muted}">${pct(p, 0)}</b></td></tr>`; }).join('') + `<tr class="total"><td colspan="4">Jumlah (${rs.length} PRK)</td><td class="num">${num(s.nilaiAI)}</td><td class="num">${num(s.terkontrak)}</td><td class="num">${num(s.nilaiAKI)}</td><td class="num">${num(s.terbayar)}</td><td class="num">${pct(s.nilaiAKI ? s.terbayar / s.nilaiAKI * 100 : 0, 0)}</td></tr>`;
+      $('#tblAi tbody').innerHTML = rs.map(r => { const p = r.nilaiAKI ? r.terbayar / r.nilaiAKI * 100 : 0; return `<tr><td class="mono">${esc(r.prk)}</td><td>${pill(r.status === 'Murni' ? 'Murni 2026' : 'Luncuran', r.status === 'Murni' ? 'warn' : 'info')}</td><td style="white-space:nowrap"><span class="dot" style="background:${FCOL[r.fungsi] || C.muted}"></span>${esc(r.fungsi)}</td><td>${esc(r.uraian)}${r.skki ? `<span class="sub">SKKI ${esc(r.skki)}</span>` : ''}</td><td class="num">${num(r.nilaiAI)}</td><td class="num">${num(r.terkontrak)}</td><td class="num">${num(r.nilaiAKI)}</td><td class="num">${r.terbayar ? num(r.terbayar) : '–'}</td><td class="num"><b style="color:${p >= 99 ? C.green : p > 0 ? C.primary : C.muted}">${pct(p, 0)}</b></td></tr>`; }).join('') + `<tr class="total"><td colspan="4">Jumlah (${rs.length} PRK)</td><td class="num">${num(s.nilaiAI)}</td><td class="num">${num(s.terkontrak)}</td><td class="num">${num(s.nilaiAKI)}</td><td class="num">${num(s.terbayar)}</td><td class="num">${pct(s.nilaiAKI ? s.terbayar / s.nilaiAKI * 100 : 0, 0)}</td></tr>`;
     };
     renderAi();
     $('#cariAi').addEventListener('input', e => { aiQ = e.target.value.trim().toLowerCase(); renderAi(); });
-    $('#aiNote').innerHTML = `Sumber: ${esc(AI_LKAI.sumber)} — ${rows.length} PRK (${bySrc[0].rs.length} luncuran 2025 · ${bySrc[1].rs.length} murni 2026) dan ${kerja} rincian pekerjaan. Terbayar = jumlah AKI pekerjaan berstatus <b>Terbayar</b> (termasuk pajak), aturan yang sama dengan modul Anggaran MATA. Rincian pekerjaan, progres fisik, dan pembaruan per kontrak tersedia di aplikasi.`;
+    $('#aiNote').innerHTML = `Sumber: ${esc(AI_LKAI.sumber)}: ${rows.length} PRK (${bySrc[0].rs.length} luncuran 2025 · ${bySrc[1].rs.length} murni 2026) dan ${kerja} rincian pekerjaan. Terbayar = jumlah AKI pekerjaan berstatus <b>Terbayar</b> (termasuk pajak), aturan yang sama dengan modul Anggaran MATA. Rincian pekerjaan, progres fisik, dan pembaruan per kontrak tersedia di aplikasi.`;
     window.__PF_AI = T;
   }
 
@@ -312,18 +312,18 @@
     $('#segNko').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#segNko button').forEach(x => x.classList.toggle('on', x === b)); seg = b.dataset.u; nkoChart(); });
     nkoChart();
     $('#kinBulanAkhir').textContent = `${bulan} ${S.year}`; $('#kinBulanAkhir2').textContent = `${bulan} ${S.year}`;
-    $('#tblRank').innerHTML = tbl([th('#'), th('Unit'), th(S.months[0].slice(0, 3), 1), th(prevBulan ? prevBulan.slice(0, 3) : '—', 1), th(bulan.slice(0, 3), 1), th('Δ bulan', 1)], [{ u: up3, v: up3.nko[m], p: up3.nko[m - 1], isUP3: true }, ...rank].map((r, i) => `<tr${r.isUP3 ? ' class="total"' : ''}><td>${r.isUP3 ? '—' : i}</td><td><span class="dot" style="background:${colors[r.u.key] || C.muted}"></span><b>${esc(r.u.label)}</b></td><td class="num">${num(r.u.nko[0], 2)}</td><td class="num">${num(r.p, 2)}</td><td class="num"><b>${num(r.v, 2)}</b></td><td class="num" style="color:${r.v - r.p >= 0 ? C.green : C.red}">${r.p != null ? (r.v - r.p >= 0 ? '+' : '') + num(r.v - r.p, 2) : '—'}</td></tr>`));
+    $('#tblRank').innerHTML = tbl([th('#'), th('Unit'), th(S.months[0].slice(0, 3), 1), th(prevBulan ? prevBulan.slice(0, 3) : '–', 1), th(bulan.slice(0, 3), 1), th('Δ bulan', 1)], [{ u: up3, v: up3.nko[m], p: up3.nko[m - 1], isUP3: true }, ...rank].map((r, i) => `<tr${r.isUP3 ? ' class="total"' : ''}><td>${r.isUP3 ? '–' : i}</td><td><span class="dot" style="background:${colors[r.u.key] || C.muted}"></span><b>${esc(r.u.label)}</b></td><td class="num">${num(r.u.nko[0], 2)}</td><td class="num">${num(r.p, 2)}</td><td class="num"><b>${num(r.v, 2)}</b></td><td class="num" style="color:${r.v - r.p >= 0 ? C.green : C.red}">${r.p != null ? (r.v - r.p >= 0 ? '+' : '') + num(r.v - r.p, 2) : '–'}</td></tr>`));
     /* Rekapitulasi indikator kinerja: tabel datar kelompok + sub-indikator (sama dengan modul Kinerja di MATA) */
     const kName = n => n.replace(/\s*\((sesuai kewenangan|diluar Clear Tamper|seluruh Pelanggan PLN)\)/gi, '').replace('Gangguan TM- Permanen', 'Gangguan TM Permanen');
     const kBobot = k => typeof k.bobot === 'number' ? k.bobot : (has(k.bobot) ? Number(k.bobot) : null);
-    const kVal = (v, sat) => v == null || v === '' ? '—' : (typeof v === 'string' && !has(v)) ? esc(v) : num(v, Math.abs(Number(v)) >= 1000 && Number(v) % 1 === 0 ? 0 : 2) + (sat === '%' ? '%' : '');
+    const kVal = (v, sat) => v == null || v === '' ? '–' : (typeof v === 'string' && !has(v)) ? esc(v) : num(v, Math.abs(Number(v)) >= 1000 && Number(v) % 1 === 0 ? 0 : 2) + (sat === '%' ? '%' : '');
     $('#tblKpi tbody').innerHTML = up3.kpi.map(k => {
-      const b = kBobot(k), bTxt = b != null ? num(b, b % 1 ? 1 : 0) : esc(String(k.bobot ?? '–')), nilai = k.nilai100[m], nTxt = has(nilai) ? num(nilai, 2) : '—';
+      const b = kBobot(k), bTxt = b != null ? num(b, b % 1 ? 1 : 0) : esc(String(k.bobot ?? '–')), nilai = k.nilai100[m], nTxt = has(nilai) ? num(nilai, 2) : '–';
       if (k.isGroup) return `<tr class="grp"><td>${esc(k.no)}</td><td><b>${esc(kName(k.name))}</b></td><td>–</td><td class="num"><b>${bTxt}</b></td><td class="num">–</td><td class="num">–</td><td>–</td><td class="num"><b>${nTxt}</b></td><td>–</td></tr>`;
       const pen = has(k.pencapaian[m]) ? Number(k.pencapaian[m]) : null, maxN = b ? b * 1.1 : null, p = maxN && has(nilai) ? nilai / maxN * 100 : null;
       const st = pen == null ? ['Belum ada data', 'muted'] : pen >= 100 ? ['Tercapai', 'ok'] : pen >= 90 ? ['Hampir', 'warn'] : ['Di bawah target', 'bad'];
       const col = st[1] === 'ok' ? C.green : st[1] === 'warn' ? C.orange : st[1] === 'bad' ? C.red : C.muted;
-      return `<tr class="${k.parent ? 'sub' : 'main'}"><td class="pf-muted">${esc(k.no)}</td><td>${k.parent ? esc(kName(k.name)) : `<b>${esc(kName(k.name))}</b>`}</td><td>${esc(k.satuan || '–')}</td><td class="num">${bTxt}</td><td class="num">${kVal(k.target[m], k.satuan)}</td><td class="num">${kVal(k.realisasi[m], k.satuan)}</td><td>${pen != null ? pill(pct(pen, 1), st[1]) : '<span class="pf-muted">—</span>'}</td><td class="num"><b>${nTxt}</b></td><td>${p != null ? bar(p, col) : `<span class="pf-muted small">${b == null ? 'kualitatif' : 'belum dinilai'}</span>`}</td></tr>`;
+      return `<tr class="${k.parent ? 'sub' : 'main'}"><td class="pf-muted">${esc(k.no)}</td><td>${k.parent ? esc(kName(k.name)) : `<b>${esc(kName(k.name))}</b>`}</td><td>${esc(k.satuan || '–')}</td><td class="num">${bTxt}</td><td class="num">${kVal(k.target[m], k.satuan)}</td><td class="num">${kVal(k.realisasi[m], k.satuan)}</td><td>${pen != null ? pill(pct(pen, 1), st[1]) : '<span class="pf-muted">–</span>'}</td><td class="num"><b>${nTxt}</b></td><td>${p != null ? bar(p, col) : `<span class="pf-muted small">${b == null ? 'kualitatif' : 'belum dinilai'}</span>`}</td></tr>`;
     }).join('');
   }
 
@@ -346,7 +346,7 @@
     $('#risDist').innerHTML = risDistHtml('Inheren', R.cI) + risDistHtml('Residu', R.cR) + risDistHtml('Target', R.cT);
     $('#risDistNote').textContent = `Kontrol eksisting menurunkan ${R.hiI - R.hiR} risiko dari tingkat Tinggi ke atas; rencana perlakuan ${D.year} menargetkan ${D.risks.length - R.hiT} risiko berada di Moderat/Rendah.`;
     $('#risBulan').textContent = m.label;
-    $('#tblRis tbody').innerHTML = R.rows.map(r => `<tr><td class="pf-muted">${esc(r.no)}</td><td><b>${esc(r.k.deskripsi)}</b><span class="sub">${esc(r.k.id)}</span></td><td>${esc(r.k.sasaran)}<span class="sub">${esc(r.k.subSasaran || '')}</span></td><td>${risLevelChip(r.k.inheren, true)}</td><td>${risLevelChip(r.k.residu, true)}</td><td>${risLevelChip(r.k.target, true)}</td><td>${esc(r.k.kri.nama || '–')}<span class="sub">target ${esc(r.k.kri.target || '–')}</span></td><td class="num">${risLamp(r.e.zone)}${r.e.capai == null ? '—' : rNum(r.e.capai)}${r.e.pen != null ? `<span class="sub">${rNum(r.e.pen, 1)}% dari target Kinerja</span>` : ''}</td><td class="num">${r.ps}/${r.nPerl}<span class="sub">tuntas</span></td></tr>`).join('');
+    $('#tblRis tbody').innerHTML = R.rows.map(r => `<tr><td class="pf-muted">${esc(r.no)}</td><td><b>${esc(r.k.deskripsi)}</b><span class="sub">${esc(r.k.id)}</span></td><td>${esc(r.k.sasaran)}<span class="sub">${esc(r.k.subSasaran || '')}</span></td><td>${risLevelChip(r.k.inheren, true)}</td><td>${risLevelChip(r.k.residu, true)}</td><td>${risLevelChip(r.k.target, true)}</td><td>${esc(r.k.kri.nama || '–')}<span class="sub">target ${esc(r.k.kri.target || '–')}</span></td><td class="num">${risLamp(r.e.zone)}${r.e.capai == null ? '–' : rNum(r.e.capai)}${r.e.pen != null ? `<span class="sub">${rNum(r.e.pen, 1)}% dari target Kinerja</span>` : ''}</td><td class="num">${r.ps}/${r.nPerl}<span class="sub">tuntas</span></td></tr>`).join('');
   } else { const sec = $('#risiko'); if (sec) sec.hidden = true; const a = document.querySelector('#pfChapters a[href="#risiko"]'); if (a) a.hidden = true; }
 
   /* ---------- 07 Modul MATA ---------- */
@@ -383,7 +383,7 @@
       kinLatest ? `NKO ${esc(kinLatest.bulan.slice(0, 3))} <b>${num(kinLatest.nko, 2)} / 110</b>` : '',
     ].filter(Boolean).map(t => `<span class="pf-tag">${t}</span>`).join('');
     $('#pfPosisi').textContent = `Posisi data · pengusahaan ${P.posisiData}${niaOk() ? ` · niaga ${niaMonthLabel(niaMonths().slice(-1)[0])}` : ''}${kinLatest ? ` · kinerja ${kinLatest.bulan} ${KIN_SNAPSHOT.year}` : ''}`;
-    $('#pfFoot').textContent = `© ${new Date().getFullYear()} MATA — Profil pengusahaan UP3 Masohi · posisi data pengusahaan ${P.posisiData}${kinLatest ? ` · kinerja s.d. ${kinLatest.bulan} ${KIN_SNAPSHOT.year}` : ''}${R.tgl ? ` · neraca daya ${sisTglLabel(R.tgl)}` : ''}`;
+    $('#pfFoot').textContent = `© ${new Date().getFullYear()} MATA · Profil pengusahaan UP3 Masohi · posisi data pengusahaan ${P.posisiData}${kinLatest ? ` · kinerja s.d. ${kinLatest.bulan} ${KIN_SNAPSHOT.year}` : ''}${R.tgl ? ` · neraca daya ${sisTglLabel(R.tgl)}` : ''}`;
   }
 
   /* ---------- Data langsung neraca daya ---------- */

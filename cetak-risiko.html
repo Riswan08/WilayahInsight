@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Cetak Profil Risiko — MATA UP3 Masohi</title>
+  <title>Cetak Profil Risiko · MATA UP3 Masohi</title>
   <link rel="icon" href="img/brand/favicon-32.png" sizes="32x32">
   <link rel="stylesheet" href="css/cetak-risiko.css?v=2">
 </head>
@@ -22,9 +22,9 @@
   <script src="js/profil-data.js?v=2"></script>
   <script src="js/kinerja-data.js?v=3"></script>
   <script src="js/master-data.js?v=2"></script>
-  <script src="js/kinerja.js?v=6"></script>
+  <script src="js/kinerja.js?v=7"></script>
   <script src="js/risiko-data.js?v=3"></script>
-  <script src="js/risiko.js?v=8"></script>
+  <script src="js/risiko.js?v=9"></script>
   <script>
     (async () => {
       const q = new URLSearchParams(location.search), embed = q.get('embed') === '1';
@@ -40,7 +40,7 @@
       let bulan = months.some(m => m.key === q.get('bulan')) ? q.get('bulan') : risMonth().key;
       const render = () => {
         docSel.value = doc; bulanSel.value = bulan; bulanWrap.style.visibility = doc === 'profil' ? 'hidden' : 'visible';
-        const out = risDocHtml(doc, { month: bulan }); document.title = out.title + ' — MATA UP3 Masohi'; docEl.innerHTML = out.html;
+        const out = risDocHtml(doc, { month: bulan }); document.title = out.title + ' · MATA UP3 Masohi'; docEl.innerHTML = out.html;
         const u = new URL(location.href); u.searchParams.set('doc', doc); if (doc !== 'profil') u.searchParams.set('bulan', bulan); else u.searchParams.delete('bulan'); history.replaceState(null, '', u);
       };
       docSel.addEventListener('change', () => { doc = docSel.value; render(); });

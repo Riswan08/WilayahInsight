@@ -13,7 +13,7 @@ function seramMap(elId, opt = {}) {
   if (!el || typeof L === 'undefined' || typeof PROFIL === 'undefined') return null;
   const P = PROFIL;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const num = (v, d = 0) => (v == null || Number.isNaN(Number(v))) ? '—' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (v, d = 0) => (v == null || Number.isNaN(Number(v))) ? '–' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
   const C = Object.assign({ primary: '#1F6FE0', orange: '#F28C28', green: '#33A04A', amber: '#E0A312', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9', muted: '#74819A' }, window.C || {});
   const legendEl = opt.legend ? document.getElementById(opt.legend) : null;
   const seg = opt.seg ? document.getElementById(opt.seg) : null;
@@ -65,7 +65,7 @@ function seramMap(elId, opt = {}) {
           L.circleMarker([d.lat, d.lng], { radius: 7 * rs, color: '#fff', weight: 2, fillColor: t.color, fillOpacity: .95 })
             .bindTooltip(`<b>${esc(d.dusun)}</b><span>Desa ${esc(d.desa)} · ${esc(d.pasokan || '')}</span>`, { direction: 'top', offset: [0, -7 * rs], className: 'kin-map-label', opacity: 1 })
             .bindPopup(mapPop({ accent: t.color, kicker: `Dusun belum berlistrik · ${esc(d.kab)}`, title: `Dusun ${d.dusun}`, sub: `Desa ${esc(d.desa)}, Kec. ${esc(d.kec)}`, status: { label: t.label, color: t.color },
-              rows: [{ k: 'Pasokan', v: d.pasokan || '—' }, { k: 'Tahun roadmap', v: String(d.tahun || '—') }, d.targetEnergize && { k: 'Target energize', v: d.targetEnergize, wrap: true }, d.pic && { k: 'PIC', v: d.pic, wrap: true }],
+              rows: [{ k: 'Pasokan', v: d.pasokan || '–' }, { k: 'Tahun roadmap', v: String(d.tahun || '–') }, d.targetEnergize && { k: 'Target energize', v: d.targetEnergize, wrap: true }, d.pic && { k: 'PIC', v: d.pic, wrap: true }],
               note: d.catatan ? esc(d.catatan) : '', action: `<a class="btn btn-sm btn-outline" href="${RDB_URL}/#/dusun/${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Buka di Lisdes Monitor →</a>` }), MPOP_OPT).addTo(layerGroup);
         });
         MP.desa.forEach(d => {

@@ -100,11 +100,11 @@ function mapLiveRecord(r) {
   const selesai = r.jam_selesai ? parseJam(r.tanggal_selesai || r.tanggal, r.jam_selesai) : null;
   const durasi = Math.max(1, Math.floor(((selesai || Date.now()) - mulai) / 60000));
   const jenis = !selesai ? 'Berlangsung' : durasi > 5 ? 'Permanen' : 'Temporer';
-  const label = r.is_bo ? `Black Out · ${r.sistem || ''}`.trim() : r.is_ufr ? `UFR · ${r.penyulang || r.sistem || ''}`.trim() : (r.penyulang || r.sistem || '—');
+  const label = r.is_bo ? `Black Out · ${r.sistem || ''}`.trim() : r.is_ufr ? `UFR · ${r.penyulang || r.sistem || ''}`.trim() : (r.penyulang || r.sistem || '–');
   const lok = r.lokasi || {};
   return {
     id: 'PP-' + r.id, live: true, raw: r,
-    penyulang: label, sistem: r.sistem || '', unit: r.ulp_nama || r.ulp || '—',
+    penyulang: label, sistem: r.sistem || '', unit: r.ulp_nama || r.ulp || '–',
     penyebab: r.penyebab || 'Tidak diketahui', mulai, selesai, jenis,
     pelanggan: null, status: selesai ? 'Pulih' : 'Penanganan',
     petugas: r.dicatat_oleh || '-', lokasi: lok.ket || r.keterangan || (lok.lat ? `${lok.lat}, ${lok.lng}` : '-'),

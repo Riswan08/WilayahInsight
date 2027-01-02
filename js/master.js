@@ -62,7 +62,7 @@ const mstNum = v => { const n = Number(String(v).replace(/\s/g, '').replace(/\./
 /* ---------- Render ---------- */
 const mstInput = (path, v, col) => {
   if (col.kind === 'select') return `<select data-path="${esc(path)}">${col.opts.map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-  if (col.kind === 'foto') return `<div class="mst-foto">${v ? `<img src="${esc(v)}" alt="" width="40" height="40" loading="lazy">` : '<span class="mst-nofoto">—</span>'}<label class="btn btn-outline btn-xs">${icon('arrowUp')} Unggah<input type="file" accept="image/jpeg,image/png,image/webp" data-foto="${esc(path)}" hidden></label>${v ? `<button class="act-btn" type="button" data-foto-clear="${esc(path)}" title="Hapus foto">${icon('x')}</button>` : ''}</div>`;
+  if (col.kind === 'foto') return `<div class="mst-foto">${v ? `<img src="${esc(v)}" alt="" width="40" height="40" loading="lazy">` : '<span class="mst-nofoto">–</span>'}<label class="btn btn-outline btn-xs">${icon('arrowUp')} Unggah<input type="file" accept="image/jpeg,image/png,image/webp" data-foto="${esc(path)}" hidden></label>${v ? `<button class="act-btn" type="button" data-foto-clear="${esc(path)}" title="Hapus foto">${icon('x')}</button>` : ''}</div>`;
   if (col.kind === 'num') return `<input type="text" inputmode="decimal" data-path="${esc(path)}" data-kind="num" value="${esc(v == null ? '' : String(v))}">`;
   return `<input type="text" data-path="${esc(path)}" value="${esc(v == null ? '' : v)}">`;
 };
@@ -76,7 +76,7 @@ function mstGroupHtml(g) {
     ${rows.map((r, i) => `<tr><td class="muted">${i + 1}</td>${g.cols.map(c => `<td>${mstInput(`${g.path}.${i}.${c.k}`, r[c.k], c)}</td>`).join('')}<td class="num"><span class="act-btns">${i > 0 ? `<button class="act-btn" type="button" data-move="${esc(g.path)}" data-i="${i}" data-dir="-1" title="Naik">${icon('arrowUp')}</button>` : ''}<button class="act-btn danger" type="button" data-del="${esc(g.path)}" data-i="${i}" title="Hapus baris">${icon('trash')}</button></span></td></tr>`).join('') || `<tr><td colspan="${g.cols.length + 2}" class="empty">Belum ada baris.</td></tr>`}
     </tbody></table></div></section>`;
 }
-const mstWhen = iso => iso ? new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const mstWhen = iso => iso ? new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–';
 const mstKb = b => b >= 1048576 ? fmt.dec(b / 1048576, 2) + ' MB' : fmt.dec(b / 1024, 1) + ' KB';
 const mstApiNote = () => MASTER.available === false
   ? `<div class="note"><span class="ico">${icon('alert')}</span><div><b>API master tidak tersedia di server ini</b>Data Master hanya aktif di situs Netlify (fungsi <code>/api/master</code>). Di server pengembangan lokal aplikasi memakai data bawaan.</div></div>`
@@ -88,7 +88,7 @@ function mstStatusHtml() {
   return `
     <div class="grid grid-4">
       ${kpiCard({ icon: 'layers', color: MASTER.available === false ? 'red' : MASTER.status === 'ok' ? 'green' : 'amber', label: 'API master', value: `<span class="small-val">${MASTER.available === false ? 'Tidak tersedia' : MASTER.status === 'ok' ? 'Tersambung' : MASTER.status === 'cache' ? 'Cache' : MASTER.status === 'loading' ? 'Memuat…' : 'Gagal'}</span>`, foot: MASTER.error ? esc(MASTER.error) : 'Netlify Blobs · /api/master' })}
-      ${kpiCard({ icon: 'crown', color: MASTER.configured ? 'purple' : 'amber', label: 'Kunci tulis', value: `<span class="small-val">${MASTER.configured == null ? '—' : MASTER.configured ? (MASTER.writeKey() ? 'Tersimpan di browser ini' : 'Belum dimasukkan') : 'Belum diatur di Netlify'}</span>`, foot: 'MASTER_KEY (variabel lingkungan Netlify)' })}
+      ${kpiCard({ icon: 'crown', color: MASTER.configured ? 'purple' : 'amber', label: 'Kunci tulis', value: `<span class="small-val">${MASTER.configured == null ? '–' : MASTER.configured ? (MASTER.writeKey() ? 'Tersimpan di browser ini' : 'Belum dimasukkan') : 'Belum diatur di Netlify'}</span>`, foot: 'MASTER_KEY (variabel lingkungan Netlify)' })}
       ${kpiCard({ icon: 'box', color: 'blue', label: 'Bagian di master', value: names.length, foot: names.length ? names.map(mstLabel).join(' · ') : 'belum ada · aplikasi memakai data bawaan' })}
       ${kpiCard({ icon: 'clock', color: 'green', label: 'Pembaruan terakhir', value: `<span class="small-val">${esc(mstWhen(last))}</span>`, foot: last ? esc((info[names.sort((a, b) => (info[b].at > info[a].at ? 1 : -1))[0]] || {}).by || '') : 'belum pernah' })}
     </div>
@@ -105,7 +105,7 @@ function mstStatusHtml() {
       <section class="card">
         ${cardHead('Bagian data di master', 'Setiap simpan membuat cadangan; bagian yang dihapus kembali ke data bawaan aplikasi.', `<label class="btn btn-outline btn-sm">${icon('arrowUp')} Impor JSON<input type="file" accept="application/json,.json" id="mstImportJson" hidden></label>`)}
         <div class="table-wrap"><table><thead><tr><th>Bagian</th><th>Diperbarui</th><th>Oleh / catatan</th><th class="num">Ukuran</th><th class="num">Aksi</th></tr></thead><tbody>
-          ${names.length ? names.map(n => `<tr><td><b>${esc(mstLabel(n))}</b><span class="sub">${esc(n)}</span></td><td class="nowrap">${esc(mstWhen(info[n].at))}</td><td>${esc(info[n].by || '—')}${info[n].note ? `<span class="sub">${esc(info[n].note)}</span>` : ''}</td><td class="num">${mstKb(info[n].bytes || 0)}</td><td class="num"><span class="act-btns"><button class="act-btn" type="button" data-dl="${esc(n)}" title="Unduh JSON">${icon('download')}</button><button class="act-btn danger" type="button" data-rm="${esc(n)}" title="Hapus dari master">${icon('trash')}</button></span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Belum ada bagian tersimpan. Isi tab Organisasi, Wilayah, Jaringan, atau Niaga lalu simpan; atau simpan data Kinerja/Anggaran dari tab Modul bulanan.</td></tr>'}
+          ${names.length ? names.map(n => `<tr><td><b>${esc(mstLabel(n))}</b><span class="sub">${esc(n)}</span></td><td class="nowrap">${esc(mstWhen(info[n].at))}</td><td>${esc(info[n].by || '–')}${info[n].note ? `<span class="sub">${esc(info[n].note)}</span>` : ''}</td><td class="num">${mstKb(info[n].bytes || 0)}</td><td class="num"><span class="act-btns"><button class="act-btn" type="button" data-dl="${esc(n)}" title="Unduh JSON">${icon('download')}</button><button class="act-btn danger" type="button" data-rm="${esc(n)}" title="Hapus dari master">${icon('trash')}</button></span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Belum ada bagian tersimpan. Isi tab Organisasi, Wilayah, Jaringan, atau Niaga lalu simpan; atau simpan data Kinerja/Anggaran dari tab Modul bulanan.</td></tr>'}
         </tbody></table></div>
         ${S && S.log && S.log.length ? `<h4 class="mst-h" style="margin-top:16px">Catatan perubahan terakhir</h4><ul class="mst-log">${S.log.slice(0, 12).map(l => `<li><span class="nowrap muted">${esc(mstWhen(l.at))}</span> <b>${esc(mstLabel(l.section))}</b> · ${esc(l.kind || 'simpan')}${l.by ? ` · ${esc(l.by)}` : ''}${l.note ? ` · <i>${esc(l.note)}</i>` : ''}</li>`).join('')}</ul>` : ''}
       </section>
@@ -120,14 +120,14 @@ function mstProfilTabHtml(tab) {
 function mstModulHtml() {
   const info = MASTER.info || {};
   const K = typeof KIN !== 'undefined' && KIN.data ? KIN : null, kinSecY = typeof kinSec === 'function' ? kinSec(KIN.year) : 'kinerja', kinMaster = MASTER.has(kinSecY), aiSecY = typeof aiSec === 'function' ? aiSec(AI_Y()) : 'anggaranAi', aiMaster = MASTER.has(aiSecY), risSecY = typeof risSec === 'function' ? risSec(RIS.year) : 'risiko';
-  const kinOrigin = K ? (K.origin === 'local' ? 'editan lokal browser ini' : K.origin === 'master' ? 'data master' : 'data bawaan (js/kinerja-data.js)') : '—';
+  const kinOrigin = K ? (K.origin === 'local' ? 'editan lokal browser ini' : K.origin === 'master' ? 'data master' : 'data bawaan (js/kinerja-data.js)') : '–';
   const ai = typeof AI_IMPORT !== 'undefined' ? AI_IMPORT : null;
   return `
     <div class="grid grid-2">
       <section class="card">
         ${cardHead('Kinerja', 'Sumber: editor & impor Excel di menu Kinerja (tersimpan di browser). Simpan ke master agar semua perangkat memakai data yang sama.')}
         <div class="kv"><span>Data aktif di browser ini</span><b>${esc(kinOrigin)}</b></div>
-        <div class="kv"><span>Cakupan</span><b>${K && K.data ? `${esc(String(K.data.year || ''))} · ${K.data.months.length} bulan (s.d. ${esc(K.data.months[K.data.months.length - 1] || '—')}) · ${K.data.units.length} unit` : '—'}</b></div>
+        <div class="kv"><span>Cakupan</span><b>${K && K.data ? `${esc(String(K.data.year || ''))} · ${K.data.months.length} bulan (s.d. ${esc(K.data.months[K.data.months.length - 1] || '–')}) · ${K.data.units.length} unit` : '–'}</b></div>
         <div class="kv"><span>Di master</span><b>${kinMaster ? `ada · ${esc(mstWhen(info[kinSecY].at))}${info[kinSecY].by ? ` · ${esc(info[kinSecY].by)}` : ''}` : 'belum ada'}</b></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" type="button" data-mod="kin-save" ${!K || MASTER.available === false ? 'disabled' : ''}>${icon('check')} Simpan data aktif ke master</button><a class="btn btn-outline" href="#/kinerja">${icon('activity')} Buka Kinerja</a>${kinMaster ? `<button class="btn btn-ghost" type="button" data-mod="kin-use">${icon('refresh')} Pakai master di browser ini</button><button class="btn btn-ghost" type="button" data-rm="kinerja">${icon('trash')} Hapus dari master</button>` : ''}</div>
         <p class="small muted" style="margin:10px 0 0">Alur bulanan: tambah bulan & isi nilai di menu Kinerja (atau impor Excel), periksa, lalu simpan ke master di sini. "Pakai master" membuang editan lokal browser ini.</p>
@@ -144,8 +144,8 @@ function mstModulHtml() {
     </div>
     <section class="card">
       ${cardHead('Manajemen Risiko', 'Sumber: Risk Register, konteks, dan pemantauan bulanan KRI/perlakuan di menu Manajemen Risiko (tersimpan di browser).')}
-      <div class="kv"><span>Data aktif di browser ini</span><b>${typeof RIS !== 'undefined' ? esc(RIS.origin === 'local' ? 'editan lokal browser ini' : RIS.origin === 'master' ? 'data master' : 'data bawaan (js/risiko-data.js)') : '—'}</b></div>
-      <div class="kv"><span>Cakupan</span><b>${typeof RIS !== 'undefined' && RIS.data ? `${esc(String(RIS.data.year))} · ${RIS.data.risks.length} risiko · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan` : '—'}</b></div>
+      <div class="kv"><span>Data aktif di browser ini</span><b>${typeof RIS !== 'undefined' ? esc(RIS.origin === 'local' ? 'editan lokal browser ini' : RIS.origin === 'master' ? 'data master' : 'data bawaan (js/risiko-data.js)') : '–'}</b></div>
+      <div class="kv"><span>Cakupan</span><b>${typeof RIS !== 'undefined' && RIS.data ? `${esc(String(RIS.data.year))} · ${RIS.data.risks.length} risiko · ${Object.keys(RIS.data.bulanan || {}).length} bulan pemantauan` : '–'}</b></div>
       <div class="kv"><span>Di master</span><b>${MASTER.has(risSecY) ? `ada · ${esc(mstWhen(info[risSecY].at))}${info[risSecY].by ? ` · ${esc(info[risSecY].by)}` : ''}` : 'belum ada'}</b></div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary" type="button" data-mod="ris-save" ${typeof RIS === 'undefined' || MASTER.available === false ? 'disabled' : ''}>${icon('check')} Simpan data aktif ke master</button><a class="btn btn-outline" href="#/risiko">${icon('shield')} Buka Manajemen Risiko</a>${MASTER.has('risiko') ? `<button class="btn btn-ghost" type="button" data-mod="ris-use">${icon('refresh')} Pakai master di browser ini</button><button class="btn btn-ghost" type="button" data-rm="risiko">${icon('trash')} Hapus dari master</button>` : ''}</div>
     </section>
@@ -165,7 +165,7 @@ function mstRiwayatHtml() {
   const H = MST.hist;
   return `<section class="card">
     ${cardHead('Riwayat versi', 'Setiap simpan menyimpan versi sebelumnya (maks 24 per bagian). Pulihkan mengembalikan versi itu sebagai data aktif.', `<select class="input" id="mstHistName">${names.map(n => `<option value="${esc(n)}"${n === MST.histName ? ' selected' : ''}>${esc(mstLabel(n))}</option>`).join('')}</select><button class="btn btn-outline btn-sm" type="button" id="mstHistReload">${icon('refresh')} Muat</button>`)}
-    ${H == null ? '<div class="empty">Memuat riwayat…</div>' : H.error ? `<div class="empty">${esc(H.error)}</div>` : !H.riwayat.length ? '<div class="empty">Belum ada versi sebelumnya untuk bagian ini.</div>' : `<div class="table-wrap"><table><thead><tr><th>Versi (dibuat)</th><th>Oleh / catatan</th><th class="num">Ukuran</th><th class="num">Aksi</th></tr></thead><tbody>${H.riwayat.map(r => `<tr><td class="nowrap">${esc(mstWhen(r.at))}</td><td>${esc(r.by || '—')}${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td class="num">${mstKb(r.bytes || 0)}</td><td class="num"><button class="btn btn-outline btn-xs" type="button" data-restore="${esc(r.ts)}">${icon('undo')} Pulihkan</button></td></tr>`).join('')}</tbody></table></div>`}
+    ${H == null ? '<div class="empty">Memuat riwayat…</div>' : H.error ? `<div class="empty">${esc(H.error)}</div>` : !H.riwayat.length ? '<div class="empty">Belum ada versi sebelumnya untuk bagian ini.</div>' : `<div class="table-wrap"><table><thead><tr><th>Versi (dibuat)</th><th>Oleh / catatan</th><th class="num">Ukuran</th><th class="num">Aksi</th></tr></thead><tbody>${H.riwayat.map(r => `<tr><td class="nowrap">${esc(mstWhen(r.at))}</td><td>${esc(r.by || '–')}${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td class="num">${mstKb(r.bytes || 0)}</td><td class="num"><button class="btn btn-outline btn-xs" type="button" data-restore="${esc(r.ts)}">${icon('undo')} Pulihkan</button></td></tr>`).join('')}</tbody></table></div>`}
   </section>`;
 }
 

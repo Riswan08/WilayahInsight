@@ -7,9 +7,9 @@ const SIS_WA_TILE = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const SIS_WA_EM = { Aman: '🟢', Siaga: '🟡', Defisit: '🔴' };
 const sisWaColor = st => st === 'Defisit' ? C.red : st === 'Siaga' ? C.orange : C.green;
 const sisWaNama = s => String(s || '').replace(/^PLT(MG|D|S|U|M)\s*/i, '').replace(/\s*\(.*\)\s*$/, '').replace(/\/.*$/, '').trim();
-const sisWaHari = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-const sisWaD2 = v => v == null ? '—' : fmt.dec(v, 2);
-const sisWaTglPendek = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '—';
+const sisWaHari = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '–';
+const sisWaD2 = v => v == null ? '–' : fmt.dec(v, 2);
+const sisWaTglPendek = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '–';
 
 /* ---------- data ---------- */
 function sisWaData() {
@@ -47,7 +47,7 @@ function sisWaText(D, opt) {
   L.push(`▫️ Sistem : ${S.n} · 🟢 ${S.Aman} Normal · 🟡 ${S.Siaga} Siaga · 🔴 ${S.Defisit} Defisit`, '');
   if (risky.length) {
     L.push('⚠️ *PERLU PERHATIAN*');
-    risky.forEach(r => L.push(`${SIS_WA_EM[r.status] || '⚪'} ${r.sistem} (ULP ${r.ulp}) — BP ${d2(r.bp)} / DM ${d2(r.dm)} MW · CAD ${d2(r.cad)} (${fmt.pct(D.margin(r) || 0, 0)})`));
+    risky.forEach(r => L.push(`${SIS_WA_EM[r.status] || '⚪'} ${r.sistem} (ULP ${r.ulp}): BP ${d2(r.bp)} / DM ${d2(r.dm)} MW · CAD ${d2(r.cad)} (${fmt.pct(D.margin(r) || 0, 0)})`));
     L.push('');
   } else L.push('✅ Semua sistem normal dengan cadangan memadai.', '');
   if (opt.semua) {

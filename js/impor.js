@@ -252,7 +252,7 @@ async function aiImportParse(file) {
   const html = `
     <div class="imp-kpis">${impKpi('Pekerjaan terbaca', `${kerja.length}<span class="muted small"> + ${kontrak.length - kerja.length} pajak</span>`)}${impKpi('Nilai kontrak', fmt.rp(totNilai))}${impKpi('Terbayar (AKI)', fmt.rp(totAki))}${impKpi('PRK', `${prk.length + newPrk.length}${prkSheet ? '' : '<span class="muted small"> (tersimpan)</span>'}`)}</div>
     <div class="table-wrap imp-prev"><table><thead><tr><th>Uraian Pekerjaan</th><th>PRK</th><th class="num">Nilai Kontrak</th><th class="num">Terbayar</th><th>Progres</th></tr></thead><tbody>
-      ${kerja.slice(0, 5).map(k => `<tr><td><b>${esc(k.uraian.slice(0, 70))}${k.uraian.length > 70 ? '…' : ''}</b><span class="sub">${esc(k.kontrak || '—')} · ${esc(k.pelaksana || '—')}</span></td><td>${esc(k.prk)}</td><td class="num">${fmt.num(k.nilai)}</td><td class="num">${fmt.num(k.aki)}</td><td>${esc(k.progres)}</td></tr>`).join('')}
+      ${kerja.slice(0, 5).map(k => `<tr><td><b>${esc(k.uraian.slice(0, 70))}${k.uraian.length > 70 ? '…' : ''}</b><span class="sub">${esc(k.kontrak || '–')} · ${esc(k.pelaksana || '–')}</span></td><td>${esc(k.prk)}</td><td class="num">${fmt.num(k.nilai)}</td><td class="num">${fmt.num(k.aki)}</td><td>${esc(k.progres)}</td></tr>`).join('')}
       ${kerja.length > 5 ? `<tr><td colspan="5" class="muted small" style="text-align:center">… dan ${kerja.length - 5} pekerjaan lainnya</td></tr>` : ''}</tbody></table></div>
     <p class="small muted" style="margin:10px 0 0">Impor akan <b>mengganti seluruh rincian pekerjaan</b> dan menghitung ulang ringkasan per PRK. ${skipped ? `${skipped} baris dilewati. ` : ''}Perubahan edit/hapus sebelumnya di browser ini akan dibuang.${prkSheet && aiSkkiCount() ? ` Sheet Ringkasan PRK menggantikan ${aiSkkiCount()} unggahan SKKI (PDF) sebelumnya.` : ''}</p>`;
   return { html, warn, apply: () => {
@@ -404,7 +404,7 @@ async function aiSkkiParse(file, status, forPrk) {
     <div class="imp-kpis">${impKpi('No SKKI terbaca', x.skki ? `<span class="sk-no">${esc(x.skki)}</span>` : '<span class="c-red">tidak terbaca</span>')}${impKpi('Nilai SKKI terbit', x.nilai ? fmt.rp(x.nilai) : '<span class="c-red">tidak terbaca</span>')}${impKpi('PRK', x.prk ? esc(x.prk) : '<span class="c-amber">pilih manual</span>')}${impKpi('Sumber', `${pages.length} halaman${ocr ? ' · OCR' : ''}`)}</div>
     ${x.nama ? `<p class="small muted" style="margin:0 0 10px">Nama pekerjaan: <b>${esc(x.nama)}</b>${x.fungsi ? ` · Fungsi ${esc(x.fungsi)}` : ''}</p>` : ''}
     <div class="form sk-form">
-      <div class="field"><label for="skPrk">PRK yang diperbarui</label><select id="skPrk"><option value="">— pilih PRK —</option>${opts}</select></div>
+      <div class="field"><label for="skPrk">PRK yang diperbarui</label><select id="skPrk"><option value="">pilih PRK</option>${opts}</select></div>
       <div class="field"><label for="skNo">Sumber Anggaran / No SKKI</label><input id="skNo" value="${esc(x.skki || '')}" placeholder="004/SKKI/GM.MMU/AGA/MSH/2026/R0"></div>
       <div class="form-row">
         <div class="field"><label for="skNilai">Nilai AI (Nilai SKKI terbit, Rp)</label><input id="skNilai" inputmode="numeric" value="${x.nilai ? fmt.num(x.nilai) : ''}" placeholder="0"></div>
@@ -413,7 +413,7 @@ async function aiSkkiParse(file, status, forPrk) {
       <div class="field"><label for="skTgl">Tanggal SKKI</label><input id="skTgl" value="${esc(x.tanggal || '')}" placeholder="30 November 2026"></div>
       <div id="skDiff" class="sk-diff small"></div>
     </div>
-    <details class="kx-warn"><summary>Teks yang terbaca dari PDF${ocr ? ' (hasil OCR, bisa ada salah baca)' : ''}</summary><pre class="sk-text">${esc(pages.map(p => `— Halaman ${p.page}${p.ocr ? ' (OCR)' : ''} —\n${p.text.trim()}`).join('\n\n'))}</pre></details>`;
+    <details class="kx-warn"><summary>Teks yang terbaca dari PDF${ocr ? ' (hasil OCR, bisa ada salah baca)' : ''}</summary><pre class="sk-text">${esc(pages.map(p => `– Halaman ${p.page}${p.ocr ? ' (OCR)' : ''} —\n${p.text.trim()}`).join('\n\n'))}</pre></details>`;
   const read = () => {
     const prk = $('#skPrk').value, cur = P.find(p => p.prk === prk) || null;
     return { prk, cur, skki: $('#skNo').value.trim(), nilai: impNum($('#skNilai').value), proyeksi: impNum($('#skProy').value), tanggal: $('#skTgl').value.trim() };
@@ -424,7 +424,7 @@ async function aiSkkiParse(file, status, forPrk) {
     const sisa = v.nilai - v.cur.terkontrak, sisaP = sisa - v.proyeksi;
     el.innerHTML = `<div><span class="muted">Nilai AI</span> ${impRp(v.cur.nilaiAI)} → <b>${impRp(v.nilai)}</b>${v.nilai !== v.cur.nilaiAI ? ` <span class="${v.nilai > v.cur.nilaiAI ? 'c-green' : 'c-amber'}">(${v.nilai > v.cur.nilaiAI ? '+' : '−'}${fmt.num(Math.abs(v.nilai - v.cur.nilaiAI))})</span>` : ' <span class="muted">(tetap)</span>'}</div>
       <div><span class="muted">No SKKI</span> ${v.cur.skki ? esc(v.cur.skki) : '–'} → <b>${esc(v.skki || '–')}</b></div>
-      <div><span class="muted">Terkontrak</span> ${impRp(v.cur.terkontrak)} · <span class="muted">Sisa AI</span> <b class="${sisa < 0 ? 'c-red' : ''}">${fmt.num(sisa)}</b> · <span class="muted">Sisa AI (Proyeksi)</span> <b class="${sisaP < 0 ? 'c-red' : ''}">${fmt.num(sisaP)}</b>${sisa < 0 ? ' <span class="c-red">— nilai SKKI lebih kecil dari total kontrak PRK ini</span>' : ''}</div>`;
+      <div><span class="muted">Terkontrak</span> ${impRp(v.cur.terkontrak)} · <span class="muted">Sisa AI</span> <b class="${sisa < 0 ? 'c-red' : ''}">${fmt.num(sisa)}</b> · <span class="muted">Sisa AI (Proyeksi)</span> <b class="${sisaP < 0 ? 'c-red' : ''}">${fmt.num(sisaP)}</b>${sisa < 0 ? ' <span class="c-red">· nilai SKKI lebih kecil dari total kontrak PRK ini</span>' : ''}</div>`;
   };
   setTimeout(() => { ['#skPrk', '#skNo', '#skNilai', '#skProy'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', refresh); }); const p = $('#skProy'); if (p) { const cur = P.find(q => q.prk === selPrk); if (cur && cur.proyeksi) p.value = fmt.num(cur.proyeksi); } refresh(); }, 0);
   return { html, warn: x.warn, apply: () => {
@@ -491,10 +491,10 @@ async function kxImportParse(file) {
   let last = parsed.lastMonth;
   const months = KX_MONTHS.map(m => m[0].toUpperCase() + m.slice(1));
   const html = `
-    <div class="imp-kpis">${impKpi('Unit terbaca', parsed.units.length)}${impKpi('Sheet', parsed.sheets)}${impKpi('Tahun', parsed.year)}${impKpi('NKO UP3 · ' + months[last], (() => { const u = parsed.units.find(x => x.isUP3) || parsed.units[0]; return u.nko[last] == null ? '—' : fmt.dec(u.nko[last], 2); })())}</div>
+    <div class="imp-kpis">${impKpi('Unit terbaca', parsed.units.length)}${impKpi('Sheet', parsed.sheets)}${impKpi('Tahun', parsed.year)}${impKpi('NKO UP3 · ' + months[last], (() => { const u = parsed.units.find(x => x.isUP3) || parsed.units[0]; return u.nko[last] == null ? '–' : fmt.dec(u.nko[last], 2); })())}</div>
     <div class="kin-ed-tools" style="margin:10px 0"><label for="kxLast" class="small" style="font-weight:600">Data sampai dengan bulan</label>${selectHtml('kxLast', months.map((m, i) => ({ v: String(i), label: m + ' ' + parsed.year })), String(last), 'select sm')}</div>
     <div class="table-wrap imp-prev"><table><thead><tr><th>Unit</th><th class="num">Indikator</th><th class="num">NKO ${esc(months[last])}</th></tr></thead><tbody>
-      ${parsed.units.map(u => `<tr><td><b>${esc(u.label)}</b><span class="sub">sheet "${esc(u.sheet)}"</span></td><td class="num">${u.kpi.length}</td><td class="num"><b>${u.nko[last] == null ? '—' : fmt.dec(u.nko[last], 2)}</b></td></tr>`).join('')}</tbody></table></div>
+      ${parsed.units.map(u => `<tr><td><b>${esc(u.label)}</b><span class="sub">sheet "${esc(u.sheet)}"</span></td><td class="num">${u.kpi.length}</td><td class="num"><b>${u.nko[last] == null ? '–' : fmt.dec(u.nko[last], 2)}</b></td></tr>`).join('')}</tbody></table></div>
     <p class="small muted" style="margin:10px 0 0">Impor akan <b>mengganti seluruh data Kinerja</b> (semua bulan dan unit) dengan isi berkas ini. Data awal bisa dipulihkan lewat Kelola Data.</p>`;
   return { html, warn: parsed.warn, apply: () => {
     const sel = document.getElementById('kxLast'); if (sel) last = Number(sel.value);

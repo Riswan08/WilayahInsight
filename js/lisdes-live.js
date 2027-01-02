@@ -105,7 +105,7 @@ const lisTitle = s => String(s || '').trim().replace(/^UP3\s+/i, '').toUpperCase
 function lisSummary() {
   const locs = lisHasData() ? LIS.data.locations : [];
   const n = locs.length;
-  const by = (f) => { const m = {}; locs.forEach(l => { const k = f(l) || '—'; (m[k] = m[k] || []).push(l); }); return m; };
+  const by = (f) => { const m = {}; locs.forEach(l => { const k = f(l) || '–'; (m[k] = m[k] || []).push(l); }); return m; };
   const avg = arr => arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : 0;
   const sumF = (key, field) => locs.reduce((s, l) => s + lisNum(l[key] && l[key][field]), 0);
   const fisik = [

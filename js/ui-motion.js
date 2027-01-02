@@ -63,7 +63,7 @@ function uiGreetNow(force) {
   const night = uiIsNight(), key = night ? 'n' : 'd';
   try { if (!force && sessionStorage.getItem('wilayah-greet') === key) return; sessionStorage.setItem('wilayah-greet', key); } catch (e) { /* abaikan */ }
   const name = uiUserName(), auto = uiThemePref() === 'auto', d = new Date();
-  const title = `${uiGreetWord(d)}${name ? ', ' + name : ''} ${night ? '🌙' : '☀️'}`;
+  const title = `${uiGreetWord(d)}${name ? ', ' + name : ''}`;
   const sub = auto ? (night ? 'Mode malam aktif · pukul ' + uiPad2(d.getHours()) + '.' + uiPad2(d.getMinutes()) : 'Mode terang aktif · pukul ' + uiPad2(d.getHours()) + '.' + uiPad2(d.getMinutes())) : 'Selamat bekerja di MATA UP3 Masohi';
   const chip = auto ? `${icon('clock')} Tema mengikuti waktu · gelap 18.00–06.00` : '';
   uiEyeTransition({ title, sub, chip, apply: () => { if (auto && UI.dark() !== night) uiSetTheme('auto', false, true); } });

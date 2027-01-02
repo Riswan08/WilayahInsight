@@ -114,7 +114,7 @@ function kxParseWorkbook(buf, fileName = '') {
     catch (e) { skipped.push(`${sn}: ${e.message.replace(/^Sheet "[^"]*": /, '')}`); }
   });
   if (!units.length) throw new Error('Tidak ada sheet yang bisa dibaca sebagai laporan kinerja.\n' + skipped.join('\n'));
-  if (skipped.length) warn.push(...skipped.map(s => 'Sheet dilewati — ' + s));
+  if (skipped.length) warn.push(...skipped.map(s => 'Sheet dilewati: ' + s));
   units.sort((a, b) => { const ia = KX_UNIT_ORDER.indexOf(a.key), ib = KX_UNIT_ORDER.indexOf(b.key); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   // tahun & bulan laporan
   const yearM = (fileName + ' ' + units.map(u => u.title).join(' ')).match(/20\d{2}/);

@@ -9,8 +9,8 @@ const AI_WA_KEYS = ['nilaiAI', 'terkontrak', 'nilaiAKI', 'terbayar', 'lanjutan20
 const aiWaRp = v => 'Rp ' + fmt.num(Math.round(v || 0)); // digit penuh, tanpa pembulatan Jt/M
 const aiWaPct = (a, b) => fmt.pct(aiPct(a, b), 1);
 const aiWaRp0 = v => (v || 0) > 1000 ? aiWaRp(v) : 'Rp 0'; // residu pembulatan (< Rp 1.000) = nol
-const aiWaHari = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-const aiWaTgl = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+const aiWaHari = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '–';
+const aiWaTgl = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '–';
 const AI_WA_GRP = [{ id: 'pemasaran', judul: 'FUNGSI PEMASARAN', emoji: '🛒', color: C.primary }, { id: 'dalefi', judul: 'FUNGSI DALEFI (KEANDALAN & EFISIENSI)', emoji: '⚡', color: C.green }];
 
 /* ---------- data ---------- */
@@ -34,7 +34,7 @@ function aiWaText(W, opt) {
   G.forEach(g => {
     L.push(`${g.emoji} *${g.judul}* · ${g.T.n} PRK`, ...aiWaLines(g.T));
     if (g.perFungsi.length > 1) g.perFungsi.forEach(f => L.push(`   ▪️ ${f.nama} (${f.n} PRK): AI ${aiWaRp(f.nilaiAI)} · terbayar ${aiWaRp(f.terbayar)} · luncuran ${aiWaRp0(f.lanjutan2027)}`));
-    if (opt.prk) g.rows.forEach((r, i) => L.push(`   ${i + 1}. ${r.uraian} (${r.prk}) — AI ${aiWaRp(r.nilaiAI)} · terbayar ${aiWaRp(r.terbayar)} · luncuran ${aiWaRp0(r.lanjutan2027)}`));
+    if (opt.prk) g.rows.forEach((r, i) => L.push(`   ${i + 1}. ${r.uraian} (${r.prk}): AI ${aiWaRp(r.nilaiAI)} · terbayar ${aiWaRp(r.terbayar)} · luncuran ${aiWaRp0(r.lanjutan2027)}`));
     L.push('');
   });
   if (opt.catatan) L.push('📝 *Catatan:* ' + opt.catatan.trim(), '');

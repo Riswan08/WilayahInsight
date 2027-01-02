@@ -7,9 +7,9 @@
   const root = document.getElementById('niagaLive'); if (!root || typeof niaLiveFetch !== 'function') return;
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const num = (v, d = 0) => (v == null || Number.isNaN(Number(v))) ? '—' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (v, d = 0) => (v == null || Number.isNaN(Number(v))) ? '–' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
   const rp = v => Math.abs(v) >= 1e12 ? `Rp ${num(v / 1e12, 2)} T` : Math.abs(v) >= 1e9 ? `Rp ${num(v / 1e9, 1)} M` : `Rp ${num(v / 1e6, 1)} Jt`;
-  const pctTxt = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${num(v, 1)}%`;
+  const pctTxt = v => v == null ? '–' : `${v >= 0 ? '+' : ''}${num(v, 1)}%`;
   const card = ({ cls = '', lbl, val, unit = '', sub = '', delta = '', deltaCls = 'up' }) => `<div class="pf-stat ${cls}"><div class="lbl">${lbl}</div><div class="val">${val}${unit ? `<small>${unit}</small>` : ''}</div>${sub ? `<div class="sub">${sub}</div>` : ''}${delta ? `<span class="delta ${deltaCls}">${delta}</span>` : ''}</div>`;
   const bar = (p, color) => `<div class="pf-bar"><div class="track"><div class="fill" style="width:${Math.max(0, Math.min(100, p || 0))}%;background:${color}"></div></div><span>${num(p, 0)}%</span></div>`;
   const COLOR = { 'ULP MASOHI': '#1F6FE0', 'ULP KAIRATU': '#33A04A', 'ULP PIRU': '#E04545', 'ULP KOBISONTA': '#7A58D9', 'ULP BULA': '#1A9BD7' };

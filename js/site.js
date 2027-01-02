@@ -139,7 +139,7 @@
 
   const applyMode = () => {
     const daftar = mode === 'daftar';
-    document.title = (daftar ? 'Daftar' : 'Masuk') + ' — MATA';
+    document.title = (daftar ? 'Daftar' : 'Masuk') + ' · MATA';
     title.textContent = daftar ? 'Daftar' : 'Masuk';
     socialLbl.textContent = daftar ? 'Daftar dengan Google' : 'Masuk dengan Google';
     orLbl.textContent = daftar ? 'Atau daftar dengan e-mail:' : 'Atau gunakan e-mail:';
@@ -151,7 +151,7 @@
 
   /* --- Pertama kali: belum ada Superadmin → wizard penyiapan --- */
   const applySetup = () => {
-    document.title = 'Siapkan Superadmin — MATA';
+    document.title = 'Siapkan Superadmin · MATA';
     title.textContent = 'Siapkan Superadmin';
     foot.innerHTML = 'Akun pertama otomatis menjadi <b>Superadmin</b> dan bisa mengelola pengguna &amp; role.';
     show(stepSetup);

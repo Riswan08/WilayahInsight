@@ -9,12 +9,16 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 /* Palet mengikuti logo MATA: biru (utama) → hijau → kuning → oranye; selaras dengan token CSS */
 const C = {
-  primary: '#1F6FE0', orange: '#F28C28', green: '#33A04A', amber: '#E0A312', red: '#E04545', blue: '#1A9BD7', purple: '#7A58D9',
-  teal: '#17B1B8', lime: '#8CD44A', yellow: '#F4D23A', navy: '#163A7A',
-  muted: '#74819A', text: '#14213D', // tetap di kedua tema: juga dipakai kartu WA (kanvas PNG) yang selalu terang
-  axis: '#74819A', ink: '#14213D', grid: '#E3E9F2', track: '#E8EDF5', card: '#FFFFFF', purpleLight: '#E7E0FA', tipBg: '#14213D', tipFg: '#FFFFFF', // ikut tema (applyChartTheme)
+  primary: '#1F6FE0', orange: '#F28C28', green: '#33A04A', amber: '#E0A312', red: '#E04545', blue: '#1A9BD7', purple: '#163A7A', /* "purple" = navy dari palet biru; ungu tidak ada di logo */
+  teal: '#2DA7E8', /* biru langit dari gradien logo */ lime: '#8CD44A', yellow: '#F4D23A', navy: '#163A7A',
+  muted: '#5C6B86', text: '#14213D', // tetap di kedua tema: juga dipakai kartu WA (kanvas PNG) yang selalu terang
+  axis: '#5C6B86', ink: '#14213D', grid: '#E3E9F2', track: '#E8EDF5', card: '#FFFFFF', purpleLight: '#DCE4F3', tipBg: '#14213D', tipFg: '#FFFFFF', // ikut tema (applyChartTheme)
   primaryLight: '#BBD4F7', orangeLight: '#FFD3AD', greenLight: '#B9E6C1', amberLight: '#FBE6A8',
 };
+/* Tinta: versi gelap tiap warna palet untuk TEKS kecil di mode terang (>= 4,5:1 di putih & latar lunak).
+   Warna asli tetap untuk isian grafik, peta, dan bilah; di mode gelap warna asli sudah cukup kontras. */
+const INK = { '#1F6FE0': '#185BBD', '#33A04A': '#137336', '#E0A312': '#8A5A00', '#F28C28': '#A84C08', '#E04545': '#B92828', '#1A9BD7': '#0C6690', '#2DA7E8': '#0C6690', '#163A7A': '#163A7A', '#F4D23A': '#8A5A00', '#8CD44A': '#137336', '#5C6B86': '#5C6B86', '#74819A': '#5C6B86' };
+const ink = c => { const k = String(c || '').toUpperCase(); return document.documentElement.classList.contains('dark') ? c : (INK[k] || c); };
 const COLOR_CLASS = { primary: 'bg-primary', orange: 'bg-orange', green: 'bg-green', amber: 'bg-amber', red: 'bg-red', blue: 'bg-blue', purple: 'bg-purple' };
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,6 +60,7 @@ const ICON_PATHS = {
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
   arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  external: '<path d="M15 3h6v6"/><path d="m21 3-9 9"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/>', // tautan keluar aplikasi (membuka situs lain di tab baru)
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   minus: '<path d="M5 12h14"/>',
   bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>',
@@ -101,8 +106,8 @@ const outageDuration = o => ((o.selesai || Date.now()) - o.mulai) / 60000;
 /* Bagian palet yang bergantung tema terang/gelap (html.dark). applyChartTheme() dipanggil saat boot dan oleh uiSetTheme()
    (js/ui-motion.js) saat sakelar tema berganti; halaman lalu dirender ulang (navigate soft) agar grafik, gauge, dan peta ikut. */
 const THEME_C = {
-  light: { axis: '#74819A', ink: '#14213D', grid: '#E3E9F2', track: '#E8EDF5', card: '#FFFFFF', purpleLight: '#E7E0FA', tipBg: '#14213D', tipFg: '#FFFFFF' },
-  dark: { axis: '#8E9BB5', ink: '#E8EDF5', grid: '#26324D', track: '#26324D', card: '#162038', purpleLight: '#3B3160', tipBg: '#E8EDF5', tipFg: '#14213D' },
+  light: { axis: '#5C6B86', ink: '#14213D', grid: '#E3E9F2', track: '#E8EDF5', card: '#FFFFFF', purpleLight: '#DCE4F3', tipBg: '#14213D', tipFg: '#FFFFFF' },
+  dark: { axis: '#8E9BB5', ink: '#E8EDF5', grid: '#26324D', track: '#26324D', card: '#162038', purpleLight: '#2A3A5E', tipBg: '#E8EDF5', tipFg: '#14213D' },
 };
 function applyChartTheme(dark) {
   Object.assign(C, THEME_C[dark ? 'dark' : 'light']);
@@ -247,7 +252,7 @@ const BADGE = {
   'Tercapai': 'bg-green', 'Perlu Perhatian': 'bg-amber', 'Di Bawah Target': 'bg-red',
   'AI': 'bg-purple', 'AO': 'bg-blue', 'Masuk': 'bg-green', 'Keluar': 'bg-orange',
 };
-const badge = s => `<span class="badge ${BADGE[s] || 'bg-blue'}">${esc(s)}</span>`;
+const badge = s => `<span class="badge ${BADGE[s] || 'bg-blue'}${s === 'Berlangsung' ? ' is-live' : ''}">${esc(s)}</span>`;
 const progress = (p, color = C.primary, thin = false) => `<div class="progress${thin ? ' thin' : ''}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, Math.max(0, p))}%;background:${color}"></i></div>`;
 const progressRow = (p, color) => `<div class="progress-row">${progress(p, color)}<span>${fmt.pct(p, 0)}</span></div>`;
 const legendItem = (color, title, sub, val) => `<div class="legend-item"><span class="legend-dot" style="background:${color}"></span><div class="legend-text"><b>${esc(title)}</b><span>${esc(sub)}</span></div><span class="legend-val">${val}</span></div>`;
@@ -316,9 +321,9 @@ function openSettings() {
     <div class="kv"><span>Wilayah</span><b>Kantor Induk Wilayah</b></div>
     <div class="kv"><span>Tahun anggaran</span><b>2026</b></div>
     <div class="kv"><span>Sumber Pantau Padam</span><b>${LIVE.proxy ? `Live · UP3 Masohi via proxy server${LIVE.proxyUser ? ' (' + esc(LIVE.proxyUser) + ')' : ''}` : LIVE.token ? `Live · UP3 Masohi${LIVE.user ? ' (' + esc(LIVE.user.nama || LIVE.user.username || '') + ')' : ''}` : 'Belum masuk (UP3 Masohi)'}</b></div>
-    <div class="kv"><span>Endpoint</span><b class="small">${isLive() ? esc(LIVE.base) : '—'}</b></div>
+    <div class="kv"><span>Endpoint</span><b class="small">${isLive() ? esc(LIVE.base) : '–'}</b></div>
     <div class="kv"><span>Sumber Lisdes</span><b>${typeof LIS !== 'undefined' && lisConfigured() ? `Live · Firestore ${esc(LIS.projectId)}${LIS.mode ? ' (' + LIS.mode + ')' : ''}` : 'Belum terhubung (UPPK Maluku)'}</b></div>
-    <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · tersimpan di aplikasi' : '—'}</b></div>
+    <div class="kv"><span>Sumber Kinerja</span><b>${typeof KIN !== 'undefined' ? esc(kinSourceLabel()) + ' · tersimpan di aplikasi' : '–'}</b></div>
     <p class="small muted mt-3">Data gangguan dan transaksi material yang Anda tambahkan disimpan di browser ini. Reset untuk kembali ke data awal.</p>
     <div class="modal-foot"><button class="btn btn-outline" type="button" data-close>Tutup</button>${isLive() && LIVE.token && !LIVE.proxy ? `<button class="btn btn-outline" type="button" id="btnLiveLogout">${icon('x')} Keluar Live</button>` : ''}<a class="btn btn-outline" href="index.html" id="btnLogout">${icon('x')} Keluar</a><button class="btn btn-danger" type="button" id="btnReset">${icon('refresh')} Reset Perubahan Lokal</button></div>`, root => {
     root.querySelector('#btnLogout').addEventListener('click', () => { localStorage.removeItem('wilayah-session-v1'); });
@@ -409,7 +414,7 @@ function navigate(opts) {
   current = route.render(root) || {};
   applyPerms(root); applyPerms($('#sidebar'));
   initSparks();
-  $('#pageTitle').textContent = route.title; document.title = `${route.title} — MATA`;
+  $('#pageTitle').textContent = route.title; document.title = `${route.title} · MATA`;
   renderNav(); closeSidebar(); window.scrollTo({ top: soft ? y : 0 });
   if (typeof uiAfterNavigate === 'function') uiAfterNavigate(soft);
 }

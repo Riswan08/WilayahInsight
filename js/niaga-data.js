@@ -172,7 +172,7 @@ const niaData = () => { const L = NIA.live.data; if (!L || !L.byYear) return nul
 /* Bulan (indeks 0–11) yang sudah ada datanya: pelanggan total UP3 > 0 */
 function niaMonths() { const D = niaData(); if (!D) return []; const t = D.rekap['UP3 MASOHI'].total; return t.map((x, i) => x.plg > 0 ? i : -1).filter(i => i >= 0); }
 function niaCurMonth() { const ms = niaMonths(); if (!ms.length) return null; const b = NIA.ui.bulan; return ms.includes(b) ? b : ms[ms.length - 1]; }
-const niaMonthLabel = m => m == null ? '—' : `${NIA_BULAN[m]} ${niaYear()}`;
+const niaMonthLabel = m => m == null ? '–' : `${NIA_BULAN[m]} ${niaYear()}`;
 function niaUnit() { return NIA_UNITS.includes(NIA.ui.unit) ? NIA.ui.unit : 'UP3 MASOHI'; }
 /* Agregat unit pada bulan m: {plg, va, kwh, rp} + turunan */
 function niaTotal(unit, m) { const D = niaData(); const u = D && D.rekap[unit]; const t = u && u.total && u.total[m]; return t ? { ...t, rpkwh: t.kwh ? t.rp / t.kwh : 0, vaplg: t.plg ? t.va / t.plg : 0 } : { plg: 0, va: 0, kwh: 0, rp: 0, rpkwh: 0, vaplg: 0 }; }

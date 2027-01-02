@@ -89,7 +89,7 @@ const sisToday = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 /* Bulan yang ditambahkan otomatis hanya bulan tahun buku kerja sumber (sampai bulan berjalan). Setelah tahun berganti,
    bulan tahun baru baru muncul bila ada data resmi (rekap) untuk bulan itu, bukan dari tab Table<bulan> tahun lama. */
 const sisMonths = () => { const set = new Set([...sisSnaps('neraca'), ...sisSnaps('hop')].map(s => s.tgl.slice(0, 7))); const now = new Date(); const yr = SIS_GS.neraca.year, last = now.getFullYear() > yr ? 12 : now.getFullYear() === yr ? now.getMonth() + 1 : 0; for (let m = 1; m <= last; m++) set.add(`${yr}-${String(m).padStart(2, '0')}`); return [...set].sort(); };
-const sisMonthLabel = ym => ym ? new Date(ym + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '—';
+const sisMonthLabel = ym => ym ? new Date(ym + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '–';
 /* Filter tahun global (app.js yearPick): bulan & tanggal yang ditawarkan = tahun terpilih; bila tahun itu belum punya data,
    tahun terakhir yang punya data (ditandai fallback). Di halaman publik (profil.html) tanpa filter → tahun terakhir. */
 const sisYearPick = () => { const ys = sisMonths().map(m => m.slice(0, 4)); return typeof yearPick === 'function' ? yearPick(ys) : { y: Number(ys[ys.length - 1]) || new Date().getFullYear(), fallback: false }; };
@@ -97,7 +97,7 @@ const sisYearMonths = () => { const y = String(sisYearPick().y); return sisMonth
 const sisHasYear = () => sisYearMonths().length > 0;
 const sisCurMonth = () => { const ms = sisYearMonths().length ? sisYearMonths() : sisMonths(); return SIS.ui.month && ms.includes(SIS.ui.month) ? SIS.ui.month : ms[ms.length - 1]; };
 const sisPickDate = (kind, want) => { const ds = sisDates(kind); const y = String(sisYearPick().y); if (want && ds.includes(want) && want.startsWith(y)) return want; const dy = ds.filter(d => d.startsWith(y)); return dy.length ? dy[dy.length - 1] : (typeof yearPick === 'function' ? null : ds[ds.length - 1]); }; // di aplikasi: tahun tanpa tanggal → kosong (tidak meminjam tahun lain)
-const sisTglLabel = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const sisTglLabel = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
 function sisNeracaStatus(r) { // status sumber diutamakan; cadangan aturan bila kosong
   const s = String(r.status || '').trim().toLowerCase();
   if (s.startsWith('aman') || s.startsWith('normal')) return 'Aman'; if (s.startsWith('siaga')) return 'Siaga'; if (s.startsWith('defisit')) return 'Defisit';
@@ -191,7 +191,7 @@ function sisOpenImport(kind) {
       const snaps = sisParseTable(kind, rows, defTgl); const n = snaps.reduce((a, s) => a + s.rows.length, 0); if (!n) throw new Error('Tidak ada baris data yang terbaca.');
       const warn = []; snaps.forEach(s => s.rows.forEach(r => { if (isN && (r.dm == null || r.bp == null)) warn.push(`${s.tgl} · ${r.sistem}: DM/BP kosong`); if (!isN && r.stock == null) warn.push(`${s.tgl} · ${r.pembangkit}: stock kosong`); }));
       const html = `<div class="imp-kpis">${impKpi('Tanggal', snaps.map(s => sisTglLabel(s.tgl)).join(', '))}${impKpi(isN ? 'Sistem' : 'Pembangkit', n)}${impKpi('Berkas', esc(file.name))}${impKpi('Tindakan', snaps.some(s => SIS.data[kind].some(x => x.tgl === s.tgl)) ? 'Timpa tanggal sama' : 'Tambah tanggal baru')}</div>
-        <div class="table-wrap" style="max-height:220px;overflow:auto;margin-top:10px"><table><thead><tr>${(isN ? ['Tgl', 'ULP', 'Sistem', 'Status', 'DP', 'DM', 'BP'] : ['Tgl', 'Pembangkit', 'Kap.', 'Rata-rata', 'Stock', 'HOP']).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${snaps.flatMap(s => s.rows.slice(0, 40).map(r => `<tr>${(isN ? [s.tgl, r.ulp, r.sistem, r.status || '—', r.dp, r.dm, r.bp] : [s.tgl, r.pembangkit, r.kap, r.avg, r.stock, r.hop]).map(v => `<td>${esc(v == null ? '—' : String(v))}</td>`).join('')}</tr>`)).join('')}</tbody></table></div>`;
+        <div class="table-wrap" style="max-height:220px;overflow:auto;margin-top:10px"><table><thead><tr>${(isN ? ['Tgl', 'ULP', 'Sistem', 'Status', 'DP', 'DM', 'BP'] : ['Tgl', 'Pembangkit', 'Kap.', 'Rata-rata', 'Stock', 'HOP']).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${snaps.flatMap(s => s.rows.slice(0, 40).map(r => `<tr>${(isN ? [s.tgl, r.ulp, r.sistem, r.status || '–', r.dp, r.dm, r.bp] : [s.tgl, r.pembangkit, r.kap, r.avg, r.stock, r.hop]).map(v => `<td>${esc(v == null ? '–' : String(v))}</td>`).join('')}</tr>`)).join('')}</tbody></table></div>`;
       return { html, warn, apply: () => { sisMerge(kind, snaps); if (isN) SIS.ui.neracaTgl = snaps[snaps.length - 1].tgl; else SIS.ui.hopTgl = snaps[snaps.length - 1].tgl; sisSaveUi(); sisSave(`${isN ? 'Neraca daya' : 'HOP BBM'} ${snaps.map(s => sisTglLabel(s.tgl)).join(', ')} dari ${file.name}`); return `${n} baris ${isN ? 'neraca daya' : 'HOP BBM'} tersimpan (${snaps.length} tanggal).`; } };
     },
   });
